@@ -193,7 +193,8 @@ body.pdrag-card #pTrash{display:flex}
 .cchip.lifted{opacity:.35}
 .cmore{height:32px;padding:0 10px;font-size:12.5px;color:var(--sub)}
 .pghost{position:fixed;z-index:70;pointer-events:none;transform:rotate(-2deg) scale(1.02);box-shadow:0 10px 24px rgba(15,20,30,.22);background:#fff;opacity:.96}
-body.pdrag{user-select:none;-webkit-user-select:none}
+body.pdrag{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+body.pdrag, body.pdrag *{touch-action:none !important}
 nav.tb button .ic{font-family:inherit}
 /* 검색 · 더보기 */
 .search{position:relative;margin:10px 0 4px}
@@ -831,7 +832,7 @@ $('#mbOff').onclick = () => { S.input = false; render(); };
 document.querySelector('nav.tb').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.t; saveUI(); render(); window.scrollTo(0, 0); };
 
 /* ═════════ 5분위 — 시트 '5분위 픽'·'픽 기록'과 같은 데이터 (끌어서 옮기기 · 눌러서 넣기) ═════════ */
-let PKD = LS.get('hp_pick', null), pkBusy = false, pkOpen = {}, pkJust = 0;
+let PKD = LS.get('hp_pick', null), pkBusy = false, pkOpen = {}, pkJust = 0, pkPend = 0;
 const PKV = [['전용84', '84'], ['낀평형', '낀평형'], ['전용59', '59']];
 const PKVS = { '전용84': '84', '낀평형': '낀', '전용59': '59' };
 function mAdd(m, d){ const p = m.split('-').map(Number), t = new Date(p[0], p[1] - 1 + d, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); }
@@ -842,7 +843,7 @@ function pkLoad(m, bid){
     .then(p => { pkBusy = false; setPick(p); if (p.carried) toast('지난달(' + p.prevM + ') 픽 ' + p.carried + '개를 이어받았어요. 바뀐 것만 고치면 돼요', 4000); })
     .catch(e => { pkBusy = false; toast('5분위 불러오기 실패: ' + e.message, 4000); if (S.tab === 'pick') render(); });
 }
-function setPick(p){ PKD = p; S.pkBid = p.bid; saveUI(); LS.set('hp_pick', p); if (S.tab === 'pick') render(); }
+function setPick(p){ if (pkPend) return; PKD = p; S.pkBid = p.bid; saveUI(); LS.set('hp_pick', p); if (S.tab === 'pick' && !(pd && pd.on)) render(); }
 function pkInv(x){ return x.s != null && x.j != null ? r2(x.s - x.j) : null; }
 function pkBinOf(bins, v){ if (v == null) return ''; for (const b of bins) if (v >= b.lo - 1e-9 && v < b.hi - 1e-9) return b.label; return ''; }
 function pkItem(id, row){
@@ -923,11 +924,14 @@ function pkSet(changes){
   PKD.cur = PKD.cur.filter(r => !(r.k === K && (F || r.v === view) && (labs.indexOf(r.b) >= 0 || ids.indexOf(r.id) >= 0)));
   changes.forEach(c => c.ids.forEach((id, k) => { const x = pkItem(id, null) || {}; PKD.cur.push({ k: K, v: F ? (x.v || '') : view, b: c.lab, n: k + 1, id: String(id), name: x.name || '', s: x.s, j: x.j, i: x.i }); }));
   render();
-  pending++; syncMark(); $('#pSync') && ($('#pSync').textContent = '저장 중…');
+  pending++; pkPend++; syncMark(); $('#pSync') && ($('#pSync').textContent = '저장 중…');
+  LS.set('hp_pick', PKD);
   const m = PKD.m, bid = PKD.bid;
   saveQ = saveQ.then(() => api('pickSet', { m: m, bid: bid, rows: changes.map(c => ({ kind: K, view: view, bin: c.lab, ids: c.ids })) })
-    .then(p => { pending--; syncMark(); if (PKD && PKD.m === m && PKD.bid === bid) setPick(p); })
-    .catch(e => { pending--; syncMark(); toast('저장 실패 — 다시 불러올게요: ' + e.message, 4000); pkLoad(m, bid); }));
+    .then(p => { pending--; pkPend--; syncMark();
+      if (!pkPend && !(pd && pd.on) && PKD && PKD.m === m && PKD.bid === bid) setPick(p);       // 마지막 저장이 끝났을 때만 시트 값으로 맞춤
+      else if (!pkPend && $('#pSync')) $('#pSync').textContent = ''; })
+    .catch(e => { pending--; pkPend--; syncMark(); toast('저장 실패 — 시트에서 다시 불러올게요: ' + e.message, 4000); if (!pkPend) pkLoad(m, bid); }));
 }
 function rowIds(lab){ return [...document.querySelectorAll('.pls[data-row="' + CSS.escape(lab) + '"] .pcard')].map(c => c.dataset.id); }
 function pkAdd(lab, id){ const ids = rowIds(lab); if (ids.length >= 5){ toast('한 줄에 5개까지예요 — 먼저 하나를 빼 주세요'); return; } if (ids.indexOf(id) < 0) ids.push(id); pkSet([{ lab: lab, ids: ids }]); }
@@ -1007,7 +1011,13 @@ function pdStart(st){
   pdMove(st.x, st.y); pdScroll();
 }
 function pdMove(x, y){ pd.x = x; pd.y = y; pd.gh.style.left = (x - pd.ox) + 'px'; pd.gh.style.top = (y - pd.oy) + 'px'; pdTarget(x, y); }
-function pdScroll(){ if (!pd || !pd.on) return; const y = pd.y; if (y < 150) window.scrollBy(0, -12); else if (y > innerHeight - 120) window.scrollBy(0, 12); requestAnimationFrame(pdScroll); }
+function pdScroll(){
+  if (!pd || !pd.on) return;
+  const y = pd.y, top = $('#hd').getBoundingClientRect().bottom, bot = pd.kind === 'card' ? $('#pTrash').getBoundingClientRect().top - 6 : innerHeight - 66;
+  if (y < top + 50) window.scrollBy(0, -Math.min(14, Math.ceil((top + 50 - y) / 5)));            // 머리 바로 아래 띠 → 위로
+  else if (y > bot - 50 && y < bot) window.scrollBy(0, Math.min(14, Math.ceil((y - (bot - 50)) / 5)));   // 빼기 칸 바로 위 띠 → 아래로 (빼기 칸 안에서는 멈춤)
+  requestAnimationFrame(pdScroll);
+}
 function pdEnd(drop){
   const P = pd; pd = null; clearTimeout(P.timer); if (!P.on) return;
   pkJust = Date.now(); P.gh.remove(); document.body.classList.remove('pdrag', 'pdrag-card'); $('#pTrash').classList.remove('over');
