@@ -506,7 +506,9 @@ function filterSheet(){
   const regList = [R].concat(D.regions.filter(x => x.name !== R.name));
   const step = (k, lab) => '<div class="row" style="justify-content:space-between;margin-top:8px"><span>' + lab + '</span><span class="step"><button data-st="' + k + '" data-d="-1">−</button><span class="val num" id="v_' + k + '">' + (S[k] == null ? '제한 없음' : S[k] + '억대') + '</span><button data-st="' + k + '" data-d="1">＋</button></span></div>';
   const h = '<h3>필터</h3><div class="hs">지역 이름을 누르면 지역 전체, ▾를 누르면 생활권을 하나씩 골라요</div>' +
-    '<div class="opt">지역·생활권 — 여러 곳을 고르면 같은 가격대에 섞어서 보여줘요</div><div id="mixBox"></div>' +
+    '<div class="opt">지역·생활권 — 여러 곳을 고르면 같은 가격대에 섞어서 보여줘요</div>' +
+    '<div class="optrow" style="margin:6px 0 4px"><button class="chip sm" id="mAll">☑ 전체 선택</button><button class="chip sm" id="mNone">☐ 전체 해제</button><span id="mCnt" style="align-self:center;font-size:12.5px;color:var(--sub);margin-left:4px"></span></div>' +
+    '<div id="mixBox"></div>' +
     '<div class="opt">' + (S.basis === 'i' ? '투자금' : '매매가') + ' 범위 (모든 지역 공통)</div>' + step('minB', '최소') + step('maxB', '최대') +
     '<div class="opt">금액대 순서</div><div class="optrow"><button class="chip' + (S.sort === 'desc' ? ' on' : '') + '" data-so="desc">높은 금액부터</button><button class="chip' + (S.sort === 'asc' ? ' on' : '') + '" data-so="asc">낮은 금액부터</button></div>' +
     '<div class="opt">비교할 기록월</div><div class="optrow"><button class="chip' + (!S.cmpM ? ' on' : '') + '" data-cm="">자동 (직전 기록' + (D.cmpAuto ? ' · ' + mLabel(D.cmpAuto) : '') + ')</button>' +
@@ -527,6 +529,8 @@ function filterSheet(){
         Rg.blocks.map(bk => '<button class="chip sm' + (whole || T.indexOf('B|' + Rg.name + '|' + bk.b) >= 0 ? ' on' : '') + '" data-mb="' + esc(Rg.name) + '|' + esc(bk.b) + '">' + esc(bk.label) + '</button>').join('') + '</div></div>';
     });
     $('#mixBox').innerHTML = x;
+    const nR = D.regions.filter(Rg => T.indexOf('R|' + Rg.name) >= 0 || T.some(k => k.indexOf('B|' + Rg.name + '|') === 0)).length;
+    $('#mCnt').textContent = nR + ' / ' + D.regions.length + '곳 선택';
     $('#mixBox').querySelectorAll('[data-mr]').forEach(b => b.onclick = () => {
       const r = b.dataset.mr, whole = T.indexOf('R|' + r) >= 0;
       T = T.filter(k => k !== 'R|' + r && k.indexOf('B|' + r + '|') !== 0);
@@ -547,6 +551,8 @@ function filterSheet(){
     });
   };
   drawMix();
+  $('#mAll').onclick = () => { T = D.regions.map(Rg => 'R|' + Rg.name); drawMix(); };
+  $('#mNone').onclick = () => { T = []; drawMix(); };
   sh.querySelectorAll('[data-so]').forEach(b => b.onclick = () => { S.sort = b.dataset.so; sh.querySelectorAll('[data-so]').forEach(x => x.classList.toggle('on', x === b)); });
   sh.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { S.cmpM = b.dataset.cm; sh.querySelectorAll('[data-cm]').forEach(x => x.classList.toggle('on', x === b)); });
   sh.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
