@@ -160,6 +160,33 @@ nav.tb button.on{color:var(--acc)}
 .step button{width:40px;height:40px;border-radius:10px;background:#F1F2F4;font-size:20px;font-weight:700}
 .step .val{min-width:62px;text-align:center;font-weight:700;font-size:15px}
 
+
+/* 5분위 */
+.prow{background:var(--card);border-radius:var(--r);padding:10px 10px 8px;margin:10px 0}
+.phd{display:flex;align-items:baseline;gap:8px;margin:0 4px 8px}
+.phd b{font-size:15px}.phd span{font-size:12.5px;color:var(--sub)}
+.pls{display:grid;gap:6px;min-height:44px;border-radius:10px;padding:2px;border:1.5px dashed transparent;transition:background .1s}
+.pls.over{border-color:#9DB0D3;background:var(--acc-soft)}
+.pls.full{border-color:var(--up);background:#FDECEC}
+.pcard{display:flex;align-items:center;gap:10px;background:#F7F8FA;border:1px solid var(--line);border-radius:12px;padding:9px 10px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pcard:active{background:#EEF1F5}
+.prk{width:26px;height:26px;border-radius:13px;background:var(--acc);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.pl{flex:1;min-width:0}.pn{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pn small{font-weight:600;color:var(--sub);font-size:11.5px}
+.ps{font-size:12.5px;color:var(--sub);margin-top:2px}
+.pgrip{color:var(--faint);font-size:14px;letter-spacing:-3px;flex:none}
+.pw{color:#B54708;font-weight:700}.pnew{color:#2E9E5B;font-weight:800}.pmv{color:var(--faint)}.pst{color:#8A6100;font-weight:700}
+.padd{height:40px;border-radius:12px;border:1.5px dashed var(--line);color:var(--faint);font-size:13px;text-align:left;padding:0 12px}
+.pph{height:48px;border-radius:12px;border:2px dashed var(--acc);background:var(--acc-soft)}
+.pleft{font-size:12px;color:var(--faint);margin:6px 4px 0}
+.pcl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:6px 2px 2px;border-top:1px solid #F0F1F3;border-radius:0 0 10px 10px}
+.pcl.over{background:#FDECEC}
+.cchip{height:32px;padding:0 10px;border-radius:16px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:600;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cchip b{color:var(--acc);margin-left:2px}.cchip small{color:var(--sub);font-weight:600}
+.cchip.lifted{opacity:.35}
+.cmore{height:32px;padding:0 10px;font-size:12.5px;color:var(--sub)}
+.pghost{position:fixed;z-index:70;pointer-events:none;transform:rotate(-2deg) scale(1.02);box-shadow:0 10px 24px rgba(15,20,30,.22);background:#fff;opacity:.96}
+body.pdrag{user-select:none;-webkit-user-select:none}
+nav.tb button .ic{font-family:inherit}
 /* 검색 · 더보기 */
 .search{position:relative;margin:10px 0 4px}
 .search input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);padding:0 14px;font-size:16px;background:#fff;outline:none}
@@ -182,6 +209,15 @@ nav.tb button.on{color:var(--acc)}
 <div id="app">
   <header id="hd">
     <div class="trow" id="hTitle"><h1 id="ttl">한판</h1><span class="num" id="upd2"></span></div>
+    <div id="hPick" style="display:none">
+      <div class="rnav">
+        <button class="arr" id="pPrev" aria-label="이전 달">‹</button>
+        <button class="mid" id="pPickB"><div class="rn"><span id="pName">5분위</span><span class="caret">▾</span></div><div class="rs num" id="pSub">&nbsp;</div></button>
+        <button class="arr" id="pNext" aria-label="다음 달">›</button>
+      </div>
+      <div class="basis"><span class="seg" id="pSeg"><button data-k="매매">① 매매</button><button data-k="투자">② 투자</button><button data-k="최종">③ 최종</button></span></div>
+      <div class="chips" id="pViews" style="margin-top:8px"></div>
+    </div>
     <div id="hHanpan">
       <div class="rnav">
         <button class="arr" id="prev" aria-label="이전 지역">‹</button>
@@ -197,6 +233,7 @@ nav.tb button.on{color:var(--acc)}
   <main id="main"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
   <nav class="tb"><div class="in">
     <button data-t="hanpan" class="on"><span class="ic">▦</span>한판</button>
+    <button data-t="pick"><span class="ic">⑤</span>5분위</button>
     <button data-t="fav"><span class="ic">★</span>관심</button>
     <button data-t="search"><span class="ic">⌕</span>검색</button>
     <button data-t="more"><span class="ic">≡</span>더보기</button>
@@ -214,7 +251,7 @@ const YC = y => y >= 2016 ? '#E5484D' : y >= 2010 ? '#3B6FD8' : y >= 2003 ? '#2E
 const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
-const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true,
+const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84',
   bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'' });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
@@ -384,10 +421,11 @@ function render(){
   if (!D) return;
   document.querySelectorAll('nav.tb button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   $('#hHanpan').style.display = S.tab === 'hanpan' ? '' : 'none';
-  $('#hTitle').style.display = S.tab === 'hanpan' ? 'none' : '';
+  $('#hPick').style.display = S.tab === 'pick' ? '' : 'none';
+  $('#hTitle').style.display = S.tab === 'hanpan' || S.tab === 'pick' ? 'none' : '';
   $('#bFilter').style.display = S.tab === 'hanpan' ? '' : 'none';
   $('#ttl').textContent = { hanpan:'한판', fav:'관심 단지', search:'검색', more:'더보기' }[S.tab];
-  const showCtl = S.tab !== 'more';
+  const showCtl = S.tab !== 'more' && S.tab !== 'pick';
   $('#chips').style.display = showCtl ? '' : 'none';
   $('#basis').style.display = showCtl ? '' : 'none';
   $('#bInput').classList.toggle('on', S.input);
@@ -399,6 +437,7 @@ function render(){
   renderChips();
   order = [];
   const M = $('#main');
+  if (S.tab === 'pick'){ renderPickHead(); M.innerHTML = renderPick(); return; }
   if (S.tab === 'hanpan') M.innerHTML = renderHanpan();
   else if (S.tab === 'fav') M.innerHTML = renderGroup(D.items.filter(it => it.f && pass(it)), '관심 단지(★)가 없어요.<br>단지를 길게 눌러 입력판에서 ★를 켤 수 있어요.');
   else if (S.tab === 'search') renderSearch();
@@ -781,6 +820,222 @@ $('#seg').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 $('#bInput').onclick = () => { S.input = !S.input; render(); };
 $('#mbOff').onclick = () => { S.input = false; render(); };
 document.querySelector('nav.tb').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.t; saveUI(); render(); window.scrollTo(0, 0); };
+
+/* ═════════ 5분위 — 시트 '5분위 픽'·'픽 기록'과 같은 데이터 (끌어서 옮기기 · 눌러서 넣기) ═════════ */
+let PKD = LS.get('hp_pick', null), pkBusy = false, pkOpen = {}, pkJust = 0;
+const PKV = [['전용84', '84'], ['낀평형', '낀평형'], ['전용59', '59']];
+const PKVS = { '전용84': '84', '낀평형': '낀', '전용59': '59' };
+function mAdd(m, d){ const p = m.split('-').map(Number), t = new Date(p[0], p[1] - 1 + d, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); }
+function thisMonth(){ const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); }
+function pkLoad(m, bid){
+  pkBusy = true; if (S.tab === 'pick') render();
+  api('pick', { m: m || (PKD && PKD.m) || thisMonth(), bid: bid !== undefined ? bid : S.pkBid })
+    .then(p => { pkBusy = false; setPick(p); if (p.carried) toast('지난달(' + p.prevM + ') 픽 ' + p.carried + '개를 이어받았어요. 바뀐 것만 고치면 돼요', 4000); })
+    .catch(e => { pkBusy = false; toast('5분위 불러오기 실패: ' + e.message, 4000); if (S.tab === 'pick') render(); });
+}
+function setPick(p){ PKD = p; S.pkBid = p.bid; saveUI(); LS.set('hp_pick', p); if (S.tab === 'pick') render(); }
+function pkInv(x){ return x.s != null && x.j != null ? r2(x.s - x.j) : null; }
+function pkBinOf(bins, v){ if (v == null) return ''; for (const b of bins) if (v >= b.lo - 1e-9 && v < b.hi - 1e-9) return b.label; return ''; }
+function pkItem(id, row){
+  const it = byId[id];
+  if (it) return { id: String(it.id), name: it.n, v: it.v, s: it.s, j: it.j, i: pkInv(it), u: it.u };
+  return row ? { id: String(row.id), name: row.name, v: row.v, s: row.s, j: row.j, i: row.i, ghost: true } : null;
+}
+function pkF(){ return S.pkKind === '최종'; }
+function pkRows(){
+  const K = S.pkKind, F = pkF(), bins = K === '매매' ? PKD.sBins : PKD.iBins, key = K === '매매' ? 's' : 'i';
+  const mine = r => r.k === K && (F || r.v === S.pkView);
+  const cur = PKD.cur.filter(mine), prev = {}; PKD.prev.filter(mine).forEach(r => prev[r.id] = r);
+  const labels = bins.map(b => b.label); cur.forEach(r => { if (labels.indexOf(r.b) < 0) labels.push(r.b); });
+  const sMap = {}, iRows = []; PKD.cur.forEach(r => { if (r.k === '매매' && !sMap[r.id]) sMap[r.id] = r; if (r.k === '투자') iRows.push(r); });
+  const pool = F ? [] : D.items.filter(it => it.s != null && it.v === S.pkView && PKD.regions.indexOf(it.r) >= 0).map(it => pkItem(it.id));
+  const out = [];
+  labels.forEach(lab => {
+    const slots = cur.filter(r => r.b === lab).sort((a, b) => a.n - b.n).map(r => Object.assign(pkItem(r.id, r), { rank: r.n }));
+    const picked = {}; slots.forEach(x => picked[x.id] = 1);
+    let cands = F ? iRows.filter(r => r.b === lab).map(r => Object.assign(pkItem(r.id, r), { ir: r })) : pool.filter(x => pkBinOf(bins, x[key]) === lab);
+    cands = cands.filter((x, i, a) => x && !picked[x.id] && a.findIndex(y => y && y.id === x.id) === i);
+    cands.sort(F ? ((a, b) => ((sMap[b.id] ? 1 : 0) - (sMap[a.id] ? 1 : 0)) || (a.ir.n - b.ir.n)) : ((a, b) => (b[key] || 0) - (a[key] || 0)));
+    if (!slots.length && !cands.length) return;
+    out.push({ lab, slots, cands, gone: labels.indexOf(lab) >= bins.length, left: PKD.prevM ? Object.keys(prev).map(id => prev[id]).filter(r => r.b === lab && !picked[r.id]) : [], prev, sMap, key, bins });
+  });
+  return out;
+}
+function pkMarks(x, R){
+  const m = [], F = pkF(), cb = pkBinOf(R.bins, F ? x.i : x[R.key]);
+  if (!x.ghost && cb !== R.lab) m.push('<span class="pw">⚠ 지금 ' + esc(cb || (R.key === 'i' ? '전세 없음' : '구간 밖')) + '</span>');
+  if (F && R.sMap[x.id]) m.push('<span class="pst">★ 매 ' + esc(R.sMap[x.id].b) + ' ' + R.sMap[x.id].n + '위</span>');
+  if (PKD.prevM){
+    const p = R.prev[x.id];
+    if (!p) m.push('<span class="pnew">NEW</span>');
+    else if (p.b !== R.lab) m.push('<span class="pmv">↕ ' + esc(p.b) + ' ' + p.n + '위</span>');
+    else if (p.n > x.rank) m.push('<span class="up">▲' + (p.n - x.rank) + '</span>');
+    else if (p.n < x.rank) m.push('<span class="down">▼' + (x.rank - p.n) + '</span>');
+  }
+  return m.join(' ');
+}
+function pkPrice(x){ return (x.s == null ? '–' : eok(x.s)) + '/' + (x.j == null ? '–' : eok(x.j)) + ' (' + (x.i == null ? '–' : eok(x.i)) + ')'; }
+function renderPick(){
+  if (!window.pkOnce && !pkBusy){ window.pkOnce = true; pkLoad(thisMonth()); }      // 처음 열 때 한 번 최신으로 (그전엔 저장해 둔 화면)
+  const P = PKD;
+  if (!P){ return '<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; }
+  if (!P.bundles.length) return '<div class="empty"><b>범위 묶음이 아직 없어요</b><br>어느 지역들 안에서 1~5등을 뽑을지 묶음을 먼저 만들어요.<br>(예: 임장지 송파 · 우선 지역 강남·서초)<br><br><button class="pill on" onclick="bundleEdit()">＋ 묶음 만들기</button></div>';
+  const rows = pkRows(), F = pkF();
+  if (!rows.length) return '<div class="empty">이 묶음 지역에 ' + (F ? '② 투자에서 고른 단지가 없어요.<br>② 투자 TOP5를 먼저 뽑아 주세요.' : esc(PKVS[S.pkView]) + ' 평형 단지가 없어요.<br>위에서 평형을 바꾸거나 묶음 지역을 확인해 주세요.') + '</div>';
+  let h = '';
+  rows.forEach(R => {
+    const full = R.slots.length >= 5, lim = pkOpen[R.lab] ? 99 : 8;
+    h += '<section class="prow"><div class="phd"><b>' + esc(R.lab) + '</b><span class="num">' + R.slots.length + '/5</span>' + (R.gone ? '<span class="pw">구간에서 빠짐</span>' : '') + '</div>';
+    h += '<div class="pls" data-row="' + esc(R.lab) + '">' + R.slots.map(x => '<div class="pcard" data-id="' + esc(x.id) + '" data-row="' + esc(R.lab) + '"><span class="prk">' + x.rank + '</span><div class="pl"><div class="pn">' + esc(x.name) + (F ? ' <small>' + esc(PKVS[x.v] || x.v || '') + '</small>' : '') + '</div><div class="ps num">' + pkPrice(x) + ' ' + pkMarks(x, R) + '</div></div><span class="pgrip">⋮⋮</span></div>').join('') +
+      (full ? '' : '<button class="padd" data-row="' + esc(R.lab) + '">＋ ' + (R.slots.length + 1) + '위 — 아래 후보를 누르거나 끌어 넣기</button>') + '</div>';
+    if (R.left.length) h += '<div class="pleft">이탈 ' + R.left.map(r => esc(r.name) + '(' + r.n + '위)').join(', ') + '</div>';
+    if (R.cands.length) h += '<div class="pcl" data-row="' + esc(R.lab) + '">' + R.cands.slice(0, lim).map(x => '<button class="cchip" data-id="' + esc(x.id) + '" data-row="' + esc(R.lab) + '">' + (F && R.sMap[x.id] ? '★ ' : '') + esc(x.name) + (F ? ' <small>' + esc(PKVS[x.v] || '') + ' 투' + x.ir.n + '</small>' : ' <b class="num">' + eok(x[R.key]) + '</b>') + '</button>').join('') +
+      (R.cands.length > lim ? '<button class="cmore" data-row="' + esc(R.lab) + '">+' + (R.cands.length - lim) + ' 더보기</button>' : '') + '</div>';
+    h += '</section>';
+  });
+  return h;
+}
+function renderPickHead(){
+  const P = PKD;
+  $('#pName').textContent = P ? (P.bname || '범위 묶음 없음') : '5분위';
+  $('#pSub').innerHTML = P ? esc(P.m + (P.regions.length ? ' · ' + P.regions.map(shortR).join(' · ') : '') + (P.prevM ? ' · 지난 기록 ' + P.prevM : '')) : (pkBusy ? '불러오는 중…' : '');
+  document.querySelectorAll('#pSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.pkKind));
+  $('#pViews').style.display = pkF() ? 'none' : '';
+  $('#pViews').innerHTML = PKV.map(v => '<button class="chip' + (S.pkView === v[0] ? ' on' : '') + '" data-pv="' + v[0] + '">' + v[1] + '</button>').join('') + '<span class="sync num" id="pSync" style="align-self:center">' + (pkBusy ? '불러오는 중…' : '') + '</span>';
+  $('#pNext').disabled = !P || P.m >= mAdd(thisMonth(), 1);
+}
+/* 줄 바꾸기: changes = [{lab, ids}] → 바로 화면에 반영하고 시트에 저장 */
+function pkSet(changes){
+  const K = S.pkKind, F = pkF(), view = F ? '' : S.pkView;
+  const labs = changes.map(c => c.lab), ids = [].concat.apply([], changes.map(c => c.ids));
+  PKD.cur = PKD.cur.filter(r => !(r.k === K && (F || r.v === view) && (labs.indexOf(r.b) >= 0 || ids.indexOf(r.id) >= 0)));
+  changes.forEach(c => c.ids.forEach((id, k) => { const x = pkItem(id, null) || {}; PKD.cur.push({ k: K, v: F ? (x.v || '') : view, b: c.lab, n: k + 1, id: String(id), name: x.name || '', s: x.s, j: x.j, i: x.i }); }));
+  render();
+  pending++; syncMark(); $('#pSync') && ($('#pSync').textContent = '저장 중…');
+  const m = PKD.m, bid = PKD.bid;
+  saveQ = saveQ.then(() => api('pickSet', { m: m, bid: bid, rows: changes.map(c => ({ kind: K, view: view, bin: c.lab, ids: c.ids })) })
+    .then(p => { pending--; syncMark(); if (PKD && PKD.m === m && PKD.bid === bid) setPick(p); })
+    .catch(e => { pending--; syncMark(); toast('저장 실패 — 다시 불러올게요: ' + e.message, 4000); pkLoad(m, bid); }));
+}
+function rowIds(lab){ return [...document.querySelectorAll('.pls[data-row="' + CSS.escape(lab) + '"] .pcard')].map(c => c.dataset.id); }
+function pkAdd(lab, id){ const ids = rowIds(lab); if (ids.length >= 5){ toast('한 줄에 5개까지예요 — 먼저 하나를 빼 주세요'); return; } if (ids.indexOf(id) < 0) ids.push(id); pkSet([{ lab: lab, ids: ids }]); }
+function pkCardMenu(id, lab){
+  const ids = rowIds(lab), k = ids.indexOf(id), x = pkItem(id, PKD.cur.find(r => r.id === id)) || { name: '' };
+  openSheet('<h3>' + esc(x.name) + '</h3><div class="hs">' + esc(lab) + ' · ' + (k + 1) + '위 · ' + pkPrice(x) + '</div><div class="lst" style="margin-top:8px">' +
+    (k > 0 ? '<button data-a="up">↑ 위로 (' + k + '위로)</button>' : '') + (k < ids.length - 1 ? '<button data-a="down">↓ 아래로 (' + (k + 2) + '위로)</button>' : '') +
+    (x.u ? '<button data-a="nav">네이버 부동산 열기 ↗</button>' : '') + '<button data-a="del" style="color:var(--up)">이 줄에서 빼기</button></div>');
+  $('#sh').querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const a = b.dataset.a; closeSheet();
+    if (a === 'nav') return openNaver(byId[id]);
+    if (a === 'del') ids.splice(k, 1); else { const t = a === 'up' ? k - 1 : k + 1; ids.splice(k, 1); ids.splice(t, 0, id); }
+    pkSet([{ lab: lab, ids: ids }]);
+  });
+}
+function pkCandSheet(lab){
+  const R = pkRows().find(r => r.lab === lab); if (!R) return;
+  openSheet('<h3>' + esc(lab) + ' 후보</h3><div class="hs">누르면 ' + (R.slots.length + 1) + '위로 들어가요</div><div class="lst">' +
+    R.cands.map(x => '<button data-id="' + esc(x.id) + '"><span>' + (pkF() && R.sMap[x.id] ? '★ ' : '') + esc(x.name) + '</span><span class="c num">' + pkPrice(x) + '</span></button>').join('') + '</div>');
+  $('#sh').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { closeSheet(); pkAdd(lab, b.dataset.id); });
+}
+function bundleSheet(){
+  const P = PKD; if (!P) return;
+  openSheet('<h3>범위 묶음</h3><div class="hs">어느 지역들 안에서 뽑을지 · 시트 5분위 픽 탭과 같은 묶음</div><div class="lst">' +
+    P.bundles.map(b => '<div class="rowx"><button class="go' + (b.id === P.bid ? ' cur' : '') + '" data-b="' + esc(b.id) + '"><span>' + esc(b.name) + '</span><span class="c">' + esc(b.regs || '') + '</span></button><button class="hide" data-e="' + esc(b.id) + '">편집</button></div>').join('') +
+    '</div><div class="row" style="margin-top:14px"><button class="btn pri" onclick="bundleEdit()">＋ 새 묶음 만들기</button></div>');
+  $('#sh').querySelectorAll('[data-b]').forEach(b => b.onclick = () => { closeSheet(); pkLoad(P.m, b.dataset.b); });
+  $('#sh').querySelectorAll('[data-e]').forEach(b => b.onclick = () => bundleEdit(b.dataset.e));
+}
+function bundleEdit(id){
+  const P = PKD, B = id && P ? P.bundles.find(b => b.id === id) : null;
+  let T = B ? String(B.regs || '').split(/\s*,\s*/).filter(Boolean) : [];
+  const fromMix = S.mix.length ? [...new Set(S.mix.map(k => k.split('|')[1]))] : [];
+  const draw = () => { $('#beR').innerHTML = D.regions.map(R => '<button class="chip sm' + (T.indexOf(R.name) >= 0 ? ' on' : '') + '" data-r="' + esc(R.name) + '">' + esc(R.name) + (tierOf(R.name) ? ' <small>' + tierOf(R.name) + '급지</small>' : '') + '</button>').join('');
+    $('#beR').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const i = T.indexOf(b.dataset.r); if (i >= 0) T.splice(i, 1); else T.push(b.dataset.r); draw(); });
+    $('#beN').textContent = T.length + '곳'; };
+  openSheet('<h3>' + (B ? '묶음 편집' : '새 범위 묶음') + '</h3>' +
+    '<div class="opt">이름</div><div class="search" style="margin:4px 0"><input id="beName" maxlength="30" placeholder="임장지 (송파)" value="' + esc(B ? B.name : '') + '"></div>' +
+    '<div class="opt">포함 지역 <span id="beN"></span></div><div class="optrow" style="margin-bottom:6px">' + [1, 2, 4, 5].map(t => '<button class="chip sm" data-t="' + t + '">' + t + '급지 넣기</button>').join('') +
+    (fromMix.length ? '<button class="chip sm" data-mix="1">같이 보기 ' + fromMix.length + '곳 가져오기</button>' : '') + '<button class="chip sm" data-clr="1">비우기</button></div><div class="optrow" id="beR"></div>' +
+    '<div class="opt">매매 구간 (억, 쉼표) — 비우면 1억 단위</div><div class="search" style="margin:4px 0"><input id="beS" inputmode="decimal" placeholder="6,7,8,9,10,12,15" value="' + esc(B ? B.sBins : '') + '"></div>' +
+    '<div class="opt">투자금 구간 (억, 쉼표) — 비우면 1억 단위</div><div class="search" style="margin:4px 0"><input id="beI" inputmode="decimal" placeholder="1,1.5,2,2.5,3,4" value="' + esc(B ? B.iBins : '') + '"></div>' +
+    '<div class="shfoot row">' + (B ? '<button class="btn ghost" id="beDel" style="flex:.45;color:var(--up)">삭제</button>' : '') + '<button class="btn pri" id="beOk">저장</button></div>');
+  draw();
+  $('#sh').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { D.regions.filter(R => tierOf(R.name) === Number(b.dataset.t)).forEach(R => { if (T.indexOf(R.name) < 0) T.push(R.name); }); draw(); });
+  const mx = $('#sh').querySelector('[data-mix]'); if (mx) mx.onclick = () => { fromMix.forEach(r => { if (T.indexOf(r) < 0) T.push(r); }); draw(); };
+  $('#sh').querySelector('[data-clr]').onclick = () => { T = []; draw(); };
+  const send = q => { closeSheet(); pkBusy = true; render(); api('bundleSet', { q: Object.assign({ m: P ? P.m : thisMonth() }, q) }).then(p => { pkBusy = false; setPick(p); toast(q.del ? '묶음을 지웠어요' : '묶음을 저장했어요 — 시트 5분위 픽 탭에도 들어갔어요', 3000); }).catch(e => { pkBusy = false; render(); toast('저장 실패: ' + e.message, 4500); }); };
+  $('#beOk').onclick = () => { const name = $('#beName').value.trim(); if (!name){ toast('이름을 적어 주세요'); return; } if (!T.length){ toast('지역을 하나 이상 골라 주세요'); return; }
+    send({ id: B ? B.id : '', name: name, regs: T, sBins: $('#beS').value.trim(), iBins: $('#beI').value.trim() }); };
+  if (B) $('#beDel').onclick = () => { if (confirm('“' + B.name + '” 묶음을 지울까요? 이미 고른 픽 기록은 시트에 남아요.')) send({ id: B.id, del: true }); };
+}
+/* 끌기: 길게(0.28초) 눌러 들고 → 다른 자리·다른 줄에 놓기 · 후보 칩을 줄에 놓으면 넣기 · 고른 카드를 후보 쪽에 놓으면 빼기 */
+let pd = null;
+function pdTarget(x, y){
+  pd.gh.style.display = 'none'; const el = document.elementFromPoint(x, y); pd.gh.style.display = '';
+  const ls = el && el.closest('.pls'), cl = el && el.closest('.pcl');
+  document.querySelectorAll('.pls.over,.pls.full,.pcl.over').forEach(z => z.classList.remove('over', 'full'));
+  if (ls){
+    const cards = [...ls.querySelectorAll('.pcard')].filter(c => c !== pd.el);
+    if (cards.length >= 5 && pd.ph.parentNode !== ls){ ls.classList.add('full'); pd.ph.remove(); pd.to = null; return; }
+    ls.classList.add('over');
+    let before = null; for (const c of cards){ const r = c.getBoundingClientRect(); if (y < r.top + r.height / 2){ before = c; break; } }
+    if (before) ls.insertBefore(pd.ph, before); else { const add = ls.querySelector('.padd'); if (add) ls.insertBefore(pd.ph, add); else ls.appendChild(pd.ph); }
+    pd.to = ls.dataset.row;
+  } else { pd.ph.remove(); pd.to = null; if (cl && pd.kind === 'card'){ cl.classList.add('over'); pd.to = '__out'; } }
+}
+function pdStart(st){
+  const el = st.el, r = el.getBoundingClientRect();
+  pd = Object.assign(st, { on: true, kind: el.classList.contains('pcard') ? 'card' : 'chip', id: el.dataset.id, from: el.dataset.row, ox: st.x - r.left, oy: st.y - r.top });
+  pd.gh = el.cloneNode(true); pd.gh.classList.add('pghost'); pd.gh.style.width = r.width + 'px'; document.body.appendChild(pd.gh);
+  pd.ph = document.createElement('div'); pd.ph.className = 'pph';
+  if (pd.kind === 'card'){ el.after(pd.ph); el.style.display = 'none'; pd.to = pd.from; } else el.classList.add('lifted');
+  document.body.classList.add('pdrag'); if (navigator.vibrate) navigator.vibrate(15);
+  pdMove(st.x, st.y); pdScroll();
+}
+function pdMove(x, y){ pd.x = x; pd.y = y; pd.gh.style.left = (x - pd.ox) + 'px'; pd.gh.style.top = (y - pd.oy) + 'px'; pdTarget(x, y); }
+function pdScroll(){ if (!pd || !pd.on) return; const y = pd.y; if (y < 150) window.scrollBy(0, -12); else if (y > innerHeight - 120) window.scrollBy(0, 12); requestAnimationFrame(pdScroll); }
+function pdEnd(drop){
+  const P = pd; pd = null; clearTimeout(P.timer); if (!P.on) return;
+  pkJust = Date.now(); P.gh.remove(); document.body.classList.remove('pdrag');
+  document.querySelectorAll('.pls.over,.pls.full,.pcl.over').forEach(z => z.classList.remove('over', 'full'));
+  if (!drop || !P.to){ P.ph.remove(); render(); return; }
+  if (P.to === '__out'){ P.ph.remove(); pkSet([{ lab: P.from, ids: rowIds(P.from).filter(i => i !== P.id) }]); return; }
+  const ls = P.ph.parentNode, ids = [...ls.children].filter(c => c === P.ph || (c.classList.contains('pcard') && c !== P.el)).map(c => c === P.ph ? P.id : c.dataset.id);
+  P.ph.remove();
+  const ch = [{ lab: P.to, ids: ids }];
+  if (P.kind === 'card' && P.from !== P.to) ch.push({ lab: P.from, ids: rowIds(P.from).filter(i => i !== P.id) });
+  if (P.kind === 'card' && P.from === P.to && ids.join() === rowIds(P.from).join()){ render(); return; }
+  pkSet(ch);
+}
+$('#main').addEventListener('pointerdown', e => {
+  if (S.tab !== 'pick' || pd) return;
+  const el = e.target.closest('.pcard, .cchip'); if (!el) return;
+  const st = { el: el, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, on: false };
+  st.timer = setTimeout(() => { if (pd === st) pdStart(st); }, 280); pd = st;
+});
+document.addEventListener('pointermove', e => {
+  if (!pd) return;
+  if (!pd.on){ if (Math.abs(e.clientX - pd.sx) > 8 || Math.abs(e.clientY - pd.sy) > 8){ clearTimeout(pd.timer); pd = null; } else { pd.x = e.clientX; pd.y = e.clientY; } return; }
+  e.preventDefault(); pdMove(e.clientX, e.clientY);
+});
+document.addEventListener('pointerup', () => { if (pd) pdEnd(true); });
+document.addEventListener('pointercancel', () => { if (pd) pdEnd(false); });
+document.addEventListener('touchmove', e => { if (pd && pd.on) e.preventDefault(); }, { passive: false });
+$('#main').addEventListener('click', e => {
+  if (S.tab !== 'pick') return;
+  if (Date.now() - pkJust < 400) return;
+  const c = e.target.closest('.pcard'), ch = e.target.closest('.cchip'), ad = e.target.closest('.padd'), mo = e.target.closest('.cmore');
+  if (c) pkCardMenu(c.dataset.id, c.dataset.row);
+  else if (ch) pkAdd(ch.dataset.row, ch.dataset.id);
+  else if (ad) pkCandSheet(ad.dataset.row);
+  else if (mo){ pkOpen[mo.dataset.row] = true; render(); }
+});
+$('#main').addEventListener('contextmenu', e => { if (e.target.closest('.pcard, .cchip')) e.preventDefault(); });
+$('#pSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.pkKind = b.dataset.k; saveUI(); render(); window.scrollTo(0, 0); };
+$('#pViews').onclick = e => { const b = e.target.closest('[data-pv]'); if (!b) return; S.pkView = b.dataset.pv; saveUI(); render(); };
+$('#pPrev').onclick = () => PKD && pkLoad(mAdd(PKD.m, -1), PKD.bid);
+$('#pNext').onclick = () => PKD && pkLoad(mAdd(PKD.m, 1), PKD.bid);
+$('#pPickB').onclick = () => { if (!PKD) return; if (!PKD.bundles.length) bundleEdit(); else bundleSheet(); };
 
 /* ── 폰 뒤로 가기: 열린 판 닫기 → 입력 모드 끄기 → 한판 탭으로 → 두 번 누르면 나가기 ── */
 let guard = false, exitArmed = false;
