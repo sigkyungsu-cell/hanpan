@@ -41,7 +41,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(8px + 
 .rnav .caret{font-size:11px;color:var(--faint);margin-left:4px;vertical-align:2px}
 .rnav .rs{font-size:12px;color:var(--sub);margin-top:1px}
 .rs .up,.rs .down{font-weight:700}
-.rs .mixn{display:inline-block;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.rnav .rs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .mreg{border-bottom:1px solid #F0F1F3;padding:6px 0}
 .mreg .hd{display:flex;align-items:center;gap:6px}
 .mreg .hd .chip{flex:none}
@@ -405,10 +405,10 @@ function renderMix(){
   const list = D.items.filter(it => inMix(it) && pass(it, true));
   const names = mixNames();
   $('#rName').textContent = '같이 보기 · ' + names.length + '곳';
-  let sub = esc(names.join(' · ')), last = '';
-  list.forEach(it => { if (it.chk > last) last = it.chk; });
-  sub = '<span class="mixn">' + sub + '</span> · ' + list.length + '장';
+  let sub = list.length + '장';                                   // 숫자 먼저, 지역 이름은 뒤에서 한 줄로 줄임(…)
   if (S.cmp){ const c = chgCount(list); if (c.u || c.d) sub += ' · ' + (c.u ? '<span class="up">▲' + c.u + '</span> ' : '') + (c.d ? '<span class="down">▼' + c.d + '</span>' : ''); }
+  const all = S.mix.filter(k => k.indexOf('R|') === 0).length === D.regions.length;
+  sub += ' · ' + esc(all ? '전 지역' : names.join(' · '));
   $('#rSub').innerHTML = sub;
   $('#prev').style.visibility = 'hidden'; $('#next').disabled = false; $('#next').textContent = '✕'; $('#next').setAttribute('aria-label', '같이 보기 끝내기');
   if (!list.length) return '<div class="empty">고른 지역·생활권에 조건에 맞는 단지가 없어요.<br>필터에서 지역·생활권이나 평형을 바꿔 보세요.</div>';
