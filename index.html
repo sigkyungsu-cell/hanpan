@@ -177,6 +177,11 @@ nav.tb button.on{color:var(--acc)}
 .pw{color:#B54708;font-weight:700}.pnew{color:#2E9E5B;font-weight:800}.pmv{color:var(--faint)}.pst{color:#8A6100;font-weight:700}
 .padd{height:40px;border-radius:12px;border:1.5px dashed var(--line);color:var(--faint);font-size:13px;text-align:left;padding:0 12px}
 .pph{height:48px;border-radius:12px;border:2px dashed var(--acc);background:var(--acc-soft)}
+.pph.off{border-color:transparent;background:transparent}
+#pTrash{display:none;position:fixed;left:16px;right:16px;bottom:calc(70px + var(--safe-b));z-index:65;max-width:520px;margin:0 auto;height:56px;border-radius:14px;
+  border:2px dashed #E5A4A0;background:#FFF5F4;color:var(--up);font-weight:700;font-size:14px;align-items:center;justify-content:center}
+body.pdrag-card #pTrash{display:flex}
+#pTrash.over{background:#FDE2E0;border-color:var(--up)}
 .pleft{font-size:12px;color:var(--faint);margin:6px 4px 0}
 .pcl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:6px 2px 2px;border-top:1px solid #F0F1F3;border-radius:0 0 10px 10px}
 .pcl.over{background:#FDECEC}
@@ -242,6 +247,7 @@ nav.tb button .ic{font-family:inherit}
 <div class="ov" id="ov"></div>
 <div class="sh" id="sh"></div>
 <div id="toast"></div>
+<div id="pTrash">여기에 놓으면 이 줄에서 빼기</div>
 
 <script>
 'use strict';
@@ -972,31 +978,33 @@ function bundleEdit(id){
 let pd = null;
 function pdTarget(x, y){
   pd.gh.style.display = 'none'; const el = document.elementFromPoint(x, y); pd.gh.style.display = '';
-  const ls = el && el.closest('.pls'), cl = el && el.closest('.pcl');
+  const ls = el && el.closest('.pls'), cl = el && el.closest('.pcl'), tr = el && el.closest('#pTrash');
   document.querySelectorAll('.pls.over,.pls.full,.pcl.over').forEach(z => z.classList.remove('over', 'full'));
+  $('#pTrash').classList.toggle('over', !!tr);
+  if (tr && pd.kind === 'card'){ pd.ph.classList.add('off'); pd.to = '__out'; return; }
   if (ls){
     const cards = [...ls.querySelectorAll('.pcard')].filter(c => c !== pd.el);
-    if (cards.length >= 5 && pd.ph.parentNode !== ls){ ls.classList.add('full'); pd.ph.remove(); pd.to = null; return; }
-    ls.classList.add('over');
+    if (cards.length >= 5 && pd.ph.parentNode !== ls){ ls.classList.add('full'); pd.ph.classList.add('off'); pd.to = null; return; }
+    ls.classList.add('over'); pd.ph.classList.remove('off'); pd.ph.style.height = ''; pd.ph.style.border = '';
     let before = null; for (const c of cards){ const r = c.getBoundingClientRect(); if (y < r.top + r.height / 2){ before = c; break; } }
     if (before) ls.insertBefore(pd.ph, before); else { const add = ls.querySelector('.padd'); if (add) ls.insertBefore(pd.ph, add); else ls.appendChild(pd.ph); }
     pd.to = ls.dataset.row;
-  } else { pd.ph.remove(); pd.to = null; if (cl && pd.kind === 'card'){ cl.classList.add('over'); pd.to = '__out'; } }
+  } else { pd.ph.classList.add('off'); pd.to = null; if (cl && pd.kind === 'card'){ cl.classList.add('over'); pd.to = '__out'; } }   // 자리표는 그대로 둬서 화면이 흔들리지 않게
 }
 function pdStart(st){
   const el = st.el, r = el.getBoundingClientRect();
   pd = Object.assign(st, { on: true, kind: el.classList.contains('pcard') ? 'card' : 'chip', id: el.dataset.id, from: el.dataset.row, ox: st.x - r.left, oy: st.y - r.top });
   pd.gh = el.cloneNode(true); pd.gh.classList.add('pghost'); pd.gh.style.width = r.width + 'px'; document.body.appendChild(pd.gh);
   pd.ph = document.createElement('div'); pd.ph.className = 'pph';
-  if (pd.kind === 'card'){ el.after(pd.ph); el.style.display = 'none'; pd.to = pd.from; } else el.classList.add('lifted');
-  document.body.classList.add('pdrag'); if (navigator.vibrate) navigator.vibrate(15);
+  if (pd.kind === 'card'){ el.after(pd.ph); el.style.display = 'none'; pd.to = pd.from; } else { el.classList.add('lifted'); pd.ph.classList.add('off'); el.after(pd.ph); pd.ph.style.height = '0'; pd.ph.style.border = '0'; }
+  document.body.classList.add('pdrag'); document.body.classList.toggle('pdrag-card', pd.kind === 'card'); if (navigator.vibrate) navigator.vibrate(15);
   pdMove(st.x, st.y); pdScroll();
 }
 function pdMove(x, y){ pd.x = x; pd.y = y; pd.gh.style.left = (x - pd.ox) + 'px'; pd.gh.style.top = (y - pd.oy) + 'px'; pdTarget(x, y); }
 function pdScroll(){ if (!pd || !pd.on) return; const y = pd.y; if (y < 150) window.scrollBy(0, -12); else if (y > innerHeight - 120) window.scrollBy(0, 12); requestAnimationFrame(pdScroll); }
 function pdEnd(drop){
   const P = pd; pd = null; clearTimeout(P.timer); if (!P.on) return;
-  pkJust = Date.now(); P.gh.remove(); document.body.classList.remove('pdrag');
+  pkJust = Date.now(); P.gh.remove(); document.body.classList.remove('pdrag', 'pdrag-card'); $('#pTrash').classList.remove('over');
   document.querySelectorAll('.pls.over,.pls.full,.pcl.over').forEach(z => z.classList.remove('over', 'full'));
   if (!drop || !P.to){ P.ph.remove(); render(); return; }
   if (P.to === '__out'){ P.ph.remove(); pkSet([{ lab: P.from, ids: rowIds(P.from).filter(i => i !== P.id) }]); return; }
