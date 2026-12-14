@@ -131,6 +131,8 @@ nav.tb button.on{color:var(--acc)}
 .sh h3{margin:0;font-size:18px;letter-spacing:-.3px}
 .sh .hs{font-size:13px;color:var(--sub);margin-top:3px}
 .row{display:flex;align-items:center;gap:8px}
+.shfoot{position:sticky;bottom:calc(-16px - var(--safe-b));z-index:2;background:#fff;margin:16px -18px 0;padding:10px 18px calc(14px + var(--safe-b));
+  border-top:1px solid var(--line);box-shadow:0 -6px 12px rgba(255,255,255,.9)}
 .btn{height:48px;border-radius:12px;font-size:15px;font-weight:700;background:#F1F2F4;flex:1}
 .btn.pri{background:var(--acc);color:#fff}
 .btn.ghost{background:#fff;border:1px solid var(--line)}
@@ -524,7 +526,7 @@ function filterSheet(){
     '<div class="opt">금액대 순서</div><div class="optrow"><button class="chip' + (S.sort === 'desc' ? ' on' : '') + '" data-so="desc">높은 금액부터</button><button class="chip' + (S.sort === 'asc' ? ' on' : '') + '" data-so="asc">낮은 금액부터</button></div>' +
     '<div class="opt">비교할 기록월</div><div class="optrow"><button class="chip' + (!S.cmpM ? ' on' : '') + '" data-cm="">자동 (직전 기록' + (D.cmpAuto ? ' · ' + mLabel(D.cmpAuto) : '') + ')</button>' +
     D.months.slice().reverse().map(m => '<button class="chip' + (S.cmpM === m ? ' on' : '') + '" data-cm="' + m + '">' + m + '</button>').join('') + '</div>' +
-    '<div class="row" style="margin-top:20px"><button class="btn ghost" id="fReset">초기화</button><button class="btn pri" id="fOk">적용</button></div>';
+    '<div class="shfoot row"><button class="btn ghost" id="fReset" style="flex:.45">초기화</button><button class="btn pri" id="fOk">적용</button></div>';
   openSheet(h);
   const sh = $('#sh');
   const open = {}; open[R.name] = true;
@@ -543,6 +545,7 @@ function filterSheet(){
     $('#mixBox').innerHTML = x;
     const nR = D.regions.filter(Rg => T.indexOf('R|' + Rg.name) >= 0 || T.some(k => k.indexOf('B|' + Rg.name + '|') === 0)).length;
     $('#mCnt').textContent = nR + ' / ' + D.regions.length + '곳 선택';
+    preview();
     /* 묶음 체크: 급지 1~5 · 급지 미정 · 수도권 · 지방 — 모두 골라졌으면 ☑, 일부면 ◩ */
     const groups = [1, 2, 3, 4, 5].map(t => ({ k: 't' + t, lab: t + '급지', list: D.regions.filter(Rg => tierOf(Rg.name) === t) }))
       .concat([{ k: 't0', lab: '급지 미정', list: D.regions.filter(Rg => !tierOf(Rg.name)) }])
@@ -576,6 +579,15 @@ function filterSheet(){
       drawMix();
     });
   };
+  function preview(){
+    const ok = $('#fOk'); if (!ok) return;
+    if (!T.length){ ok.textContent = '적용'; ok.disabled = true; return; }
+    const one = T.length === 1 && T[0].indexOf('R|') === 0;
+    const n = D.items.filter(it => (T.indexOf('R|' + it.r) >= 0 || T.indexOf('B|' + it.r + '|' + it.b) >= 0) && S.views.indexOf(it.v) >= 0 && (!S.fav || it.f) &&
+      (() => { const b = bandOf(it); return b == null || ((S.minB == null || b >= S.minB) && (S.maxB == null || b <= S.maxB)); })()).length;
+    ok.disabled = false; ok.textContent = '적용 · ' + (one ? '' : nRegions() + '곳 ') + n + '장';
+  }
+  const nRegions = () => D.regions.filter(Rg => T.indexOf('R|' + Rg.name) >= 0 || T.some(k => k.indexOf('B|' + Rg.name + '|') === 0)).length;
   drawMix();
   $('#mAll').onclick = () => { T = D.regions.map(Rg => 'R|' + Rg.name); drawMix(); };
   $('#mNone').onclick = () => { T = []; drawMix(); };
@@ -584,7 +596,7 @@ function filterSheet(){
   sh.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
     const k = b.dataset.st, d = Number(b.dataset.d); let v = S[k];
     v = v == null ? (d > 0 ? (k === 'minB' ? 1 : 5) : null) : v + d; if (v != null && v < 0) v = null;
-    S[k] = v; $('#v_' + k).textContent = v == null ? '제한 없음' : v + '억대';
+    S[k] = v; $('#v_' + k).textContent = v == null ? '제한 없음' : v + '억대'; preview();
   });
   $('#fReset').onclick = () => { S.off = {}; S.mix = []; S.mixOn = false; S.minB = S.maxB = null; S.sort = 'desc'; S.cmpM = ''; saveUI(); closeSheet(); render(); };
   $('#fOk').onclick = () => {
