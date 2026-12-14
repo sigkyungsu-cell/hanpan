@@ -276,6 +276,16 @@ function blockLabel(it){
   const b = R.blocks.find(x => x.b === it.b); return b ? b.label : it.b;
 }
 /* 같이 보기: 여러 지역·생활권을 한 화면에 (R|지역 = 지역 전체, B|지역|생활권 = 생활권 하나) */
+/* 급지 (월부 급지표 기준) — 표에 없는 지역은 '급지 미정'. 지역이 늘면 여기에 추가 */
+const TIER = {
+  '서울 강남구':1, '서울 서초구':1, '서울 용산구':1, '서울 송파구':1,
+  '서울 양천구':2, '서울 성동구':2, '서울 광진구':2, '서울 마포구':2,
+  '서울 동작구':3, '서울 강동구':3, '서울 영등포구':3, '서울 중구':3, '서울 종로구':3,
+  '서울 동대문구':4, '서울 강서구':4, '서울 서대문구':4, '서울 성북구':4, '서울 관악구':4, '서울 노원구':4,
+  '서울 구로구':5, '서울 은평구':5, '서울 중랑구':5, '서울 강북구':5, '서울 금천구':5, '서울 도봉구':5,
+  '과천시':1, '안양 동안구':4
+};
+function tierOf(name){ return TIER[name] || 0; }
 function mixOn(){ return S.mixOn && S.mix.length > 0; }
 function inMix(it){ return S.mix.indexOf('R|' + it.r) >= 0 || S.mix.indexOf('B|' + it.r + '|' + it.b) >= 0; }
 function shortR(r){ const p = String(r).split(' '); return p.length > 1 ? p.slice(1).join(' ') : r; }
@@ -508,6 +518,7 @@ function filterSheet(){
   const h = '<h3>필터</h3><div class="hs">지역 이름을 누르면 지역 전체, ▾를 누르면 생활권을 하나씩 골라요</div>' +
     '<div class="opt">지역·생활권 — 여러 곳을 고르면 같은 가격대에 섞어서 보여줘요</div>' +
     '<div class="optrow" style="margin:6px 0 4px"><button class="chip sm" id="mAll">☑ 전체 선택</button><button class="chip sm" id="mNone">☐ 전체 해제</button><span id="mCnt" style="align-self:center;font-size:12.5px;color:var(--sub);margin-left:4px"></span></div>' +
+    '<div class="optrow" id="mTier" style="margin:2px 0 4px"></div>' +
     '<div id="mixBox"></div>' +
     '<div class="opt">' + (S.basis === 'i' ? '투자금' : '매매가') + ' 범위 (모든 지역 공통)</div>' + step('minB', '최소') + step('maxB', '최대') +
     '<div class="opt">금액대 순서</div><div class="optrow"><button class="chip' + (S.sort === 'desc' ? ' on' : '') + '" data-so="desc">높은 금액부터</button><button class="chip' + (S.sort === 'asc' ? ' on' : '') + '" data-so="asc">낮은 금액부터</button></div>' +
@@ -524,13 +535,28 @@ function filterSheet(){
       const whole = T.indexOf('R|' + Rg.name) >= 0, part = !whole && T.some(k => k.indexOf('B|' + Rg.name + '|') === 0);
       const nPart = T.filter(k => k.indexOf('B|' + Rg.name + '|') === 0).length;
       x += '<div class="mreg' + (open[Rg.name] ? ' open' : '') + '"><div class="hd"><button class="chip sm' + (whole ? ' on' : part ? ' part' : '') + '" data-mr="' + esc(Rg.name) + '">' + esc(Rg.name) + (part ? ' ' + nPart + '/' + Rg.blocks.length : '') + '</button>' +
-        (i === 0 ? '<span style="font-size:12px;color:var(--faint)">지금 지역</span>' : '') +
+        (tierOf(Rg.name) ? '<span style="font-size:12px;color:var(--sub)">' + tierOf(Rg.name) + '급지</span>' : '') +
+        (i === 0 ? '<span style="font-size:12px;color:var(--faint)">· 지금 지역</span>' : '') +
         '<button class="more" data-mo="' + esc(Rg.name) + '">생활권 ' + (open[Rg.name] ? '▴' : '▾') + '</button></div><div class="bl">' +
         Rg.blocks.map(bk => '<button class="chip sm' + (whole || T.indexOf('B|' + Rg.name + '|' + bk.b) >= 0 ? ' on' : '') + '" data-mb="' + esc(Rg.name) + '|' + esc(bk.b) + '">' + esc(bk.label) + '</button>').join('') + '</div></div>';
     });
     $('#mixBox').innerHTML = x;
     const nR = D.regions.filter(Rg => T.indexOf('R|' + Rg.name) >= 0 || T.some(k => k.indexOf('B|' + Rg.name + '|') === 0)).length;
     $('#mCnt').textContent = nR + ' / ' + D.regions.length + '곳 선택';
+    /* 묶음 체크: 급지 1~5 · 급지 미정 · 수도권 · 지방 — 모두 골라졌으면 ☑, 일부면 ◩ */
+    const groups = [1, 2, 3, 4, 5].map(t => ({ k: 't' + t, lab: t + '급지', list: D.regions.filter(Rg => tierOf(Rg.name) === t) }))
+      .concat([{ k: 't0', lab: '급지 미정', list: D.regions.filter(Rg => !tierOf(Rg.name)) }])
+      .concat([...new Set(D.regions.map(Rg => Rg.group || '기타'))].map(g => ({ k: 'g' + g, lab: g, list: D.regions.filter(Rg => (Rg.group || '기타') === g) })))
+      .filter(G => G.list.length);
+    const st = G => { const w = G.list.filter(Rg => T.indexOf('R|' + Rg.name) >= 0).length, any = G.list.filter(Rg => T.indexOf('R|' + Rg.name) >= 0 || T.some(k => k.indexOf('B|' + Rg.name + '|') === 0)).length;
+      return w === G.list.length ? 2 : any ? 1 : 0; };
+    $('#mTier').innerHTML = groups.map(G => { const s = st(G);
+      return '<button class="chip sm' + (s === 2 ? ' on' : s === 1 ? ' part' : '') + '" data-tg="' + esc(G.k) + '">' + (s === 2 ? '☑ ' : s === 1 ? '◩ ' : '☐ ') + esc(G.lab) + ' <span style="opacity:.6">' + G.list.length + '</span></button>'; }).join('');
+    $('#mTier').querySelectorAll('[data-tg]').forEach(b => b.onclick = () => {
+      const G = groups.find(x => x.k === b.dataset.tg), on = st(G) === 2;
+      G.list.forEach(Rg => { T = T.filter(k => k !== 'R|' + Rg.name && k.indexOf('B|' + Rg.name + '|') !== 0); if (!on) T.push('R|' + Rg.name); });
+      drawMix();
+    });
     $('#mixBox').querySelectorAll('[data-mr]').forEach(b => b.onclick = () => {
       const r = b.dataset.mr, whole = T.indexOf('R|' + r) >= 0;
       T = T.filter(k => k !== 'R|' + r && k.indexOf('B|' + r + '|') !== 0);
