@@ -165,8 +165,11 @@ nav.tb button.on{color:var(--acc)}
 .prow{background:var(--card);border-radius:var(--r);padding:10px 10px 8px;margin:10px 0}
 .phd{display:flex;align-items:baseline;gap:8px;margin:0 4px 8px}
 .phd b{font-size:15px}.phd span{font-size:12.5px;color:var(--sub)}
-.pls{display:grid;gap:6px;min-height:44px;border-radius:10px;padding:2px;border:1.5px dashed transparent;transition:background .1s}
+.pls{display:grid;gap:6px;min-height:0;border-radius:10px;padding:2px;border:1.5px dashed transparent;transition:background .1s}
 .pls.over{border-color:#9DB0D3;background:var(--acc-soft)}
+body.pdrag .pls{min-height:48px;border-color:#D7DEEA}
+.prow.empty0{padding-bottom:6px}.prow.empty0 .pcl{border-top:0;margin-top:0;padding-top:0}
+.padd{height:34px !important}
 .pls.full{border-color:var(--up);background:#FDECEC}
 .pcard{display:flex;align-items:center;gap:10px;background:#F7F8FA;border:1px solid var(--line);border-radius:12px;padding:9px 10px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .pcard:active{background:#EEF1F5}
@@ -257,7 +260,7 @@ const YC = y => y >= 2016 ? '#E5484D' : y >= 2010 ? '#3B6FD8' : y >= 2003 ? '#2E
 const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
-const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84',
+const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
   bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'' });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
@@ -886,14 +889,15 @@ function renderPick(){
   const P = PKD;
   if (!P){ return '<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; }
   if (!P.bundles.length) return '<div class="empty"><b>범위 묶음이 아직 없어요</b><br>어느 지역들 안에서 1~5등을 뽑을지 묶음을 먼저 만들어요.<br>(예: 임장지 송파 · 우선 지역 강남·서초)<br><br><button class="pill on" onclick="bundleEdit()">＋ 묶음 만들기</button></div>';
-  const rows = pkRows(), F = pkF();
+  const all = pkRows(), F = pkF(), rows = S.pkOnly ? all.filter(R => R.slots.length) : all;
+  if (all.length && !rows.length) return '<div class="empty">아직 고른 단지가 없어요.<br>위의 <b>고른 줄만</b>을 끄면 후보가 보여요.</div>';
   if (!rows.length) return '<div class="empty">이 묶음 지역에 ' + (F ? '② 투자에서 고른 단지가 없어요.<br>② 투자 TOP5를 먼저 뽑아 주세요.' : esc(PKVS[S.pkView]) + ' 평형 단지가 없어요.<br>위에서 평형을 바꾸거나 묶음 지역을 확인해 주세요.') + '</div>';
   let h = '';
   rows.forEach(R => {
     const full = R.slots.length >= 5, lim = pkOpen[R.lab] ? 99 : 8;
-    h += '<section class="prow"><div class="phd"><b>' + esc(R.lab) + '</b><span class="num">' + R.slots.length + '/5</span>' + (R.gone ? '<span class="pw">구간에서 빠짐</span>' : '') + '</div>';
+    h += '<section class="prow' + (R.slots.length ? '' : ' empty0') + '"><div class="phd"><b>' + esc(R.lab) + '</b><span class="num">' + (R.slots.length ? R.slots.length + '/5' : '후보 ' + R.cands.length + ' · 눌러서 1위로') + '</span>' + (R.gone ? '<span class="pw">구간에서 빠짐</span>' : '') + '</div>';
     h += '<div class="pls" data-row="' + esc(R.lab) + '">' + R.slots.map(x => '<div class="pcard" data-id="' + esc(x.id) + '" data-row="' + esc(R.lab) + '"><span class="prk">' + x.rank + '</span><div class="pl"><div class="pn">' + esc(x.name) + (F ? ' <small>' + esc(PKVS[x.v] || x.v || '') + '</small>' : '') + '</div><div class="ps num">' + pkPrice(x) + ' ' + pkMarks(x, R) + '</div></div><span class="pgrip">⋮⋮</span></div>').join('') +
-      (full ? '' : '<button class="padd" data-row="' + esc(R.lab) + '">＋ ' + (R.slots.length + 1) + '위 — 아래 후보를 누르거나 끌어 넣기</button>') + '</div>';
+      (full || !R.slots.length ? '' : '<button class="padd" data-row="' + esc(R.lab) + '">＋ ' + (R.slots.length + 1) + '위</button>') + '</div>';
     if (R.left.length) h += '<div class="pleft">이탈 ' + R.left.map(r => esc(r.name) + '(' + r.n + '위)').join(', ') + '</div>';
     if (R.cands.length) h += '<div class="pcl" data-row="' + esc(R.lab) + '">' + R.cands.slice(0, lim).map(x => '<button class="cchip" data-id="' + esc(x.id) + '" data-row="' + esc(R.lab) + '">' + (F && R.sMap[x.id] ? '★ ' : '') + esc(x.name) + (F ? ' <small>' + esc(PKVS[x.v] || '') + ' 투' + x.ir.n + '</small>' : ' <b class="num">' + eok(x[R.key]) + '</b>') + '</button>').join('') +
       (R.cands.length > lim ? '<button class="cmore" data-row="' + esc(R.lab) + '">+' + (R.cands.length - lim) + ' 더보기</button>' : '') + '</div>';
@@ -904,10 +908,12 @@ function renderPick(){
 function renderPickHead(){
   const P = PKD;
   $('#pName').textContent = P ? (P.bname || '범위 묶음 없음') : '5분위';
-  $('#pSub').innerHTML = P ? esc(P.m + (P.regions.length ? ' · ' + P.regions.map(shortR).join(' · ') : '') + (P.prevM ? ' · 지난 기록 ' + P.prevM : '')) : (pkBusy ? '불러오는 중…' : '');
+  const cnt = k => P ? P.cur.filter(r => r.k === k).length : 0;
+  $('#pSub').innerHTML = P ? esc(P.m + ' · 매' + cnt('매매') + ' 투' + cnt('투자') + ' 최' + cnt('최종') + (P.regions.length ? ' · ' + P.regions.map(shortR).join(' · ') : '')) : (pkBusy ? '불러오는 중…' : '');
   document.querySelectorAll('#pSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.pkKind));
-  $('#pViews').style.display = pkF() ? 'none' : '';
-  $('#pViews').innerHTML = PKV.map(v => '<button class="chip' + (S.pkView === v[0] ? ' on' : '') + '" data-pv="' + v[0] + '">' + v[1] + '</button>').join('') + '<span class="sync num" id="pSync" style="align-self:center">' + (pkBusy ? '불러오는 중…' : '') + '</span>';
+  $('#pViews').innerHTML = (pkF() ? '<span class="chip" style="border:0;background:none;padding:0 4px;color:var(--sub)">평형 섞음</span>' : PKV.map(v => '<button class="chip' + (S.pkView === v[0] ? ' on' : '') + '" data-pv="' + v[0] + '">' + v[1] + '</button>').join('')) +
+    '<span class="chip sep"></span><button class="chip' + (S.pkOnly ? ' on' : '') + '" data-po="1">고른 줄만</button>' +
+    '<span class="sync num" id="pSync" style="align-self:center">' + (pkBusy ? '불러오는 중…' : (P && P.prevM ? '지난 기록 ' + P.prevM : '')) + '</span>';
   $('#pNext').disabled = !P || P.m >= mAdd(thisMonth(), 1);
 }
 /* 줄 바꾸기: changes = [{lab, ids}] → 바로 화면에 반영하고 시트에 저장 */
@@ -1040,7 +1046,7 @@ $('#main').addEventListener('click', e => {
 });
 $('#main').addEventListener('contextmenu', e => { if (e.target.closest('.pcard, .cchip')) e.preventDefault(); });
 $('#pSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.pkKind = b.dataset.k; saveUI(); render(); window.scrollTo(0, 0); };
-$('#pViews').onclick = e => { const b = e.target.closest('[data-pv]'); if (!b) return; S.pkView = b.dataset.pv; saveUI(); render(); };
+$('#pViews').onclick = e => { const o = e.target.closest('[data-po]'); if (o){ S.pkOnly = !S.pkOnly; saveUI(); render(); return; } const b = e.target.closest('[data-pv]'); if (!b) return; S.pkView = b.dataset.pv; saveUI(); render(); };
 $('#pPrev').onclick = () => PKD && pkLoad(mAdd(PKD.m, -1), PKD.bid);
 $('#pNext').onclick = () => PKD && pkLoad(mAdd(PKD.m, 1), PKD.bid);
 $('#pPickB').onclick = () => { if (!PKD) return; if (!PKD.bundles.length) bundleEdit(); else bundleSheet(); };
