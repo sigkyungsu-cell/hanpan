@@ -41,6 +41,15 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(8px + 
 .rnav .caret{font-size:11px;color:var(--faint);margin-left:4px;vertical-align:2px}
 .rnav .rs{font-size:12px;color:var(--sub);margin-top:1px}
 .rs .up,.rs .down{font-weight:700}
+.rs .mixn{display:inline-block;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.mreg{border-bottom:1px solid #F0F1F3;padding:6px 0}
+.mreg .hd{display:flex;align-items:center;gap:6px}
+.mreg .hd .chip{flex:none}
+.mreg .more{margin-left:auto;font-size:12.5px;color:var(--sub);height:32px;padding:0 6px}
+.mreg .bl{display:none;flex-wrap:wrap;gap:6px;padding:8px 0 4px 10px}
+.mreg.open .bl{display:flex}
+.chip.part{background:#F3F6FB;border-color:#C9D5EA;color:var(--acc);border-style:dashed}
+.chip.sm{height:30px;padding:0 11px;font-size:13px}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:34px;padding:0 13px;border-radius:17px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;color:#374151;white-space:nowrap}
@@ -380,7 +389,22 @@ function renderChips(){
   h += '<button class="chip' + (S.cmp ? ' on' : '') + '" data-c="cmp">' + (cm ? mLabel(cm) + ' 대비' : '지난 기록 대비') + '</button>';
   $('#chips').innerHTML = h;
 }
+function renderMix(){
+  const list = D.items.filter(it => inMix(it) && pass(it, true));
+  const names = mixNames();
+  $('#rName').textContent = '같이 보기 · ' + names.length + '곳';
+  let sub = esc(names.join(' · ')), last = '';
+  list.forEach(it => { if (it.chk > last) last = it.chk; });
+  sub = '<span class="mixn">' + sub + '</span> · ' + list.length + '장';
+  if (S.cmp){ const c = chgCount(list); if (c.u || c.d) sub += ' · ' + (c.u ? '<span class="up">▲' + c.u + '</span> ' : '') + (c.d ? '<span class="down">▼' + c.d + '</span>' : ''); }
+  $('#rSub').innerHTML = sub;
+  $('#prev').style.visibility = 'hidden'; $('#next').disabled = false; $('#next').textContent = '✕'; $('#next').setAttribute('aria-label', '같이 보기 끝내기');
+  if (!list.length) return '<div class="empty">고른 지역·생활권에 조건에 맞는 단지가 없어요.<br>필터에서 지역·생활권이나 평형을 바꿔 보세요.</div>';
+  return '<div class="grid">' + bandsHTML(list, true) + '</div>';
+}
 function renderHanpan(){
+  $('#prev').style.visibility = ''; $('#next').textContent = '›'; $('#next').setAttribute('aria-label', '다음 지역');
+  if (mixOn()) return renderMix();
   const rs = regs(), R = rs[S.ri];
   if (!R){ $('#rName').textContent = '보이는 지역 없음'; $('#rSub').textContent = ''; return '<div class="empty">보이는 지역이 없어요.<br>가운데 지역 이름을 눌러 숨긴 지역을 다시 켜 주세요.</div>'; }
   const list = D.items.filter(it => it.r === R.name && pass(it, true));
@@ -466,10 +490,11 @@ function regionSheet(){
 function filterSheet(){
   const R = curR(); if (!R) return;
   const off = S.off[R.name] || [];
+  let T = mixOn() ? S.mix.slice() : (off.length ? R.blocks.filter(x => off.indexOf(x.b) < 0).map(x => 'B|' + R.name + '|' + x.b) : ['R|' + R.name]);
+  const regList = [R].concat(D.regions.filter(x => x.name !== R.name));
   const step = (k, lab) => '<div class="row" style="justify-content:space-between;margin-top:8px"><span>' + lab + '</span><span class="step"><button data-st="' + k + '" data-d="-1">−</button><span class="val num" id="v_' + k + '">' + (S[k] == null ? '제한 없음' : S[k] + '억대') + '</span><button data-st="' + k + '" data-d="1">＋</button></span></div>';
-  const h = '<h3>필터</h3><div class="hs">' + esc(R.name) + ' 기준</div>' +
-    '<div class="opt">생활권 (' + (R.blocks.length - off.length) + ' / ' + R.blocks.length + ')</div><div class="optrow">' +
-    R.blocks.map(b => '<button class="chip' + (off.indexOf(b.b) < 0 ? ' on' : '') + '" data-bk="' + esc(b.b) + '">' + esc(b.label) + '</button>').join('') + '</div>' +
+  const h = '<h3>필터</h3><div class="hs">지역 이름을 누르면 지역 전체, ▾를 누르면 생활권을 하나씩 골라요</div>' +
+    '<div class="opt">지역·생활권 — 여러 곳을 고르면 같은 가격대에 섞어서 보여줘요</div><div id="mixBox"></div>' +
     '<div class="opt">' + (S.basis === 'i' ? '투자금' : '매매가') + ' 범위 (모든 지역 공통)</div>' + step('minB', '최소') + step('maxB', '최대') +
     '<div class="opt">금액대 순서</div><div class="optrow"><button class="chip' + (S.sort === 'desc' ? ' on' : '') + '" data-so="desc">높은 금액부터</button><button class="chip' + (S.sort === 'asc' ? ' on' : '') + '" data-so="asc">낮은 금액부터</button></div>' +
     '<div class="opt">비교할 기록월</div><div class="optrow"><button class="chip' + (!S.cmpM ? ' on' : '') + '" data-cm="">자동 (직전 기록' + (D.cmpAuto ? ' · ' + mLabel(D.cmpAuto) : '') + ')</button>' +
@@ -477,7 +502,39 @@ function filterSheet(){
     '<div class="row" style="margin-top:20px"><button class="btn ghost" id="fReset">초기화</button><button class="btn pri" id="fOk">적용</button></div>';
   openSheet(h);
   const sh = $('#sh');
-  sh.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { b.classList.toggle('on'); });
+  const open = {}; open[R.name] = true;
+  const drawMix = () => {
+    let x = '', g = null;
+    regList.forEach((Rg, i) => {
+      if (i === 1){ x += '<div class="g" style="font-size:12px;color:var(--faint);margin:12px 0 2px">다른 지역</div>'; }
+      const whole = T.indexOf('R|' + Rg.name) >= 0, part = !whole && T.some(k => k.indexOf('B|' + Rg.name + '|') === 0);
+      const nPart = T.filter(k => k.indexOf('B|' + Rg.name + '|') === 0).length;
+      x += '<div class="mreg' + (open[Rg.name] ? ' open' : '') + '"><div class="hd"><button class="chip sm' + (whole ? ' on' : part ? ' part' : '') + '" data-mr="' + esc(Rg.name) + '">' + esc(Rg.name) + (part ? ' ' + nPart + '/' + Rg.blocks.length : '') + '</button>' +
+        (i === 0 ? '<span style="font-size:12px;color:var(--faint)">지금 지역</span>' : '') +
+        '<button class="more" data-mo="' + esc(Rg.name) + '">생활권 ' + (open[Rg.name] ? '▴' : '▾') + '</button></div><div class="bl">' +
+        Rg.blocks.map(bk => '<button class="chip sm' + (whole || T.indexOf('B|' + Rg.name + '|' + bk.b) >= 0 ? ' on' : '') + '" data-mb="' + esc(Rg.name) + '|' + esc(bk.b) + '">' + esc(bk.label) + '</button>').join('') + '</div></div>';
+    });
+    $('#mixBox').innerHTML = x;
+    $('#mixBox').querySelectorAll('[data-mr]').forEach(b => b.onclick = () => {
+      const r = b.dataset.mr, whole = T.indexOf('R|' + r) >= 0;
+      T = T.filter(k => k !== 'R|' + r && k.indexOf('B|' + r + '|') !== 0);
+      if (!whole) T.push('R|' + r);
+      drawMix();
+    });
+    $('#mixBox').querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { open[b.dataset.mo] = !open[b.dataset.mo]; drawMix(); });
+    $('#mixBox').querySelectorAll('[data-mb]').forEach(b => b.onclick = () => {
+      const i = b.dataset.mb.indexOf('|'), r = b.dataset.mb.slice(0, i), bk = b.dataset.mb.slice(i + 1), Rg = D.regions.find(z => z.name === r);
+      if (T.indexOf('R|' + r) >= 0){ T = T.filter(k => k !== 'R|' + r).concat(Rg.blocks.filter(z => z.b !== bk).map(z => 'B|' + r + '|' + z.b)); }
+      else {
+        const key = 'B|' + r + '|' + bk, j = T.indexOf(key);
+        if (j >= 0) T.splice(j, 1); else T.push(key);
+        const n = T.filter(k => k.indexOf('B|' + r + '|') === 0).length;
+        if (n === Rg.blocks.length) T = T.filter(k => k.indexOf('B|' + r + '|') !== 0).concat(['R|' + r]);   // 다 고르면 지역 전체로
+      }
+      drawMix();
+    });
+  };
+  drawMix();
   sh.querySelectorAll('[data-so]').forEach(b => b.onclick = () => { S.sort = b.dataset.so; sh.querySelectorAll('[data-so]').forEach(x => x.classList.toggle('on', x === b)); });
   sh.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { S.cmpM = b.dataset.cm; sh.querySelectorAll('[data-cm]').forEach(x => x.classList.toggle('on', x === b)); });
   sh.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
@@ -485,10 +542,16 @@ function filterSheet(){
     v = v == null ? (d > 0 ? (k === 'minB' ? 1 : 5) : null) : v + d; if (v != null && v < 0) v = null;
     S[k] = v; $('#v_' + k).textContent = v == null ? '제한 없음' : v + '억대';
   });
-  $('#fReset').onclick = () => { delete S.off[R.name]; S.minB = S.maxB = null; S.sort = 'desc'; S.cmpM = ''; saveUI(); closeSheet(); render(); };
+  $('#fReset').onclick = () => { S.off = {}; S.mix = []; S.mixOn = false; S.minB = S.maxB = null; S.sort = 'desc'; S.cmpM = ''; saveUI(); closeSheet(); render(); };
   $('#fOk').onclick = () => {
-    const o = []; sh.querySelectorAll('[data-bk]').forEach(b => { if (!b.classList.contains('on')) o.push(b.dataset.bk); });
-    if (o.length) S.off[R.name] = o; else delete S.off[R.name];
+    if (!T.length){ toast('지역이나 생활권을 하나 이상 골라 주세요'); return; }
+    S.off = {};
+    const one = T.length === 1 && T[0].indexOf('R|') === 0;
+    if (one){                                                   // 지역 하나 전체 = 보통 지역별 보기로 (그 지역으로 이동)
+      S.mix = []; S.mixOn = false;
+      const ri = regs().findIndex(z => 'R|' + z.name === T[0]); if (ri >= 0) S.ri = ri;
+    } else { S.mix = T; S.mixOn = true; }
+    window.scrollTo(0, 0);
     if (S.minB != null && S.maxB != null && S.minB > S.maxB){ const t = S.minB; S.minB = S.maxB; S.maxB = t; }
     saveUI(); closeSheet(); render();
   };
@@ -643,9 +706,10 @@ $('#main').addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
   if (Math.abs(dx) > 70 && Math.abs(dy) < 45) go(dx < 0 ? 1 : -1);
 }, { passive: true });
-function go(d){ if (!D) return; const n = S.ri + d; if (n < 0 || n >= regs().length) return; S.ri = n; saveUI(); render(); window.scrollTo(0, 0); }
-$('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1);
-$('#rPick').onclick = () => D && regionSheet();
+function go(d){ if (!D || mixOn()) return; const n = S.ri + d; if (n < 0 || n >= regs().length) return; S.ri = n; saveUI(); render(); window.scrollTo(0, 0); }
+$('#prev').onclick = () => go(-1);
+$('#next').onclick = () => { if (mixOn()){ S.mixOn = false; saveUI(); render(); window.scrollTo(0, 0); toast('지역별 보기로 돌아왔어요'); } else go(1); };
+$('#rPick').onclick = () => { if (!D) return; if (mixOn()) filterSheet(); else regionSheet(); };
 $('#bFilter').onclick = () => D && filterSheet();
 $('#chips').onclick = e => {
   const b = e.target.closest('.chip'); if (!b) return;
