@@ -85,6 +85,7 @@ main{padding:4px 16px 24px}
 .card .ln2{font-size:13px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tags{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 .tag{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:5px;background:#F1F2F4;color:#4B5563}
+.tag.rg{background:#E6ECF5;color:var(--acc)}
 .tag.man{background:var(--man);color:var(--man-ink)}
 .tag.dn{background:#EAF1FD;color:var(--down)}
 .tag.nolink{background:#FFF4E5;color:#B54708}
@@ -212,7 +213,7 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true,
-  bandMode:'auto', navWith:true, hideR:[] };
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'' });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
@@ -274,11 +275,21 @@ function blockLabel(it){
   const R = D.regions.find(r => r.name === it.r); if (!R) return it.b;
   const b = R.blocks.find(x => x.b === it.b); return b ? b.label : it.b;
 }
+/* 같이 보기: 여러 지역·생활권을 한 화면에 (R|지역 = 지역 전체, B|지역|생활권 = 생활권 하나) */
+function mixOn(){ return S.mixOn && S.mix.length > 0; }
+function inMix(it){ return S.mix.indexOf('R|' + it.r) >= 0 || S.mix.indexOf('B|' + it.r + '|' + it.b) >= 0; }
+function shortR(r){ const p = String(r).split(' '); return p.length > 1 ? p.slice(1).join(' ') : r; }
+function blockLab(r, b){ const R = D.regions.find(x => x.name === r), B = R && R.blocks.find(x => x.b === b); return B ? B.label : b; }
+function mixNames(list){
+  const by = {}, order = [];
+  (list || S.mix).forEach(k => { const p = k.split('|'), r = p[1]; if (!by[r]){ by[r] = []; order.push(r); } if (p[0] === 'B') by[r].push(blockLab(r, p[2])); });
+  return order.map(r => shortR(r) + (by[r].length ? '(' + by[r].join('·') + ')' : ''));
+}
 function pass(it, useBand){
   if (S.views.indexOf(it.v) < 0) return false;
   if (S.fav && !it.f && S.tab === 'hanpan') return false;
   if (useBand){
-    const off = S.off[it.r]; if (off && off.indexOf(it.b) >= 0) return false;
+    const off = !mixOn() && S.off[it.r]; if (off && off.indexOf(it.b) >= 0) return false;
     const b = bandOf(it);
     if (b != null && S.minB != null && b < S.minB) return false;
     if (b != null && S.maxB != null && b > S.maxB) return false;
@@ -287,7 +298,7 @@ function pass(it, useBand){
 }
 function filterCount(){
   let n = 0; const R = curR();
-  if (R && S.off[R.name] && S.off[R.name].length) n++;
+  if (mixOn()) n++; else if (R && S.off[R.name] && S.off[R.name].length) n++;
   if (S.minB != null || S.maxB != null) n++;
   if (S.sort !== 'desc') n++;
   return n;
@@ -321,8 +332,8 @@ function card(it, showRegion){
     }
   }
   const tags = [];
-  if (showRegion) tags.push('<span class="tag">' + esc(it.r) + '</span>');
-  if (S.tagBlock) tags.push('<span class="tag">' + esc(blockLabel(it)) + '</span>');
+  if (showRegion) tags.push('<span class="tag rg">' + esc(shortR(it.r)) + (S.tagBlock ? ' · ' + esc(blockLabel(it)) : '') + '</span>');
+  else if (S.tagBlock) tags.push('<span class="tag">' + esc(blockLabel(it)) + '</span>');
   if (it.mm) tags.push('<span class="tag man">손입력' + (it.chk ? ' ' + esc(it.chk.slice(5).replace('-', '/')) : '') + '</span>');
   if (S.tagDrop && it.pk && it.s != null){ const dr = Math.round((it.s - it.pk) / it.pk * 100); if (dr < 0) tags.push('<span class="tag dn">전고 ' + dr + '%</span>'); }
   if (!it.u) tags.push('<span class="tag nolink">링크 없음</span>');
