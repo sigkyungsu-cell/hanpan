@@ -243,6 +243,7 @@ function load(manual){
     });
 }
 function keyScreen(msg){
+  ['#hHanpan', '#chips', '#basis'].forEach(s => $(s).style.display = 'none'); $('#hTitle').style.display = '';
   $('#main').innerHTML = '<div class="empty"><b>한판 열쇠</b><br>처음 한 번만 넣으면 이 기기에 기억돼요.' + (msg ? '<br><span class="up">' + esc(msg) + '</span>' : '') +
     '<div class="search" style="max-width:360px;margin:16px auto 10px"><input id="kIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="열쇠 붙여넣기"></div>' +
     '<button class="pill on" id="kOk">확인</button><br><br><span style="font-size:12.5px">열쇠는 시트 메뉴 <b>한판 → 앱 열쇠·주소 보기</b>에 있어요.</span></div>';
@@ -677,6 +678,7 @@ try{
 (function start(){
   const m = location.hash.match(/[#&]k=([^&]+)/);              // 처음 여는 링크(#k=열쇠) → 기기에 저장하고 주소에서 지움
   if (m){ LS.set('hp_key', decodeURIComponent(m[1])); history.replaceState({ lv: 0 }, '', location.pathname); }
+  window.addEventListener('hashchange', () => { if (/[#&]k=/.test(location.hash)) location.reload(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!key0()){ keyScreen(''); return; }
   const c = LS.get('hp_cache', null);
