@@ -242,6 +242,13 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .zbar{position:fixed;right:14px;bottom:calc(74px + var(--safe-b));z-index:25;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:20px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
 .zbar button{width:34px;height:34px;border-radius:17px;font-size:18px;font-weight:700;color:var(--acc)}
 .zbar span{min-width:44px;text-align:center;font-size:12.5px;color:var(--sub)}
+/* 단지를 누르면 먼저 뜨는 링크 칩 (시트 한판처럼) */
+#lnk{position:fixed;z-index:55;display:none;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:0 6px 22px rgba(0,0,0,.16);max-width:calc(100vw - 16px)}
+#lnk.on{display:flex}
+#lnk a{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:9px;background:var(--acc-soft);color:var(--acc);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap;overflow:hidden;min-width:0}
+#lnk a span{overflow:hidden;text-overflow:ellipsis}
+#lnk button{flex:none;height:38px;padding:0 11px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--sub)}
+#lnk button:active,#lnk a:active{filter:brightness(.95)}
 /* 입력판: 생활권·네이버 평형 */
 .erow{display:flex;gap:6px;margin-top:8px}
 .erow button{flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--sub);padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden}
@@ -299,6 +306,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 <div class="ov" id="ov"></div>
 <div class="sh" id="sh"></div>
 <div id="toast"></div>
+<div id="lnk"></div>
 <div id="pTrash">여기에 놓으면 이 줄에서 빼기</div>
 
 <script>
@@ -484,7 +492,7 @@ function render(){
   $('#bFilter').style.display = S.tab === 'hanpan' ? '' : 'none';
   $('#bTable').style.display = S.tab === 'hanpan' ? '' : 'none';
   $('#bTable').classList.toggle('on', tableOn());
-  $('#zbar') && $('#zbar').remove();
+  $('#zbar') && $('#zbar').remove(); linkOff();
   $('#ttl').textContent = { hanpan:'한판', fav:'관심 단지', search:'검색', more:'더보기' }[S.tab];
   const showCtl = S.tab !== 'more' && S.tab !== 'pick';
   $('#chips').style.display = showCtl ? '' : 'none';
@@ -580,7 +588,7 @@ function renderMore(){
     '<button onclick="if(confirm(\'이 기기의 열쇠를 지우고 다시 넣을까요?\')){LS.set(\'hp_key\',\'\');keyScreen(\'\');S.tab=\'hanpan\';}">열쇠 다시 넣기<span class="c">›</span></button>' +
     '</div><div class="menu"><div class="note"><b>홈 화면에 앱처럼 추가하기</b><br>' +
     '· 안드로이드(크롬·삼성인터넷·웨일): 메뉴 → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b> → 주소창 없이 앱으로 열려요<br>· 아이폰·아이패드(사파리): 공유 버튼 → <b>홈 화면에 추가</b><br>' +
-    '<br><b>쓰는 법</b><br>· 단지를 누르면 네이버 부동산이 열려요<br>· 단지를 길게 누르면 숫자 입력판이 열려요<br>· 위의 <b>✎ 입력</b>을 켜면 단지를 누를 때 네이버와 입력판이 같이 열려요 → 네이버에서 호가 확인 → 돌아와 숫자만 누르고 <b>저장 · 다음</b><br>' +
+    '<br><b>쓰는 법</b><br>· 단지를 누르면 네이버 링크가 뜨고, 그걸 누르면 네이버 부동산이 열려요<br>· 단지를 길게 누르면 숫자 입력판이 열려요<br>· 위의 <b>✎ 입력</b>을 켜면 단지를 누를 때 네이버와 입력판이 같이 열려요 → 네이버에서 호가 확인 → 돌아와 숫자만 누르고 <b>저장 · 다음</b><br>' +
     '· 입력한 값은 단지 데이터에 손입력(연초록)으로 저장되고, 시트의 한판 탭에는 1분 안에 반영돼요<br>· 지역 이름을 좌우로 밀거나 ‹ › 로 넘겨요</div></div>';
 }
 
@@ -1076,6 +1084,25 @@ function pynAuto(){
 }
 /* 12/16 사용자 요청으로 평형 연결 기능은 뺌 (단지마다 하나씩 해야 해서) — 이미 저장된 평형(D.pyn)은 링크에 그대로 씀 */
 
+/* 링크 칩: 단지를 한 번 누르면 바로 가지 않고 위·아래에 '네이버 부동산 ↗' 칩이 뜸 → 한 번 더 누르면 열림 */
+function linkOff(){ const L = $('#lnk'); if (L) L.classList.remove('on'); linkOff.id = null; }
+function linkPop(el, it){
+  const L = $('#lnk');
+  if (linkOff.id === it.id && L.classList.contains('on')){ linkOff(); return; }      // 같은 단지 다시 누르면 닫기
+  L.innerHTML = '<a href="' + esc(naverUrl(it)) + '" target="_blank" rel="noopener">🔗 <span>네이버 부동산 · ' + esc(it.n) + '</span> ↗</a><button data-l="e">✎ 입력</button><button data-l="x" aria-label="닫기">✕</button>';
+  L.classList.add('on'); linkOff.id = it.id;
+  const r = el.getBoundingClientRect(), w = L.offsetWidth, h = L.offsetHeight;
+  let x = Math.min(Math.max(8, r.left), innerWidth - w - 8), y = r.bottom + 6;
+  if (y + h > innerHeight - 70) y = Math.max(8, r.top - h - 6);                      // 아래 탭바에 가리면 위로
+  L.style.left = x + 'px'; L.style.top = y + 'px';
+  L.querySelector('a').onclick = () => setTimeout(linkOff, 50);
+  L.querySelector('[data-l="e"]').onclick = () => { linkOff(); openEdit(it.id); };
+  L.querySelector('[data-l="x"]').onclick = linkOff;
+}
+document.addEventListener('pointerdown', e => { if (linkOff.id != null && !e.target.closest('#lnk, .card, .tc')) linkOff(); }, true);
+window.addEventListener('scroll', () => { if (linkOff.id != null) linkOff(); }, { passive: true });
+document.addEventListener('scroll', e => { if (linkOff.id != null && e.target && e.target.id === 'tbw') linkOff(); }, { capture: true, passive: true });
+
 /* ── 이벤트 ── */
 document.addEventListener('keydown', e => {
   if (!E) return;
@@ -1099,7 +1126,7 @@ $('#main').addEventListener('click', e => {
   if (lpFired){ lpFired = false; return; }
   const it = byId[c.dataset.id]; if (!it) return;
   if (S.input){ if (S.navWith && it.u) openNaver(it); openEdit(it.id); }
-  else if (!it.u) openEdit(it.id); else openNaver(it);
+  else if (!naverUrl(it)) openEdit(it.id); else linkPop(c, it);
 });
 let tx = 0, ty = 0;
 $('#main').addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
