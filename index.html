@@ -838,13 +838,13 @@ function pynOf(it){ const no = naverNo(it); return no && D && D.pyn ? D.pyn[no +
 function naverUrl(it){
   const no = naverNo(it);
   if (no && window.LZString){
-    const sp = { tab: 'article', tradeTypes: 'A1,B1', tradTpCd: 'A1:B1', ptpNo: '', bildNo: '', articleListYN: 'Y' };
+    const sp = { tab: 'article', tradeTypes: 'A1', tradTpCd: 'A1', ptpNo: '', bildNo: '', articleListYN: 'Y' };   // 기본 매매만
     const pn = pynOf(it); if (pn) sp.articlePyeongTypeNumbers = pn;
     sp.articleSortingType = 'PRICE_ASC';
     const layer = LZString.compressToEncodedURIComponent(JSON.stringify([{ id: 'complex_detail', params: { complexId: no }, searchParams: sp }]));
-    return 'https://fin.land.naver.com/map?tradeTypes=A1-B1&realEstateTypes=A01-A04-B01&layer=' + layer;
+    return 'https://fin.land.naver.com/map?tradeTypes=A1&realEstateTypes=A01-A04-B01&layer=' + layer;
   }
-  if (isPhone && no && !it.u) return 'https://m.land.naver.com/complex/info/' + no + '?tradTpCd=A1:B1&ptpNo=&bildNo=&articleListYN=Y';
+  if (isPhone && no && !it.u) return 'https://m.land.naver.com/complex/info/' + no + '?tradTpCd=A1&ptpNo=&bildNo=&articleListYN=Y';
   return it.u || '';
 }
 /* 네이버에서 평형을 고른 주소 → {complexId, nums} */
