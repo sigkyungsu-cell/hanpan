@@ -743,7 +743,7 @@ function openEdit(id){
       '<button class="fld" data-f="j"><div class="k">전세</div><div class="v num" id="e_j"></div><div class="was num">' + esc(was('j')) + '</div></button></div>' +
     '<div class="calc num"><span id="eInv"></span>' + (it.u ? '<button class="pill" id="eNav" style="height:30px;font-size:13px">네이버 열기 ↗</button>' : '<span class="tag nolink">네이버 링크 없음</span>') + '</div>' +
     '<div class="erow"><button id="eBlk"><span>생활권</span><b>' + esc(String(blockLabel(it)).replace(/\s+/g, ' ')) + '</b><span>▸</span></button>' +
-      (naverNo(it) ? '<button id="ePyn"><span>네이버 평형</span><b>' + (pynOf(it) === '-' ? '단일 평형' : pynOf(it) ? '연결됨' : '연결 안 됨') + '</b><span>▸</span></button>' : '') + '</div>' +
+      '</div>' +
     '<div class="keys">' + ['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div>' +
     '<div class="row" style="margin-top:10px"><button class="btn ghost" data-k="C" style="flex:.6">지우기</button>' +
       '<button class="btn' + (hasNext ? '' : ' pri') + '" id="eSave">저장</button>' + (hasNext ? '<button class="btn pri" id="eNext">저장 · 다음 ›</button>' : '') + '</div>' +
@@ -756,7 +756,6 @@ function openEdit(id){
   $('#eStar').onclick = () => { E.star = !E.star; $('#eStar').textContent = E.star ? '★ 관심' : '☆ 관심'; };
   if ($('#eNav')) $('#eNav').onclick = () => openNaver(it);
   $('#eBlk').onclick = () => fromEdit(moveSheet);
-  if ($('#ePyn')) $('#ePyn').onclick = () => fromEdit(pynSheet);
   $('#eSave').onclick = () => commit(false);
   if ($('#eNext')) $('#eNext').onclick = () => commit(true);
   drawEdit();
@@ -1025,7 +1024,6 @@ function bindTable(){
 window.addEventListener('resize', () => { if (S.tab === 'hanpan' && tableOn()) tbFit(); });
 
 function openNaver(it){ const u = naverUrl(it); if (!u){ toast('네이버 링크가 없어요 — 시트 메뉴 “네이버 링크 채우기”'); return; }
-  navLast = naverNo(it) && !pynOf(it) ? { id: it.id, t: Date.now() } : null;          // 평형 연결 안 된 단지 → 돌아오면 복사한 주소 확인
   window.open(u, '_blank', 'noopener'); }
 /* 평형 자동 연결: 네이버에서 평형 고르고 주소 복사 → 앱으로 돌아오면 그 주소를 읽어 저장 */
 let navLast = null, pynBusy = false;
@@ -1072,7 +1070,7 @@ function pynAuto(){
   if (!navigator.clipboard || !navigator.clipboard.readText){ pynBar(it); return; }
   navigator.clipboard.readText().then(t => { if (!pynFrom(it, t, false)) pynBar(it); }).catch(() => pynBar(it));   // 권한이 없으면 버튼으로
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(pynAuto, 400); });
+/* 12/16 사용자 요청으로 평형 연결 기능은 뺌 (단지마다 하나씩 해야 해서) — 이미 저장된 평형(D.pyn)은 링크에 그대로 씀 */
 
 /* ── 이벤트 ── */
 document.addEventListener('keydown', e => {
