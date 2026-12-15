@@ -224,6 +224,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .ht .bd{position:sticky;left:0;z-index:2;background:#F5F6F8;font-weight:700;white-space:nowrap;padding:.45em .55em;color:var(--ink)}
 .ht thead .bd{z-index:4}
 .ht td{padding:.25em .3em;min-width:6.5em}
+.ht td .cl{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:max-content;column-gap:.2em}   /* 많으면 옆으로 (줄 높이는 4개까지) */
 .ht .tc{display:block;padding:.22em .35em;border-radius:.35em;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ht .tc:active{background:#EEF1F5}
 .ht .tc.fav{background:#FFF2CC}
@@ -928,8 +929,8 @@ function renderTable(){
     h += '<tr><th class="bd">' + esc(lab) + '</th>';
     cols.forEach(c => {
       const arr = g[k].filter(it => it.r === c.r && it.b === c.b).sort(sorter);
-      h += '<td>' + arr.map(it => '<span class="tc' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="n">' + esc(it.n) + '</span>' + (it.y ? '<span class="y">\'' + String(it.y).slice(-2) + '</span>' : '') +
-        '<br><span class="p num"><b>' + (it.s == null ? '–' : eok(it.s)) + '</b> / ' + (it.j == null ? '–' : eok(it.j)) + '</span></span>').join('') + '</td>';
+      h += '<td><div class="cl">' + arr.map(it => '<span class="tc' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="n">' + esc(it.n) + '</span>' + (it.y ? '<span class="y">\'' + String(it.y).slice(-2) + '</span>' : '') +
+        '<br><span class="p num"><b>' + (it.s == null ? '–' : eok(it.s)) + '</b> / ' + (it.j == null ? '–' : eok(it.j)) + '</span></span>').join('') + '</div></td>';
     });
     h += '</tr>';
   });
