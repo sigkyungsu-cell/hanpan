@@ -213,6 +213,44 @@ nav.tb button .ic{font-family:inherit}
 .instbar span{flex:1}
 .instbar button{height:34px;padding:0 14px;border-radius:10px;background:#fff;color:var(--acc);font-weight:800;font-size:14px}
 .instbar button.x{background:transparent;color:#fff;padding:0 6px;font-size:16px}
+/* 표 한판 (시트처럼 한 장에) */
+.tbwrap{position:relative;margin:0 -16px;overflow:auto;background:#fff;border-top:1px solid var(--line);touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z,1));line-height:1.3}
+.ht th,.ht td{border-right:1px solid #ECEEF1;border-bottom:1px solid #ECEEF1;vertical-align:top;background:#fff}
+.ht thead th{position:sticky;z-index:3;background:#F5F6F8;font-weight:700;white-space:nowrap;text-align:left}
+.ht thead tr.r th{top:0;height:2em;line-height:2em;padding:0 .6em;color:var(--acc);border-bottom:0}
+.ht thead tr.b th{top:2em;height:1.9em;line-height:1.9em;padding:0 .6em;font-size:.86em;color:var(--sub);font-weight:600}
+.ht .bd{position:sticky;left:0;z-index:2;background:#F5F6F8;font-weight:700;white-space:nowrap;padding:.45em .55em;color:var(--ink)}
+.ht thead .bd{z-index:4}
+.ht td{padding:.25em .3em;min-width:6.5em}
+.ht .tc{display:block;padding:.22em .35em;border-radius:.35em;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ht .tc:active{background:#EEF1F5}
+.ht .tc.fav{background:#FFF2CC}
+.ht .tc .n{font-weight:700}.ht .tc .y{color:var(--faint);font-weight:600;font-size:.85em;margin-left:.25em}
+.ht .tc .p{color:var(--sub);font-size:.92em}
+.ht .tc .p b{color:var(--ink);font-weight:600}
+.ht .tc.flash{animation:fl 1.2s}
+.zbar{position:fixed;right:14px;bottom:calc(74px + var(--safe-b));z-index:25;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:20px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.zbar button{width:34px;height:34px;border-radius:17px;font-size:18px;font-weight:700;color:var(--acc)}
+.zbar span{min-width:44px;text-align:center;font-size:12.5px;color:var(--sub)}
+/* 입력판: 생활권·네이버 평형 */
+.erow{display:flex;gap:6px;margin-top:8px}
+.erow button{flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--sub);padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden}
+.erow button b{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+/* 5분위 검색 */
+.pks{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 2px}
+.pks input{height:42px}
+.pkr{background:#fff;border-radius:12px;margin:6px 0 4px;overflow:hidden}
+.pkr .it{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #F0F1F3}
+.pkr .it:last-child{border-bottom:0}
+.pkr .it .t{flex:1;min-width:0}
+.pkr .it .t b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkr .it .t span{font-size:12.5px;color:var(--sub)}
+.pkr .it button{flex:none;height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);font-size:13px;font-weight:700}
+.pkr .it button.add{background:var(--acc);border-color:var(--acc);color:#fff}
+.pkr .none{padding:12px;font-size:13px;color:var(--sub)}
+.prow.hit{box-shadow:0 0 0 2px var(--acc)}
+.pcard.flash,.cchip.flash{animation:fl 1.4s}
 </style>
 </head>
 <body>
@@ -237,7 +275,7 @@ nav.tb button .ic{font-family:inherit}
     </div>
     <div class="chips" id="chips"></div>
     <div class="basis" id="basis"><span class="seg" id="seg"><button data-b="s">매매 기준</button><button data-b="i">투자금</button></span>
-      <span class="sync num" id="sync"></span><button class="pill sm" id="bFilter">필터</button><button class="pill sm" id="bInput">✎ 입력</button></div>
+      <span class="sync num" id="sync"></span><button class="pill sm" id="bTable" title="표로 보기">표</button><button class="pill sm" id="bFilter">필터</button><button class="pill sm" id="bInput">✎ 입력</button></div>
     <div class="modebar" id="modebar"><span id="mbText">입력 모드 — 단지를 누르면 입력판이 열려요</span><button id="mbOff">끝내기</button></div>
   </header>
   <main id="main"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
@@ -263,8 +301,8 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
-  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false };
-const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'' });
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1 };
+const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
 function saveUI(){ const o = {}; Object.keys(UI0).forEach(k => o[k] = S[k]); LS.set('hp_ui', o); }
@@ -435,6 +473,9 @@ function render(){
   $('#hPick').style.display = S.tab === 'pick' ? '' : 'none';
   $('#hTitle').style.display = S.tab === 'hanpan' || S.tab === 'pick' ? 'none' : '';
   $('#bFilter').style.display = S.tab === 'hanpan' ? '' : 'none';
+  $('#bTable').style.display = S.tab === 'hanpan' ? '' : 'none';
+  $('#bTable').classList.toggle('on', tableOn());
+  $('#zbar') && $('#zbar').remove();
   $('#ttl').textContent = { hanpan:'한판', fav:'관심 단지', search:'검색', more:'더보기' }[S.tab];
   const showCtl = S.tab !== 'more' && S.tab !== 'pick';
   $('#chips').style.display = showCtl ? '' : 'none';
@@ -448,7 +489,8 @@ function render(){
   renderChips();
   order = [];
   const M = $('#main');
-  if (S.tab === 'pick'){ renderPickHead(); M.innerHTML = renderPick(); return; }
+  if (S.tab === 'pick'){ renderPickHead(); M.innerHTML = renderPick(); bindPickSearch(); return; }
+  if (S.tab === 'hanpan' && tableOn()){ M.innerHTML = renderTable(); bindTable(); return; }
   if (S.tab === 'hanpan') M.innerHTML = renderHanpan();
   else if (S.tab === 'fav') M.innerHTML = renderGroup(D.items.filter(it => it.f && pass(it)), '관심 단지(★)가 없어요.<br>단지를 길게 눌러 입력판에서 ★를 켤 수 있어요.');
   else if (S.tab === 'search') renderSearch();
@@ -477,7 +519,7 @@ function renderMix(){
   return '<div class="grid">' + bandsHTML(list, true) + '</div>';
 }
 function renderHanpan(){
-  $('#prev').style.visibility = ''; $('#next').textContent = '›'; $('#next').setAttribute('aria-label', '다음 지역');
+  $('#prev').style.visibility = ''; $('#next').style.visibility = ''; $('#next').textContent = '›'; $('#next').setAttribute('aria-label', '다음 지역');
   if (mixOn()) return renderMix();
   const rs = regs(), R = rs[S.ri];
   if (!R){ $('#rName').textContent = '보이는 지역 없음'; $('#rSub').textContent = ''; return '<div class="empty">보이는 지역이 없어요.<br>가운데 지역 이름을 눌러 숨긴 지역을 다시 켜 주세요.</div>'; }
@@ -691,6 +733,8 @@ function openEdit(id){
       '<button class="fld" data-f="s"><div class="k">매매</div><div class="v num" id="e_s"></div><div class="was num">' + esc(was('s')) + '</div></button>' +
       '<button class="fld" data-f="j"><div class="k">전세</div><div class="v num" id="e_j"></div><div class="was num">' + esc(was('j')) + '</div></button></div>' +
     '<div class="calc num"><span id="eInv"></span>' + (it.u ? '<button class="pill" id="eNav" style="height:30px;font-size:13px">네이버 열기 ↗</button>' : '<span class="tag nolink">네이버 링크 없음</span>') + '</div>' +
+    '<div class="erow"><button id="eBlk"><span>생활권</span><b>' + esc(String(blockLabel(it)).replace(/\s+/g, ' ')) + '</b><span>▸</span></button>' +
+      (naverNo(it) ? '<button id="ePyn"><span>네이버 평형</span><b>' + (pynOf(it) ? '연결됨' : '연결 안 됨') + '</b><span>▸</span></button>' : '') + '</div>' +
     '<div class="keys">' + ['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div>' +
     '<div class="row" style="margin-top:10px"><button class="btn ghost" data-k="C" style="flex:.6">지우기</button>' +
       '<button class="btn' + (hasNext ? '' : ' pri') + '" id="eSave">저장</button>' + (hasNext ? '<button class="btn pri" id="eNext">저장 · 다음 ›</button>' : '') + '</div>' +
@@ -702,6 +746,8 @@ function openEdit(id){
   sh.querySelectorAll('[data-k]').forEach(b => b.onclick = () => key(b.dataset.k));
   $('#eStar').onclick = () => { E.star = !E.star; $('#eStar').textContent = E.star ? '★ 관심' : '☆ 관심'; };
   if ($('#eNav')) $('#eNav').onclick = () => openNaver(it);
+  $('#eBlk').onclick = () => fromEdit(moveSheet);
+  if ($('#ePyn')) $('#ePyn').onclick = () => fromEdit(pynSheet);
   $('#eSave').onclick = () => commit(false);
   if ($('#eNext')) $('#eNext').onclick = () => commit(true);
   drawEdit();
@@ -770,23 +816,157 @@ function send(id, p, before){
     });
   }));
 }
-function flash(id){ const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"]'); if (el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
-function scrollToCard(id){ const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"]'); if (el){ const r = el.getBoundingClientRect(); if (r.top < 200 || r.bottom > innerHeight * .45) window.scrollBy({ top: r.top - 230, behavior: 'smooth' }); } }
+function flash(id){ const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"], .tc[data-id="' + CSS.escape(String(id)) + '"]'); if (el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
+function scrollToCard(id){ const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"]'); const tc = !el && document.querySelector('.tc[data-id="' + CSS.escape(String(id)) + '"]'); if (tc){ tc.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); return; } if (el){ const r = el.getBoundingClientRect(); if (r.top < 200 || r.bottom > innerHeight * .45) window.scrollBy({ top: r.top - 230, behavior: 'smooth' }); } }
 
-/* 네이버 부동산 새 사이트(fin.land) 주소: layer = 압축한 [{complex_detail}] — 평형은 단지마다 다른 '평형 번호'(articlePyeongTypeNumbers)라 아직 못 넣음 */
-const PYN = {};   // 단지번호|평형 → '5-6-7' (나중에 네이버에서 받아 채울 자리)
+/* 네이버 부동산 새 사이트(fin.land) 주소: layer = 압축한 [{complex_detail}] — 평형은 단지마다 다른 '평형 번호'(articlePyeongTypeNumbers)
+   평형 번호는 입력판 '네이버 평형'에서 네이버 주소를 붙여 넣으면 시트에 저장돼요 (D.pyn = {단지번호|평형: '5-6-7'}) */
+function naverNo(it){
+  const n = D && D.nv && D.nv[it.id]; if (n) return Number(n);
+  const m = it.u && it.u.match(/new\.land\.naver\.com\/complexes\/(\d+)/); return m ? Number(m[1]) : 0;
+}
+function pynOf(it){ const no = naverNo(it); return no && D && D.pyn ? D.pyn[no + '|' + it.v] || '' : ''; }
 function naverUrl(it){
-  if (!it.u) return '';
-  const m = it.u.match(/new\.land\.naver\.com\/complexes\/(\d+)/);
-  if (m && window.LZString){
-    const sp = { tab: 'article', tradeTypes: 'A1,B1', tradTpCd: 'A1:B1', ptpNo: '', bildNo: '', articleListYN: 'Y', articleSortingType: 'PRICE_ASC' };
-    const pn = PYN[m[1] + '|' + it.v]; if (pn) sp.articlePyeongTypeNumbers = pn;
-    const layer = LZString.compressToEncodedURIComponent(JSON.stringify([{ id: 'complex_detail', params: { complexId: Number(m[1]) }, searchParams: sp }]));
+  const no = naverNo(it);
+  if (no && window.LZString){
+    const sp = { tab: 'article', tradeTypes: 'A1,B1', tradTpCd: 'A1:B1', ptpNo: '', bildNo: '', articleListYN: 'Y' };
+    const pn = pynOf(it); if (pn) sp.articlePyeongTypeNumbers = pn;
+    sp.articleSortingType = 'PRICE_ASC';
+    const layer = LZString.compressToEncodedURIComponent(JSON.stringify([{ id: 'complex_detail', params: { complexId: no }, searchParams: sp }]));
     return 'https://fin.land.naver.com/map?tradeTypes=A1-B1&realEstateTypes=A01-A04-B01&layer=' + layer;
   }
-  if (isPhone && m) return 'https://m.land.naver.com/complex/info/' + m[1] + '?tradTpCd=A1:B1&ptpNo=&bildNo=&articleListYN=Y';
-  return it.u;
+  if (isPhone && no && !it.u) return 'https://m.land.naver.com/complex/info/' + no + '?tradTpCd=A1:B1&ptpNo=&bildNo=&articleListYN=Y';
+  return it.u || '';
 }
+/* 네이버에서 평형을 고른 주소 → {complexId, nums} */
+function parseNaverUrl(t){
+  t = String(t || '').trim(); const m = t.match(/[?&]layer=([^&#\s]+)/); if (!m || !window.LZString) return null;
+  let raw = m[1]; try { raw = decodeURIComponent(raw); } catch (e) {}
+  let J = null; try { J = JSON.parse(LZString.decompressFromEncodedURIComponent(raw) || 'null'); } catch (e) {}
+  if (!J) try { J = JSON.parse(LZString.decompressFromEncodedURIComponent(m[1]) || 'null'); } catch (e) {}
+  const L = Array.isArray(J) ? J.filter(x => x && x.id === 'complex_detail').pop() : null; if (!L) return null;
+  return { no: Number(L.params && L.params.complexId) || 0, nums: String((L.searchParams && L.searchParams.articlePyeongTypeNumbers) || '') };
+}
+function editDirty(){
+  if (!E) return false;
+  const n = x => x === '' ? '' : r2(Number(String(x).replace(/\.$/, '')));
+  return n(E.v.s) !== n(E.orig.s) || n(E.v.j) !== n(E.orig.j) || E.star !== E.orig.star;
+}
+function fromEdit(fn){ const id = E && E.id; if (editDirty()) { commit(false); setTimeout(() => fn(id), 260); } else fn(id); }
+/* 생활권 옮기기 — 같은 지역 안에서만 (같은 단지의 다른 평형도 같이) */
+function moveSheet(id){
+  const it = byId[id]; if (!it) return;
+  const R = D.regions.find(r => r.name === it.r); const bl = R ? R.blocks : [];
+  openSheet('<h3>생활권 옮기기</h3><div class="hs">' + esc(it.n) + ' · ' + esc(it.r) + ' — 같은 단지의 다른 평형도 같이 옮겨져요</div><div class="lst">' +
+    bl.map(b => '<button data-b="' + esc(b.b) + '"' + (b.b === it.b ? ' class="cur"' : '') + '><span>' + esc(String(b.label).replace(/\s+/g, ' ')) + '</span><span class="c">' + (b.b === it.b ? '지금' : '') + '</span></button>').join('') + '</div>' +
+    '<div class="opt">＋ 새 생활권 만들어서 옮기기</div><div class="row" style="gap:8px"><div class="search" style="flex:1;margin:0"><input id="mvNew" maxlength="30" placeholder="새 생활권 이름"></div><button class="btn pri" id="mvGo" style="flex:none;width:auto;padding:0 18px">만들기</button></div>');
+  const go = (block, create) => {
+    if (!create && block === it.b){ closeSheet(); toast('이미 이 생활권에 있어요'); return; }
+    closeSheet(); toast('옮기는 중…', 4000);
+    pending++; syncMark();
+    api('move', { id: id, block: block, create: !!create }).then(r => {
+      pending--; syncMark(); setData(r.data);
+      const mv = r.move; toast(mv.moved ? esc(it.n) + ' → ' + mv.block + (mv.created ? ' (새 생활권)' : '') + ' 옮겼어요 · 시트 한판엔 1분 안에' : '이미 ' + mv.block + '에 있어요', 3200);
+    }).catch(e => { pending--; syncMark(); toast('옮기기 실패: ' + e.message, 4500); });
+  };
+  $('#sh').querySelectorAll('[data-b]').forEach(b => b.onclick = () => go(b.dataset.b, false));
+  $('#mvGo').onclick = () => { const v = $('#mvNew').value.trim(); if (!v){ toast('새 생활권 이름을 적어 주세요'); return; }
+    if (bl.some(b => b.b === v || String(b.label).replace(/\s+/g, ' ').replace(/^\d+위\s*/, '') === v)){ toast('같은 이름이 있어요 — 위 목록에서 골라 주세요'); return; }
+    go(v, true); };
+}
+/* 네이버 평형 연결 — 네이버에서 평형(예: 84A·B·C)을 고른 뒤 주소를 붙여 넣기 */
+function pynSheet(id){
+  const it = byId[id]; if (!it) return;
+  const no = naverNo(it), cur = pynOf(it), vl = (VIEWS.find(v => v[0] === it.v) || [0, it.v])[1];
+  if (!no){ toast('이 단지는 네이버 단지 번호가 없어요 — 시트 메뉴 “네이버 링크 채우기”'); return; }
+  openSheet('<h3>네이버 평형 연결</h3><div class="hs">' + esc(it.n) + ' · ' + esc(vl) + ' · 지금 ' + (cur ? '평형 번호 <b>' + esc(cur) + '</b>' : '연결 안 됨 (매물 화면은 열리지만 평형은 직접 골라야 해요)') + '</div>' +
+    '<div class="menu" style="margin-top:10px"><div class="note">① 아래 <b>네이버 열기</b> → 매물 화면에서 <b>' + esc(vl) + ' 평형을 모두 골라요</b>(예: 84A·84B·84C)<br>② 주소창의 주소를 복사 (앱이면 공유 → 링크 복사)<br>③ 여기 돌아와 <b>붙여넣기</b> → 저장<br>한 번 저장하면 다음부터 이 평형이 골라진 채로 열려요 (시트 한판 링크도 같이).</div></div>' +
+    '<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" id="pyNav">네이버 열기 ↗</button><button class="btn ghost" id="pyPaste">붙여넣기</button></div>' +
+    '<div class="search" style="margin:8px 0 0"><input id="pyIn" placeholder="https://fin.land.naver.com/map?…layer=…" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div class="hs" id="pyMsg" style="min-height:18px;margin-top:6px"></div>' +
+    '<div class="shfoot row">' + (cur ? '<button class="btn ghost" id="pyDel" style="flex:.5;color:var(--up)">연결 지우기</button>' : '') + '<button class="btn pri" id="pyOk">저장</button></div>');
+  const msg = t => $('#pyMsg').innerHTML = t;
+  const check = () => { const v = $('#pyIn').value; if (!v.trim()){ msg(''); return null; } const P = parseNaverUrl(v);
+    if (!P){ msg('<span class="up">네이버 새 사이트 주소(…layer=…)가 아니에요</span>'); return null; }
+    if (!P.nums){ msg('<span class="up">평형을 고르지 않은 주소예요 — 네이버에서 평형을 고른 뒤 다시 복사해 주세요</span>'); return null; }
+    msg((P.no && P.no !== no ? '<span class="up">⚠ 다른 단지 주소 같아요 (번호 ' + P.no + ', 이 단지 ' + no + ')</span> · ' : '') + '평형 번호 <b>' + esc(P.nums) + '</b>'); return P; };
+  $('#pyIn').addEventListener('input', check);
+  $('#pyNav').onclick = () => openNaver(it);
+  $('#pyPaste').onclick = () => { if (!navigator.clipboard || !navigator.clipboard.readText){ $('#pyIn').focus(); toast('입력칸을 길게 눌러 붙여 넣어 주세요'); return; }
+    navigator.clipboard.readText().then(t => { $('#pyIn').value = t; check(); }).catch(() => { $('#pyIn').focus(); toast('입력칸을 길게 눌러 붙여 넣어 주세요'); }); };
+  const save = nums => { closeSheet(); toast('저장 중…', 3000); pending++; syncMark();
+    api('pyn', { no: no, view: it.v, nums: nums }).then(d => { pending--; syncMark(); setData(d); toast(nums ? '평형 연결했어요 — 다음부터 ' + vl + ' 평형이 골라진 채로 열려요' : '평형 연결을 지웠어요', 3000); })
+      .catch(e => { pending--; syncMark(); toast('저장 실패: ' + e.message, 4500); }); };
+  $('#pyOk').onclick = () => { const P = check(); if (!P) { if (!$('#pyIn').value.trim()) toast('네이버 주소를 붙여 넣어 주세요'); return; }
+    if (P.no && P.no !== no && !confirm('다른 단지 주소 같아요. 그래도 이 단지(' + it.n + ')에 저장할까요?')) return; save(P.nums); };
+  if (cur) $('#pyDel').onclick = () => save('');
+}
+
+/* ── 표 한판: 세로 금액대 × 가로 지역·생활권 (시트 한판처럼) — 손가락 두 개로 확대·축소 ── */
+function tableOn(){ return S.hpView === 'table'; }
+function tableScope(){ return mixOn() ? D.regions.filter(R => S.mix.some(k => k === 'R|' + R.name || k.indexOf('B|' + R.name + '|') === 0)) : regs(); }
+function renderTable(){
+  $('#prev').style.visibility = 'hidden'; $('#next').style.visibility = 'hidden';
+  const rs = tableScope();
+  const list = D.items.filter(it => rs.some(R => R.name === it.r) && (!mixOn() || inMix(it)) && pass(it, true));
+  $('#rName').textContent = '표 한판' + (mixOn() ? ' · 같이 보기' : '');
+  let sub = rs.length + '곳 · ' + list.length + '장';
+  if (S.cmp){ const c = chgCount(list); if (c.u || c.d) sub += ' · ' + (c.u ? '<span class="up">▲' + c.u + '</span> ' : '') + (c.d ? '<span class="down">▼' + c.d + '</span>' : ''); }
+  $('#rSub').innerHTML = sub;
+  if (!list.length) return '<div class="empty">조건에 맞는 단지가 없어요.<br>평형 칩이나 필터를 바꿔 보세요.</div>';
+  const cols = [];      // 단지가 있는 생활권만
+  rs.forEach(R => R.blocks.forEach(B => { if (list.some(it => it.r === R.name && it.b === B.b)) cols.push({ r: R.name, b: B.b, label: String(B.label).replace(/\s+/g, ' ') }); }));
+  const g = {}, keys = [];
+  list.forEach(it => { const b = groupOf(it), k = b == null ? 'x' : b; if (!g[k]){ g[k] = []; keys.push(k); } g[k].push(it); });
+  keys.sort((a, b) => a === 'x' ? 1 : b === 'x' ? -1 : S.sort === 'desc' ? b - a : a - b);
+  let h = '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht"><thead><tr class="r"><th class="bd" rowspan="2">' + (S.basis === 'i' ? '투자금' : '매매가') + '</th>';
+  const spans = []; cols.forEach(c => { const l = spans[spans.length - 1]; if (l && l.r === c.r) l.n++; else spans.push({ r: c.r, n: 1 }); });
+  spans.forEach(sp => h += '<th colspan="' + sp.n + '">' + esc(sp.r) + '</th>');
+  h += '</tr><tr class="b">' + cols.map(c => '<th>' + esc(c.label) + '</th>').join('') + '</tr></thead><tbody>';
+  keys.forEach(k => {
+    const lab = k === 'x' ? (S.basis === 's' ? '매매 없음' : '전세 없음') : groupLabel(k).replace(/^투자 /, '');
+    h += '<tr><th class="bd">' + esc(lab) + '</th>';
+    cols.forEach(c => {
+      const arr = g[k].filter(it => it.r === c.r && it.b === c.b).sort(sorter);
+      h += '<td>' + arr.map(it => '<span class="tc' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="n">' + esc(it.n) + '</span>' + (it.y ? '<span class="y">\'' + String(it.y).slice(-2) + '</span>' : '') +
+        '<br><span class="p num"><b>' + (it.s == null ? '–' : eok(it.s)) + '</b> / ' + (it.j == null ? '–' : eok(it.j)) + '</span></span>').join('') + '</td>';
+    });
+    h += '</tr>';
+  });
+  // 저장·다음 순서: 금액대 줄 → 칸 순서
+  keys.forEach(k => cols.forEach(c => g[k].filter(it => it.r === c.r && it.b === c.b).sort(sorter).forEach(it => order.push(it.id))));
+  return h + '</tbody></table></div>';
+}
+function tbFit(){ const w = $('#tbw'); if (!w) return; const top = w.getBoundingClientRect().top + window.scrollY; w.style.height = Math.max(240, innerHeight - (top - window.scrollY) - 66 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0)) + 'px'; }
+function bindTable(){
+  const w = $('#tbw'); if (!w) return;
+  window.scrollTo(0, 0); tbFit();
+  const bar = document.createElement('div'); bar.className = 'zbar'; bar.id = 'zbar';
+  bar.innerHTML = '<button data-z="-1" aria-label="작게">−</button><span id="zv"></span><button data-z="1" aria-label="크게">＋</button>';
+  document.body.appendChild(bar);
+  const show = () => { $('#zv').textContent = Math.round(S.tz * 100) + '%'; };
+  const setZ = (z, cx, cy) => {               // cx, cy = 표 안에서 기준점(화면 좌표 → 표 안 위치 유지)
+    z = Math.min(1.8, Math.max(0.6, Math.round(z * 100) / 100)); if (z === S.tz) return;
+    const r = w.getBoundingClientRect(); if (cx == null){ cx = r.width / 2; cy = r.height / 2; }
+    const k = z / S.tz, ax = w.scrollLeft + cx, ay = w.scrollTop + cy;
+    S.tz = z; w.style.setProperty('--z', z);
+    w.scrollLeft = ax * k - cx; w.scrollTop = ay * k - cy; show();
+    clearTimeout(setZ.t); setZ.t = setTimeout(saveUI, 400);
+  };
+  bar.onclick = e => { const b = e.target.closest('[data-z]'); if (b) setZ(S.tz + Number(b.dataset.z) * 0.1); };
+  show();
+  let p0 = null;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  w.addEventListener('touchstart', e => { if (e.touches.length === 2){ p0 = { d: dist(e.touches), z: S.tz }; clearTimeout(lp); } }, { passive: true });
+  w.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2 || !p0) return; e.preventDefault();
+    const r = w.getBoundingClientRect(), mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+    setZ(p0.z * dist(e.touches) / p0.d, mx, my);
+  }, { passive: false });
+  w.addEventListener('touchend', e => { if (e.touches.length < 2) p0 = null; }, { passive: true });
+  w.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = w.getBoundingClientRect(); setZ(S.tz * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+}
+window.addEventListener('resize', () => { if (S.tab === 'hanpan' && tableOn()) tbFit(); });
+
 function openNaver(it){ const u = naverUrl(it); if (!u){ toast('네이버 링크가 없어요 — 시트 메뉴 “네이버 링크 채우기”'); return; } window.open(u, '_blank', 'noopener'); }
 
 /* ── 이벤트 ── */
@@ -800,15 +980,15 @@ document.addEventListener('keydown', e => {
 });
 let lp = null, lpFired = false, sx = 0, sy = 0;
 $('#main').addEventListener('pointerdown', e => {
-  const c = e.target.closest('.card'); lpFired = false; sx = e.clientX; sy = e.clientY;
+  const c = e.target.closest('.card, .tc'); lpFired = false; sx = e.clientX; sy = e.clientY;
   if (!c) return;
   lp = setTimeout(() => { lpFired = true; if (navigator.vibrate) navigator.vibrate(15); openEdit(c.dataset.id); }, 480);
 });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('#main').addEventListener(t, () => clearTimeout(lp)));
 $('#main').addEventListener('pointermove', e => { if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) clearTimeout(lp); });
-$('#main').addEventListener('contextmenu', e => { if (e.target.closest('.card')) e.preventDefault(); });
+$('#main').addEventListener('contextmenu', e => { if (e.target.closest('.card, .tc')) e.preventDefault(); });
 $('#main').addEventListener('click', e => {
-  const c = e.target.closest('.card'); if (!c) return;
+  const c = e.target.closest('.card, .tc'); if (!c) return;
   if (lpFired){ lpFired = false; return; }
   const it = byId[c.dataset.id]; if (!it) return;
   if (S.input){ if (S.navWith && it.u) openNaver(it); openEdit(it.id); }
@@ -817,14 +997,15 @@ $('#main').addEventListener('click', e => {
 let tx = 0, ty = 0;
 $('#main').addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
 $('#main').addEventListener('touchend', e => {
-  if (S.tab !== 'hanpan' || !D) return;
+  if (S.tab !== 'hanpan' || !D || tableOn() || e.touches.length) return;
   const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
   if (Math.abs(dx) > 70 && Math.abs(dy) < 45) go(dx < 0 ? 1 : -1);
 }, { passive: true });
-function go(d){ if (!D || mixOn()) return; const n = S.ri + d; if (n < 0 || n >= regs().length) return; S.ri = n; saveUI(); render(); window.scrollTo(0, 0); }
+function go(d){ if (!D || mixOn() || tableOn()) return; const n = S.ri + d; if (n < 0 || n >= regs().length) return; S.ri = n; saveUI(); render(); window.scrollTo(0, 0); }
 $('#prev').onclick = () => go(-1);
 $('#next').onclick = () => { if (mixOn()){ S.mixOn = false; saveUI(); render(); window.scrollTo(0, 0); toast('지역별 보기로 돌아왔어요'); } else go(1); };
 $('#rPick').onclick = () => { if (!D) return; if (mixOn()) filterSheet(); else regionSheet(); };
+$('#bTable').onclick = () => { S.hpView = tableOn() ? 'card' : 'table'; saveUI(); render(); window.scrollTo(0, 0); if (tableOn() && !LS.get('hp_tbtip', 0)){ LS.set('hp_tbtip', 1); toast('손가락 두 개로 확대·축소 · 좌우로 밀어서 보기', 3200); } };
 $('#bFilter').onclick = () => D && filterSheet();
 $('#chips').onclick = e => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -901,12 +1082,13 @@ function renderPick(){
   if (!P){ return '<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; }
   if (!P.bundles.length) return '<div class="empty"><b>범위 묶음이 아직 없어요</b><br>어느 지역들 안에서 1~5등을 뽑을지 묶음을 먼저 만들어요.<br>(예: 임장지 송파 · 우선 지역 강남·서초)<br><br><button class="pill on" onclick="bundleEdit()">＋ 묶음 만들기</button></div>';
   const all = pkRows(), F = pkF(), rows = S.pkOnly ? all.filter(R => R.slots.length) : all;
-  if (all.length && !rows.length) return '<div class="empty">아직 고른 단지가 없어요.<br>위의 <b>고른 줄만</b>을 끄면 후보가 보여요.</div>';
+  const sbox = S.pkS ? '<div class="pks"><div class="search" style="margin:0"><input id="pkQ" type="search" placeholder="단지명으로 찾기 (이 묶음·이 평형 안에서)" autocomplete="off" value="' + esc(S.pkQ) + '"></div><div id="pkRes"></div></div>' : '';
+  if (all.length && !rows.length) return sbox + '<div class="empty">아직 고른 단지가 없어요.<br>위의 <b>고른 줄만</b>을 끄면 후보가 보여요.</div>';
   if (!rows.length) return '<div class="empty">이 묶음 지역에 ' + (F ? '② 투자에서 고른 단지가 없어요.<br>② 투자 TOP5를 먼저 뽑아 주세요.' : esc(PKVS[S.pkView]) + ' 평형 단지가 없어요.<br>위에서 평형을 바꾸거나 묶음 지역을 확인해 주세요.') + '</div>';
-  let h = '';
+  let h = sbox;
   rows.forEach(R => {
     const full = R.slots.length >= 5, lim = pkOpen[R.lab] ? 99 : 8;
-    h += '<section class="prow' + (R.slots.length ? '' : ' empty0') + '"><div class="phd"><b>' + esc(R.lab) + '</b><span class="num">' + (R.slots.length ? R.slots.length + '/5' : '후보 ' + R.cands.length + ' · 눌러서 1위로') + '</span>' + (R.gone ? '<span class="pw">구간에서 빠짐</span>' : '') + '</div>';
+    h += '<section data-lab="' + esc(R.lab) + '" class="prow' + (R.slots.length ? '' : ' empty0') + '"><div class="phd"><b>' + esc(R.lab) + '</b><span class="num">' + (R.slots.length ? R.slots.length + '/5' : '후보 ' + R.cands.length + ' · 눌러서 1위로') + '</span>' + (R.gone ? '<span class="pw">구간에서 빠짐</span>' : '') + '</div>';
     h += '<div class="pls" data-row="' + esc(R.lab) + '">' + R.slots.map(x => '<div class="pcard" data-id="' + esc(x.id) + '" data-row="' + esc(R.lab) + '"><span class="prk">' + x.rank + '</span><div class="pl"><div class="pn">' + esc(x.name) + (F ? ' <small>' + esc(PKVS[x.v] || x.v || '') + '</small>' : '') + '</div><div class="ps num">' + pkPrice(x) + ' ' + pkMarks(x, R) + '</div></div><span class="pgrip">⋮⋮</span></div>').join('') +
       (full || !R.slots.length ? '' : '<button class="padd" data-row="' + esc(R.lab) + '">＋ ' + (R.slots.length + 1) + '위</button>') + '</div>';
     if (R.left.length) h += '<div class="pleft">이탈 ' + R.left.map(r => esc(r.name) + '(' + r.n + '위)').join(', ') + '</div>';
@@ -923,9 +1105,47 @@ function renderPickHead(){
   $('#pSub').innerHTML = P ? esc(P.m + ' · 매' + cnt('매매') + ' 투' + cnt('투자') + ' 최' + cnt('최종') + (P.regions.length ? ' · ' + P.regions.map(shortR).join(' · ') : '')) : (pkBusy ? '불러오는 중…' : '');
   document.querySelectorAll('#pSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.pkKind));
   $('#pViews').innerHTML = (pkF() ? '<span class="chip" style="border:0;background:none;padding:0 4px;color:var(--sub)">평형 섞음</span>' : PKV.map(v => '<button class="chip' + (S.pkView === v[0] ? ' on' : '') + '" data-pv="' + v[0] + '">' + v[1] + '</button>').join('')) +
-    '<span class="chip sep"></span><button class="chip' + (S.pkOnly ? ' on' : '') + '" data-po="1">고른 줄만</button>' +
+    '<span class="chip sep"></span><button class="chip' + (S.pkOnly ? ' on' : '') + '" data-po="1">고른 줄만</button><button class="chip' + (S.pkS ? ' on' : '') + '" data-ps="1">⌕ 찾기</button>' +
     '<span class="sync num" id="pSync" style="align-self:center">' + (pkBusy ? '불러오는 중…' : (P && P.prevM ? '지난 기록 ' + P.prevM : '')) + '</span>';
   $('#pNext').disabled = !P || P.m >= mAdd(thisMonth(), 1);
+}
+/* 5분위 찾기: 결과를 누르면 그 금액대 줄로 이동, ＋ 넣기로 바로 순위에 */
+function bindPickSearch(){
+  const q = $('#pkQ'); if (!q) return;
+  q.addEventListener('input', () => { S.pkQ = q.value; drawPickSearch(); });
+  drawPickSearch();
+}
+function drawPickSearch(){
+  const box = $('#pkRes'); if (!box || !PKD) return;
+  const q = S.pkQ.replace(/\s+/g, '').toLowerCase();
+  if (!q){ box.innerHTML = ''; return; }
+  const hits = [];
+  pkRows().forEach(R => {
+    R.slots.forEach(x => hits.push({ x, R, rank: x.rank }));
+    R.cands.forEach(x => hits.push({ x, R, rank: 0 }));
+  });
+  const res = hits.filter(h => String(h.x.name).replace(/\s+/g, '').toLowerCase().indexOf(q) >= 0).slice(0, 12);
+  if (!res.length){
+    const other = D.items.filter(it => it.n.replace(/\s+/g, '').toLowerCase().indexOf(q) >= 0);
+    box.innerHTML = '<div class="pkr"><div class="none">이 묶음·' + (pkF() ? '② 투자에서 고른 단지' : esc(PKVS[S.pkView]) + ' 평형') + ' 안에는 “' + esc(S.pkQ) + '”가 없어요.' +
+      (other.length ? '<br>다른 곳에 있어요: ' + [...new Set(other.map(it => shortR(it.r) + ' ' + (PKVS[it.v] || it.v)))].slice(0, 4).map(esc).join(', ') : '') + '</div></div>'; return;
+  }
+  box.innerHTML = '<div class="pkr">' + res.map((h, i) => '<div class="it"><div class="t" data-go="' + i + '"><b>' + esc(h.x.name) + '</b><span class="num">' + esc(h.R.lab) + ' · ' + (h.rank ? h.rank + '위' : '후보') + ' · ' + pkPrice(h.x) + '</span></div>' +
+    '<button data-go="' + i + '">줄로 가기</button>' + (h.rank ? '' : '<button class="add" data-add="' + i + '">＋ ' + Math.min(h.R.slots.length + 1, 5) + '위</button>') + '</div>').join('') + '</div>';
+  box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => pkGoto(res[b.dataset.go]));
+  box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const h = res[b.dataset.add]; S.pkQ = ''; pkAdd(h.R.lab, h.x.id); setTimeout(() => pkGoto({ x: h.x, R: h.R }), 80); });
+}
+function pkGoto(h){
+  if (!h) return;
+  const id = String(h.x.id), lab = h.R.lab;
+  if (S.pkOnly && !h.R.slots.length){ S.pkOnly = false; saveUI(); }
+  if (!pkOpen[lab] && h.R.cands.findIndex(x => String(x.id) === id) >= 8) pkOpen[lab] = true;
+  S.pkQ = ''; S.pkS = false; render();
+  const sec = document.querySelector('section.prow[data-lab="' + CSS.escape(lab) + '"]'); if (!sec) return;
+  const y = sec.getBoundingClientRect().top + window.scrollY - $('#hd').offsetHeight - 10;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  sec.classList.add('hit'); setTimeout(() => sec.classList.remove('hit'), 1600);
+  const el = sec.querySelector('[data-id="' + CSS.escape(id) + '"]'); if (el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 }
 /* 줄 바꾸기: changes = [{lab, ids}] → 바로 화면에 반영하고 시트에 저장 */
 function pkSet(changes){
@@ -1066,7 +1286,7 @@ $('#main').addEventListener('click', e => {
 });
 $('#main').addEventListener('contextmenu', e => { if (e.target.closest('.pcard, .cchip')) e.preventDefault(); });
 $('#pSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.pkKind = b.dataset.k; saveUI(); render(); window.scrollTo(0, 0); };
-$('#pViews').onclick = e => { const o = e.target.closest('[data-po]'); if (o){ S.pkOnly = !S.pkOnly; saveUI(); render(); return; } const b = e.target.closest('[data-pv]'); if (!b) return; S.pkView = b.dataset.pv; saveUI(); render(); };
+$('#pViews').onclick = e => { const q = e.target.closest('[data-ps]'); if (q){ S.pkS = !S.pkS; if (!S.pkS) S.pkQ = ''; render(); if (S.pkS) setTimeout(() => $('#pkQ') && $('#pkQ').focus(), 60); return; } const o = e.target.closest('[data-po]'); if (o){ S.pkOnly = !S.pkOnly; saveUI(); render(); return; } const b = e.target.closest('[data-pv]'); if (!b) return; S.pkView = b.dataset.pv; saveUI(); render(); };
 $('#pPrev').onclick = () => PKD && pkLoad(mAdd(PKD.m, -1), PKD.bid);
 $('#pNext').onclick = () => PKD && pkLoad(mAdd(PKD.m, 1), PKD.bid);
 $('#pPickB').onclick = () => { if (!PKD) return; if (!PKD.bundles.length) bundleEdit(); else bundleSheet(); };
