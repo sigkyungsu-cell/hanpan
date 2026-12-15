@@ -1058,6 +1058,7 @@ function bindTable(){
   w.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = w.getBoundingClientRect(); setZ(S.tz * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 }
 window.addEventListener('resize', () => { if (S.tab === 'hanpan' && tableOn()) tbFit(); });
+document.addEventListener('visibilitychange', () => { const w = $('#tbw'); if (document.visibilityState === 'hidden' && w) LS.set('hp_tbpos', { l: w.scrollLeft, t: w.scrollTop }); });
 
 function openNaver(it){ const u = naverUrl(it); if (!u){ toast('네이버 링크가 없어요 — 시트 메뉴 “네이버 링크 채우기”'); return; }
   window.open(u, '_blank', 'noopener'); }
