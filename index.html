@@ -219,6 +219,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .ht th,.ht td{border-right:1px solid #ECEEF1;border-bottom:1px solid #ECEEF1;vertical-align:top;background:#fff}
 .ht thead th{position:sticky;z-index:3;background:#F5F6F8;font-weight:700;white-space:nowrap;text-align:left}
 .ht thead tr.r th{top:0;height:2em;line-height:2em;padding:0 .6em;color:var(--acc);border-bottom:0}
+.ht thead tr.r th span{position:sticky;left:calc(var(--bdw,5em) + .6em);display:inline-block}
 .ht thead tr.b th{top:2em;height:1.9em;line-height:1.9em;padding:0 .6em;font-size:.86em;color:var(--sub);font-weight:600}
 .ht .bd{position:sticky;left:0;z-index:2;background:#F5F6F8;font-weight:700;white-space:nowrap;padding:.45em .55em;color:var(--ink)}
 .ht thead .bd{z-index:4}
@@ -920,7 +921,7 @@ function renderTable(){
   keys.sort((a, b) => a === 'x' ? 1 : b === 'x' ? -1 : S.sort === 'desc' ? b - a : a - b);
   let h = '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht"><thead><tr class="r"><th class="bd" rowspan="2">' + (S.basis === 'i' ? '투자금' : '매매가') + '</th>';
   const spans = []; cols.forEach(c => { const l = spans[spans.length - 1]; if (l && l.r === c.r) l.n++; else spans.push({ r: c.r, n: 1 }); });
-  spans.forEach(sp => h += '<th colspan="' + sp.n + '">' + esc(sp.r) + '</th>');
+  spans.forEach(sp => h += '<th colspan="' + sp.n + '"><span>' + esc(sp.r) + '</span></th>');
   h += '</tr><tr class="b">' + cols.map(c => '<th>' + esc(c.label) + '</th>').join('') + '</tr></thead><tbody>';
   keys.forEach(k => {
     const lab = k === 'x' ? (S.basis === 's' ? '매매 없음' : '전세 없음') : groupLabel(k).replace(/^투자 /, '');
@@ -948,10 +949,11 @@ function bindTable(){
     z = Math.min(1.8, Math.max(0.6, Math.round(z * 100) / 100)); if (z === S.tz) return;
     const r = w.getBoundingClientRect(); if (cx == null){ cx = r.width / 2; cy = r.height / 2; }
     const k = z / S.tz, ax = w.scrollLeft + cx, ay = w.scrollTop + cy;
-    S.tz = z; w.style.setProperty('--z', z);
+    S.tz = z; w.style.setProperty('--z', z); bdw();
     w.scrollLeft = ax * k - cx; w.scrollTop = ay * k - cy; show();
     clearTimeout(setZ.t); setZ.t = setTimeout(saveUI, 400);
   };
+  const bdw = () => { const b = w.querySelector('thead .bd'); if (b) w.style.setProperty('--bdw', b.offsetWidth + 'px'); }; bdw();
   bar.onclick = e => { const b = e.target.closest('[data-z]'); if (b) setZ(S.tz + Number(b.dataset.z) * 0.1); };
   show();
   let p0 = null;
