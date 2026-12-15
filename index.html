@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="한판">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json">
+<script defer src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -772,9 +773,18 @@ function send(id, p, before){
 function flash(id){ const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"]'); if (el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
 function scrollToCard(id){ const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"]'); if (el){ const r = el.getBoundingClientRect(); if (r.top < 200 || r.bottom > innerHeight * .45) window.scrollBy({ top: r.top - 230, behavior: 'smooth' }); } }
 
+/* 네이버 부동산 새 사이트(fin.land) 주소: layer = 압축한 [{complex_detail}] — 평형은 단지마다 다른 '평형 번호'(articlePyeongTypeNumbers)라 아직 못 넣음 */
+const PYN = {};   // 단지번호|평형 → '5-6-7' (나중에 네이버에서 받아 채울 자리)
 function naverUrl(it){
   if (!it.u) return '';
-  if (isPhone){ const m = it.u.match(/new\.land\.naver\.com\/complexes\/(\d+)/); if (m) return 'https://m.land.naver.com/complex/info/' + m[1] + '?tradTpCd=A1:B1&ptpNo=&bildNo=&articleListYN=Y'; }
+  const m = it.u.match(/new\.land\.naver\.com\/complexes\/(\d+)/);
+  if (m && window.LZString){
+    const sp = { tab: 'article', tradeTypes: 'A1,B1', tradTpCd: 'A1:B1', ptpNo: '', bildNo: '', articleListYN: 'Y', articleSortingType: 'PRICE_ASC' };
+    const pn = PYN[m[1] + '|' + it.v]; if (pn) sp.articlePyeongTypeNumbers = pn;
+    const layer = LZString.compressToEncodedURIComponent(JSON.stringify([{ id: 'complex_detail', params: { complexId: Number(m[1]) }, searchParams: sp }]));
+    return 'https://fin.land.naver.com/map?tradeTypes=A1-B1&realEstateTypes=A01-A04-B01&layer=' + layer;
+  }
+  if (isPhone && m) return 'https://m.land.naver.com/complex/info/' + m[1] + '?tradTpCd=A1:B1&ptpNo=&bildNo=&articleListYN=Y';
   return it.u;
 }
 function openNaver(it){ const u = naverUrl(it); if (!u){ toast('네이버 링크가 없어요 — 시트 메뉴 “네이버 링크 채우기”'); return; } window.open(u, '_blank', 'noopener'); }
