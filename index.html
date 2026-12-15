@@ -1016,6 +1016,11 @@ function tbFit(){ const w = $('#tbw'); if (!w) return; const top = w.getBounding
 function bindTable(){
   const w = $('#tbw'); if (!w) return;
   window.scrollTo(0, 0); tbFit();
+  const tp0 = LS.get('hp_tbpos', null);                       // 네이버 다녀와서 다시 그려도 보던 자리 그대로
+  if (tp0){ w.scrollLeft = tp0.l || 0; w.scrollTop = tp0.t || 0; }
+  const keep = () => LS.set('hp_tbpos', { l: w.scrollLeft, t: w.scrollTop });
+  w.addEventListener('scroll', () => { clearTimeout(keep.t); keep.t = setTimeout(keep, 120); }, { passive: true });
+  w.addEventListener('click', e => { if (e.target.closest('.tc')) keep(); });
   const mg = document.querySelector('.tbbar [data-mg]'); if (mg) mg.onclick = () => { S.tbMerge = !S.tbMerge; tbHl = null; saveUI(); render(); };
   document.querySelectorAll('.tbbar [data-st]').forEach(b => b.onclick = () => {
     if (b.dataset.st === 'c') return tbStepSheet();
@@ -1114,7 +1119,7 @@ function linkPop(el, it){
   let x = Math.min(Math.max(8, r.left), innerWidth - w - 8), y = r.bottom + 6;
   if (y + h > innerHeight - 70) y = Math.max(8, r.top - h - 6);                      // 아래 탭바에 가리면 위로
   L.style.left = x + 'px'; L.style.top = y + 'px';
-  L.querySelector('a').onclick = () => setTimeout(linkOff, 50);
+  L.querySelector('a').onclick = () => { const w = $('#tbw'); if (w) LS.set('hp_tbpos', { l: w.scrollLeft, t: w.scrollTop }); setTimeout(linkOff, 50); };
   L.querySelector('[data-l="e"]').onclick = () => { linkOff(); openEdit(it.id); };
   L.querySelector('[data-l="x"]').onclick = linkOff;
 }
