@@ -1,5 +1,5 @@
 /* 한판 — 화면 파일만 기기에 보관 (시세 데이터는 시트에서, 화면 안 localStorage에 따로 캐시) */
-const C = 'hanpan-v23';
+const C = 'hanpan-v24';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

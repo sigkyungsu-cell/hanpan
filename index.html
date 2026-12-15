@@ -888,7 +888,7 @@ function pynGuide(it){
   if (it.v === '전용59' && a && a < 55) return '<b>전용 ' + a + '㎡</b> 줄을 골라요 (이 단지는 59 대신 ' + a + ')';
   if (it.v === '전용84' && a >= 87) return '<b>전용 ' + a + '㎡</b> 줄을 골라요 (이 단지는 84 대신 ' + a + ')';
   if (it.v === '전용59') return '<b>공급 24~26평</b> 줄(보통 ㎡ 옆 <b>(59)</b>)을 <b>모두</b> 체크해요';
-  if (it.v === '낀평형') return '<b>전용 72·74·75·76</b> 줄을 <b>모두</b> 체크해요';
+  if (it.v === '낀평형') return a && (a < 72 || a > 76) ? '<b>전용 ' + a + '㎡</b> 줄을 골라요' : '<b>전용 72·74·75·76</b> 줄을 <b>모두</b> 체크해요';
   return '<b>공급 33~35평</b> 줄(보통 ㎡ 옆 <b>(84)</b>)을 <b>모두</b> 체크해요';
 }
 function pynSheet(id){
@@ -1044,7 +1044,7 @@ function pynBarOff(){ const b = $('#pynBar'); if (b) b.remove(); }
 function pynBar(it){
   pynBarOff();
   const b = document.createElement('div'); b.className = 'instbar'; b.id = 'pynBar';
-  b.innerHTML = '<span>' + esc(it.n) + ' — 네이버 전체면적에서 ' + pynGuide(it).replace(/<[^>]+>/g, '').replace(/ ?\(보통[^)]*\)/, '') + ' → 주소 복사했나요?</span><button id="pbGo">평형 연결</button><button class="x" id="pbX" aria-label="닫기">✕</button>';
+  b.innerHTML = '<span>' + esc(it.n) + ' — 네이버 전체면적에서 ' + pynGuide(it).replace(/<[^>]+>/g, '').replace(/ ?\(보통.*?\)\)/, '') + ' → 주소 복사했나요?</span><button id="pbGo">평형 연결</button><button class="x" id="pbX" aria-label="닫기">✕</button>';
   document.body.appendChild(b);
   $('#pbX').onclick = () => { navLast = null; pynBarOff(); };
   $('#pbGo').onclick = () => {
