@@ -835,21 +835,19 @@ function naverNo(it){
   const m = it.u && it.u.match(/new\.land\.naver\.com\/complexes\/(\d+)/); return m ? Number(m[1]) : 0;
 }
 function pynOf(it){ const no = naverNo(it); return no && D && D.pyn ? D.pyn[no + '|' + it.v] || '' : ''; }
-function naverUrl(it){
+function naverUrl(it){            // 12/16 폰에서 확인한 형식: 매매만 · 평형 · 낮은 가격순이 다 적용됨
   const no = naverNo(it);
-  if (no && window.LZString){
-    const sp = { tab: 'article', tradeTypes: 'A1', tradTpCd: 'A1', ptpNo: '', bildNo: '', articleListYN: 'Y' };   // 기본 매매만
-    const pn = pynOf(it); if (pn) sp.articlePyeongTypeNumbers = pn;
-    sp.articleSortingType = 'PRICE_ASC';
-    const layer = LZString.compressToEncodedURIComponent(JSON.stringify([{ id: 'complex_detail', params: { complexId: no }, searchParams: sp }]));
-    return 'https://fin.land.naver.com/map?tradeTypes=A1&realEstateTypes=A01-A04-B01&layer=' + layer;
+  if (no){
+    const pn = pynOf(it);
+    return 'https://fin.land.naver.com/complexes/' + no + '?tab=article&articleTradeTypes=A1' + (pn ? '&articlePyeongTypeNumbers=' + pn : '') + '&articleSortingType=PRICE_ASC';
   }
-  if (isPhone && no && !it.u) return 'https://m.land.naver.com/complex/info/' + no + '?tradTpCd=A1&ptpNo=&bildNo=&articleListYN=Y';
   return it.u || '';
 }
 /* 네이버에서 평형을 고른 주소 → {complexId, nums} */
 function parseNaverUrl(t){
-  t = String(t || '').trim(); const m = t.match(/[?&]layer=([^&#\s]+)/); if (!m || !window.LZString) return null;
+  t = String(t || '').trim();
+  const c = t.match(/fin\.land\.naver\.com\/complexes\/(\d+)/), q = t.match(/[?&]articlePyeongTypeNumbers=([0-9-]+)/);   // 단지 주소 형식
+  if (c && q) return { no: Number(c[1]), nums: q[1] }; const m = t.match(/[?&]layer=([^&#\s]+)/); if (!m || !window.LZString) return null;
   let raw = m[1]; try { raw = decodeURIComponent(raw); } catch (e) {}
   let J = null; try { J = JSON.parse(LZString.decompressFromEncodedURIComponent(raw) || 'null'); } catch (e) {}
   if (!J) try { J = JSON.parse(LZString.decompressFromEncodedURIComponent(m[1]) || 'null'); } catch (e) {}
