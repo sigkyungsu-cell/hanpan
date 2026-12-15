@@ -882,12 +882,21 @@ function moveSheet(id){
     go(v, true); };
 }
 /* 네이버 평형 연결 — 네이버에서 평형(예: 84A·B·C)을 고른 뒤 주소를 붙여 넣기 */
+/* 네이버 전체면적에서 고를 줄 (사용자 기준: 59 = 공급 24~26평 · 낀평형 = 전용 72·74·75·76 · 84 = 공급 33~35평) */
+function pynGuide(it){
+  const a = Math.round(it.a || 0);
+  if (it.v === '전용59' && a && a < 55) return '<b>전용 ' + a + '㎡</b> 줄을 골라요 (이 단지는 59 대신 ' + a + ')';
+  if (it.v === '전용84' && a >= 87) return '<b>전용 ' + a + '㎡</b> 줄을 골라요 (이 단지는 84 대신 ' + a + ')';
+  if (it.v === '전용59') return '<b>공급 24~26평</b> 줄(보통 ㎡ 옆 <b>(59)</b>)을 <b>모두</b> 체크해요';
+  if (it.v === '낀평형') return '<b>전용 72·74·75·76</b> 줄을 <b>모두</b> 체크해요';
+  return '<b>공급 33~35평</b> 줄(보통 ㎡ 옆 <b>(84)</b>)을 <b>모두</b> 체크해요';
+}
 function pynSheet(id){
   const it = byId[id]; if (!it) return;
   const no = naverNo(it), cur = pynOf(it), vl = (VIEWS.find(v => v[0] === it.v) || [0, it.v])[1];
   if (!no){ toast('이 단지는 네이버 단지 번호가 없어요 — 시트 메뉴 “네이버 링크 채우기”'); return; }
   openSheet('<h3>네이버 평형 연결</h3><div class="hs">' + esc(it.n) + ' · ' + esc(vl) + ' · 지금 ' + (cur ? '평형 번호 <b>' + esc(cur) + '</b>' : '연결 안 됨 (매물 화면은 열리지만 평형은 직접 골라야 해요)') + '</div>' +
-    '<div class="menu" style="margin-top:10px"><div class="note">① 아래 <b>네이버 열기</b> → <b>전체면적</b>에서 <b>' + esc(vl) + '</b>를 골라요<br>② 주소를 복사 (주소창 길게 누르기 또는 공유 → 링크 복사)<br>③ 앱으로 돌아오면 <b>자동으로 연결</b>돼요 (안 되면 여기서 붙여넣기 → 저장)<br>한 번 저장하면 다음부터 이 평형이 골라진 채로 열려요 (시트 한판 링크도 같이).</div></div>' +
+    '<div class="menu" style="margin-top:10px"><div class="note">① 아래 <b>네이버 열기</b> → <b>전체면적</b>에서 ' + pynGuide(it) + '<br>② 주소를 복사 (주소창 길게 누르기 또는 공유 → 링크 복사)<br>③ 앱으로 돌아오면 <b>자동으로 연결</b>돼요 (안 되면 여기서 붙여넣기 → 저장)<br>한 번 저장하면 다음부터 이 평형이 골라진 채로 열려요 (시트 한판 링크도 같이).</div></div>' +
     '<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" id="pyNav">네이버 열기 ↗</button><button class="btn ghost" id="pyPaste">붙여넣기</button></div>' +
     '<div class="search" style="margin:8px 0 0"><input id="pyIn" placeholder="https://fin.land.naver.com/map?…layer=…" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div class="hs" id="pyMsg" style="min-height:18px;margin-top:6px"></div>' +
     '<div class="shfoot row">' + (cur ? '<button class="btn ghost" id="pyDel" style="flex:.5;color:var(--up)">연결 지우기</button>' : '') + '<button class="btn pri" id="pyOk">저장</button></div>');
@@ -1035,7 +1044,7 @@ function pynBarOff(){ const b = $('#pynBar'); if (b) b.remove(); }
 function pynBar(it){
   pynBarOff();
   const b = document.createElement('div'); b.className = 'instbar'; b.id = 'pynBar';
-  b.innerHTML = '<span>' + esc(it.n) + ' — 네이버에서 면적 고르고 주소를 복사했나요?</span><button id="pbGo">평형 연결</button><button class="x" id="pbX" aria-label="닫기">✕</button>';
+  b.innerHTML = '<span>' + esc(it.n) + ' — 네이버 전체면적에서 ' + pynGuide(it).replace(/<[^>]+>/g, '').replace(/ ?\(보통[^)]*\)/, '') + ' → 주소 복사했나요?</span><button id="pbGo">평형 연결</button><button class="x" id="pbX" aria-label="닫기">✕</button>';
   document.body.appendChild(b);
   $('#pbX').onclick = () => { navLast = null; pynBarOff(); };
   $('#pbGo').onclick = () => {
