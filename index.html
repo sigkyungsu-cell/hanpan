@@ -743,7 +743,7 @@ function openEdit(id){
       '<button class="fld" data-f="j"><div class="k">전세</div><div class="v num" id="e_j"></div><div class="was num">' + esc(was('j')) + '</div></button></div>' +
     '<div class="calc num"><span id="eInv"></span>' + (it.u ? '<button class="pill" id="eNav" style="height:30px;font-size:13px">네이버 열기 ↗</button>' : '<span class="tag nolink">네이버 링크 없음</span>') + '</div>' +
     '<div class="erow"><button id="eBlk"><span>생활권</span><b>' + esc(String(blockLabel(it)).replace(/\s+/g, ' ')) + '</b><span>▸</span></button>' +
-      (naverNo(it) ? '<button id="ePyn"><span>네이버 평형</span><b>' + (pynOf(it) ? '연결됨' : '연결 안 됨') + '</b><span>▸</span></button>' : '') + '</div>' +
+      (naverNo(it) ? '<button id="ePyn"><span>네이버 평형</span><b>' + (pynOf(it) === '-' ? '단일 평형' : pynOf(it) ? '연결됨' : '연결 안 됨') + '</b><span>▸</span></button>' : '') + '</div>' +
     '<div class="keys">' + ['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div>' +
     '<div class="row" style="margin-top:10px"><button class="btn ghost" data-k="C" style="flex:.6">지우기</button>' +
       '<button class="btn' + (hasNext ? '' : ' pri') + '" id="eSave">저장</button>' + (hasNext ? '<button class="btn pri" id="eNext">저장 · 다음 ›</button>' : '') + '</div>' +
@@ -839,7 +839,7 @@ function naverUrl(it){            // 12/16 폰에서 확인한 형식: 매매만
   const no = naverNo(it);
   if (no){
     const pn = pynOf(it);
-    return 'https://fin.land.naver.com/complexes/' + no + '?tab=article&articleTradeTypes=A1' + (pn ? '&articlePyeongTypeNumbers=' + pn : '') + '&articleSortingType=PRICE_ASC';
+    return 'https://fin.land.naver.com/complexes/' + no + '?tab=article&articleTradeTypes=A1' + (/\d/.test(pn) ? '&articlePyeongTypeNumbers=' + pn : '') + '&articleSortingType=PRICE_ASC';
   }
   return it.u || '';
 }
@@ -896,7 +896,7 @@ function pynSheet(id){
   const it = byId[id]; if (!it) return;
   const no = naverNo(it), cur = pynOf(it), vl = (VIEWS.find(v => v[0] === it.v) || [0, it.v])[1];
   if (!no){ toast('이 단지는 네이버 단지 번호가 없어요 — 시트 메뉴 “네이버 링크 채우기”'); return; }
-  openSheet('<h3>네이버 평형 연결</h3><div class="hs">' + esc(it.n) + ' · ' + esc(vl) + ' · 지금 ' + (cur ? '평형 번호 <b>' + esc(cur) + '</b>' : '연결 안 됨 (매물 화면은 열리지만 평형은 직접 골라야 해요)') + '</div>' +
+  openSheet('<h3>네이버 평형 연결</h3><div class="hs">' + esc(it.n) + ' · ' + esc(vl) + ' · 지금 ' + (cur === '-' ? '<b>단일 평형</b> (면적 안 골라도 돼요)' : cur ? '평형 번호 <b>' + esc(cur) + '</b>' : '연결 안 됨 (매물 화면은 열리지만 평형은 직접 골라야 해요)') + '</div>' +
     '<div class="menu" style="margin-top:10px"><div class="note">① 아래 <b>네이버 열기</b> → <b>전체면적</b>에서 ' + pynGuide(it) + '<br>② 주소를 복사 (주소창 길게 누르기 또는 공유 → 링크 복사)<br>③ 앱으로 돌아오면 <b>자동으로 연결</b>돼요 (안 되면 여기서 붙여넣기 → 저장)<br>한 번 저장하면 다음부터 이 평형이 골라진 채로 열려요 (시트 한판 링크도 같이).</div></div>' +
     '<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" id="pyNav">네이버 열기 ↗</button><button class="btn ghost" id="pyPaste">붙여넣기</button></div>' +
     '<div class="search" style="margin:8px 0 0"><input id="pyIn" placeholder="https://fin.land.naver.com/map?…layer=…" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div class="hs" id="pyMsg" style="min-height:18px;margin-top:6px"></div>' +
@@ -904,7 +904,8 @@ function pynSheet(id){
   const msg = t => $('#pyMsg').innerHTML = t;
   const check = () => { const v = $('#pyIn').value; if (!v.trim()){ msg(''); return null; } const P = parseNaverUrl(v);
     if (!P){ msg('<span class="up">네이버 부동산 주소가 아니에요</span>'); return null; }
-    if (!P.nums){ msg('<span class="up">평형을 고르지 않은 주소예요 — 네이버에서 평형을 고른 뒤 다시 복사해 주세요</span>'); return null; }
+    if (!P.nums){ if (P.no === no){ msg('평형이 없는 주소예요 — 평형이 하나뿐인 단지면 <b>저장</b>을 누르세요 (<b>단일 평형</b>으로 저장, 다음부터 안 물어요)'); return { no: P.no, nums: '-' }; }
+      msg('<span class="up">평형을 고르지 않은 주소예요 — 네이버에서 평형을 고른 뒤 다시 복사해 주세요</span>'); return null; }
     msg((P.no && P.no !== no ? '<span class="up">⚠ 다른 단지 주소 같아요 (번호 ' + P.no + ', 이 단지 ' + no + ')</span> · ' : '') + '평형 번호 <b>' + esc(P.nums) + '</b>'); return P; };
   $('#pyIn').addEventListener('input', check);
   $('#pyNav').onclick = () => openNaver(it);
@@ -1038,13 +1039,24 @@ function pynSave(it, nums){
 function pynFrom(it, text, fromBtn){
   const P = parseNaverUrl(text);
   if (P && P.nums && P.no === naverNo(it)){ pynSave(it, P.nums); return true; }
+  if (P && !P.nums && P.no === naverNo(it)){                     // 평형이 하나뿐인 단지는 주소에 평형이 안 들어감
+    if (fromBtn){ if (confirm(it.n + ' — 주소에 평형이 없어요.\n평형이 하나뿐인 단지(단일 평형)로 저장할까요? 다음부터 묻지 않아요.')) pynSave(it, '-'); return true; }
+    pynBar(it, true); return true;
+  }
   if (fromBtn) toast(P && P.no && P.no !== naverNo(it) ? '복사한 주소가 다른 단지예요' : '복사한 주소에 평형이 없어요 — 네이버에서 면적을 고른 뒤 주소를 복사해 주세요', 4000);
   return false;
 }
 function pynBarOff(){ const b = $('#pynBar'); if (b) b.remove(); }
-function pynBar(it){
+function pynBar(it, single){
   pynBarOff();
   const b = document.createElement('div'); b.className = 'instbar'; b.id = 'pynBar';
+  if (single){
+    b.innerHTML = '<span>' + esc(it.n) + ' — 복사한 주소에 평형이 없어요. 평형이 하나뿐인 단지인가요?</span><button id="pbGo">단일 평형</button><button class="x" id="pbX" aria-label="닫기">✕</button>';
+    document.body.appendChild(b);
+    $('#pbX').onclick = () => { navLast = null; pynBarOff(); };
+    $('#pbGo').onclick = () => pynSave(it, '-');
+    clearTimeout(pynBar.t); pynBar.t = setTimeout(pynBarOff, 45000); return;
+  }
   b.innerHTML = '<span>' + esc(it.n) + ' — 네이버 전체면적에서 ' + pynGuide(it).replace(/<[^>]+>/g, '').replace(/ ?\(보통.*?\)\)/, '') + ' → 주소 복사했나요?</span><button id="pbGo">평형 연결</button><button class="x" id="pbX" aria-label="닫기">✕</button>';
   document.body.appendChild(b);
   $('#pbX').onclick = () => { navLast = null; pynBarOff(); };
