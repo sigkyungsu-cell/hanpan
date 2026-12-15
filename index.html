@@ -846,8 +846,9 @@ function naverUrl(it){            // 12/16 폰에서 확인한 형식: 매매만
 /* 네이버에서 평형을 고른 주소 → {complexId, nums} */
 function parseNaverUrl(t){
   t = String(t || '').trim();
-  const c = t.match(/fin\.land\.naver\.com\/complexes\/(\d+)/), q = t.match(/[?&]articlePyeongTypeNumbers=([0-9-]+)/);   // 단지 주소 형식
-  if (c && q) return { no: Number(c[1]), nums: q[1] }; const m = t.match(/[?&]layer=([^&#\s]+)/); if (!m || !window.LZString) return null;
+  try { t = decodeURIComponent(t); } catch (e) {}
+  const c = t.match(/land\.naver\.com\/(?:complexes|complex\/info)\/(\d+)/), q = t.match(/[?&][A-Za-z]*[Pp]yeong[A-Za-z]*=([0-9][0-9,:\-]*)/);   // 단지 주소 형식
+  if (c && !/[?&]layer=/.test(t)) return { no: Number(c[1]), nums: q ? q[1].replace(/[,:]/g, '-') : '' }; const m = t.match(/[?&]layer=([^&#\s]+)/); if (!m || !window.LZString) return null;
   let raw = m[1]; try { raw = decodeURIComponent(raw); } catch (e) {}
   let J = null; try { J = JSON.parse(LZString.decompressFromEncodedURIComponent(raw) || 'null'); } catch (e) {}
   if (!J) try { J = JSON.parse(LZString.decompressFromEncodedURIComponent(m[1]) || 'null'); } catch (e) {}
@@ -902,7 +903,7 @@ function pynSheet(id){
     '<div class="shfoot row">' + (cur ? '<button class="btn ghost" id="pyDel" style="flex:.5;color:var(--up)">연결 지우기</button>' : '') + '<button class="btn pri" id="pyOk">저장</button></div>');
   const msg = t => $('#pyMsg').innerHTML = t;
   const check = () => { const v = $('#pyIn').value; if (!v.trim()){ msg(''); return null; } const P = parseNaverUrl(v);
-    if (!P){ msg('<span class="up">네이버 새 사이트 주소(…layer=…)가 아니에요</span>'); return null; }
+    if (!P){ msg('<span class="up">네이버 부동산 주소가 아니에요</span>'); return null; }
     if (!P.nums){ msg('<span class="up">평형을 고르지 않은 주소예요 — 네이버에서 평형을 고른 뒤 다시 복사해 주세요</span>'); return null; }
     msg((P.no && P.no !== no ? '<span class="up">⚠ 다른 단지 주소 같아요 (번호 ' + P.no + ', 이 단지 ' + no + ')</span> · ' : '') + '평형 번호 <b>' + esc(P.nums) + '</b>'); return P; };
   $('#pyIn').addEventListener('input', check);
