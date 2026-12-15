@@ -223,15 +223,22 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .ht thead tr.b th{top:2em;height:1.9em;line-height:1.9em;padding:0 .6em;font-size:.86em;color:var(--sub);font-weight:600}
 .ht .bd{position:sticky;left:0;z-index:2;background:#F5F6F8;font-weight:700;white-space:nowrap;padding:.45em .55em;color:var(--ink)}
 .ht thead .bd{z-index:4}
-.ht td{padding:.25em .3em;min-width:6.5em}
-.ht td .cl{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:max-content;column-gap:.2em}   /* 많으면 옆으로 (줄 높이는 4개까지) */
-.ht .tc{display:block;padding:.22em .35em;border-radius:.35em;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ht td{padding:.15em .25em;min-width:6em;line-height:1.25}
+.ht tbody tr:nth-child(even) td,.ht tbody tr:nth-child(even) .bd{background:#F7F8FA}
+.ht tbody tr.hl td,.ht tbody tr.hl .bd{background:#E3ECFA}
+.ht tbody .bd{cursor:pointer}
+.ht .tc{display:block;padding:.12em .3em;border-radius:.3em;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ht .tc:active{background:#EEF1F5}
 .ht .tc.fav{background:#FFF2CC}
 .ht .tc .n{font-weight:700}.ht .tc .y{color:var(--faint);font-weight:600;font-size:.85em;margin-left:.25em}
-.ht .tc .p{color:var(--sub);font-size:.92em}
+.ht .tc .p{color:var(--sub);font-size:.92em;margin-left:.45em}
 .ht .tc .p b{color:var(--ink);font-weight:600}
 .ht .tc.flash{animation:fl 1.2s}
+.tbbar{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.tbbar::-webkit-scrollbar{display:none}
+.tbbar .lb{font-size:12.5px;color:var(--sub);font-weight:700;flex:none}
+.tbbar .chip{height:30px;padding:0 11px;font-size:13px}
+.tbbar .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .zbar{position:fixed;right:14px;bottom:calc(74px + var(--safe-b));z-index:25;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:20px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
 .zbar button{width:34px;height:34px;border-radius:17px;font-size:18px;font-weight:700;color:var(--acc)}
 .zbar span{min-width:44px;text-align:center;font-size:12.5px;color:var(--sub)}
@@ -303,7 +310,7 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
-  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1 };
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' } };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
@@ -906,6 +913,35 @@ function pynSheet(id){
 /* ── 표 한판: 세로 금액대 × 가로 지역·생활권 (시트 한판처럼) — 손가락 두 개로 확대·축소 ── */
 function tableOn(){ return S.hpView === 'table'; }
 function tableScope(){ return mixOn() ? D.regions.filter(R => S.mix.some(k => k === 'R|' + R.name || k.indexOf('B|' + R.name + '|') === 0)) : regs(); }
+/* 표 묶음 금액: '1'·'2'·'5'(억 단위) 또는 직접 '10,12,15'(경계) — 매매·투자금 따로 기억 */
+let tbHl = null;
+function tbStepCur(){ const t = S.tbStep || {}; return String(t[S.basis] || '1'); }
+function tbEdges(st){ return st.indexOf(',') >= 0 || st.indexOf(' ') >= 0 ? [...new Set(st.split(/[,\s]+/).map(Number).filter(x => isFinite(x) && x >= 0))].sort((a, b) => a - b) : null; }
+function tbBand(v){
+  const st = tbStepCur(), E = tbEdges(st), f = x => eok(x);
+  if (E && E.length){
+    if (v < E[0] - 1e-9) return { k: -1, lab: '~' + f(E[0]) + '억' };
+    for (let i = 0; i < E.length - 1; i++) if (v < E[i + 1] - 1e-9) return { k: i, lab: f(E[i]) + '~' + f(E[i + 1]) + '억' };
+    return { k: E.length - 1, lab: f(E[E.length - 1]) + '억~' };
+  }
+  const n = Number(st) || 1, k = Math.floor(v / n + 1e-9) * n;
+  return { k: k, lab: n === 1 ? k + '억대' : k + '~' + (k + n) + '억' };
+}
+function tbBar(){
+  const st = tbStepCur(), E = tbEdges(st);
+  return '<div class="tbbar"><span class="lb">' + (S.basis === 'i' ? '투자금' : '매매가') + ' 묶음</span>' +
+    ['1', '2', '5'].map(n => '<button class="chip' + (st === n ? ' on' : '') + '" data-st="' + n + '">' + n + '억</button>').join('') +
+    '<button class="chip' + (E ? ' on' : '') + '" data-st="c">' + (E ? '직접 ' + esc(E.map(x => eok(x)).join('·')) : '직접 정하기') + '</button></div>';
+}
+function tbStepSheet(){
+  const cur = tbEdges(tbStepCur()), ph = S.basis === 'i' ? '1,1.5,2,2.5,3,4,5' : '6,8,10,12,15,20,25,30';
+  openSheet('<h3>' + (S.basis === 'i' ? '투자금' : '매매가') + ' 묶음 직접 정하기</h3><div class="hs">경계 금액을 억 단위로, 쉼표로 적어요. 예: 10,12,15 → ~10억 · 10~12억 · 12~15억 · 15억~</div>' +
+    '<div class="search" style="margin:12px 0 4px"><input id="tbIn" inputmode="decimal" placeholder="' + ph + '" value="' + esc(cur ? cur.join(',') : '') + '"></div>' +
+    '<div class="shfoot row"><button class="btn ghost" id="tbOne" style="flex:.6">1억 단위로</button><button class="btn pri" id="tbOk">적용</button></div>');
+  const set = v => { S.tbStep = Object.assign({ s: '1', i: '1' }, S.tbStep); S.tbStep[S.basis] = v; saveUI(); closeSheet(); render(); };
+  $('#tbOne').onclick = () => set('1');
+  $('#tbOk').onclick = () => { const E = tbEdges($('#tbIn').value.trim() + ','); if (!E || !E.length){ toast('금액을 쉼표로 적어 주세요 (예: 10,12,15)'); return; } set(E.join(',')); };
+}
 function renderTable(){
   $('#prev').style.visibility = 'hidden'; $('#next').style.visibility = 'hidden';
   const rs = tableScope();
@@ -917,20 +953,20 @@ function renderTable(){
   if (!list.length) return '<div class="empty">조건에 맞는 단지가 없어요.<br>평형 칩이나 필터를 바꿔 보세요.</div>';
   const cols = [];      // 단지가 있는 생활권만
   rs.forEach(R => R.blocks.forEach(B => { if (list.some(it => it.r === R.name && it.b === B.b)) cols.push({ r: R.name, b: B.b, label: String(B.label).replace(/\s+/g, ' ') }); }));
-  const g = {}, keys = [];
-  list.forEach(it => { const b = groupOf(it), k = b == null ? 'x' : b; if (!g[k]){ g[k] = []; keys.push(k); } g[k].push(it); });
+  const g = {}, keys = [], labs = {};
+  list.forEach(it => { const v = valOf(it), t = v == null ? null : tbBand(v), k = t ? t.k : 'x'; if (t) labs[k] = t.lab; if (!g[k]){ g[k] = []; keys.push(k); } g[k].push(it); });
   keys.sort((a, b) => a === 'x' ? 1 : b === 'x' ? -1 : S.sort === 'desc' ? b - a : a - b);
-  let h = '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht"><thead><tr class="r"><th class="bd" rowspan="2">' + (S.basis === 'i' ? '투자금' : '매매가') + '</th>';
+  let h = tbBar() + '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht"><thead><tr class="r"><th class="bd" rowspan="2">' + (S.basis === 'i' ? '투자금' : '매매가') + '</th>';
   const spans = []; cols.forEach(c => { const l = spans[spans.length - 1]; if (l && l.r === c.r) l.n++; else spans.push({ r: c.r, n: 1 }); });
   spans.forEach(sp => h += '<th colspan="' + sp.n + '"><span>' + esc(sp.r) + '</span></th>');
   h += '</tr><tr class="b">' + cols.map(c => '<th>' + esc(c.label) + '</th>').join('') + '</tr></thead><tbody>';
   keys.forEach(k => {
-    const lab = k === 'x' ? (S.basis === 's' ? '매매 없음' : '전세 없음') : groupLabel(k).replace(/^투자 /, '');
-    h += '<tr><th class="bd">' + esc(lab) + '</th>';
+    const lab = k === 'x' ? (S.basis === 's' ? '매매 없음' : '전세 없음') : labs[k];
+    h += '<tr' + (String(k) === String(tbHl) ? ' class="hl"' : '') + ' data-k="' + esc(k) + '"><th class="bd">' + esc(lab) + '</th>';
     cols.forEach(c => {
       const arr = g[k].filter(it => it.r === c.r && it.b === c.b).sort(sorter);
-      h += '<td><div class="cl">' + arr.map(it => '<span class="tc' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="n">' + esc(it.n) + '</span>' + (it.y ? '<span class="y">\'' + String(it.y).slice(-2) + '</span>' : '') +
-        '<br><span class="p num"><b>' + (it.s == null ? '–' : eok(it.s)) + '</b> / ' + (it.j == null ? '–' : eok(it.j)) + '</span></span>').join('') + '</div></td>';
+      h += '<td>' + arr.map(it => '<span class="tc' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="n">' + esc(it.n) + '</span>' + (it.y ? '<span class="y">\'' + String(it.y).slice(-2) + '</span>' : '') +
+        '<span class="p num"><b>' + (it.s == null ? '–' : eok(it.s)) + '</b> / ' + (it.j == null ? '–' : eok(it.j)) + '</span></span>').join('') + '</td>';
     });
     h += '</tr>';
   });
@@ -942,6 +978,15 @@ function tbFit(){ const w = $('#tbw'); if (!w) return; const top = w.getBounding
 function bindTable(){
   const w = $('#tbw'); if (!w) return;
   window.scrollTo(0, 0); tbFit();
+  document.querySelectorAll('.tbbar [data-st]').forEach(b => b.onclick = () => {
+    if (b.dataset.st === 'c') return tbStepSheet();
+    S.tbStep = Object.assign({ s: '1', i: '1' }, S.tbStep); S.tbStep[S.basis] = b.dataset.st; tbHl = null; saveUI(); render(); });
+  w.addEventListener('click', e => {        // 금액대 칸을 누르면 그 줄 강조 (다시 누르면 끔) · 단지를 누르면 그 줄도 강조
+    const th = e.target.closest('tbody th.bd'), tc = e.target.closest('.tc'), tr = (th || tc) && (th || tc).closest('tr'); if (!tr) return;
+    const on = th ? !tr.classList.contains('hl') : true;
+    w.querySelectorAll('tr.hl').forEach(x => x.classList.remove('hl'));
+    if (on){ tr.classList.add('hl'); tbHl = tr.dataset.k; } else tbHl = null;
+  });
   const bar = document.createElement('div'); bar.className = 'zbar'; bar.id = 'zbar';
   bar.innerHTML = '<button data-z="-1" aria-label="작게">−</button><span id="zv"></span><button data-z="1" aria-label="크게">＋</button>';
   document.body.appendChild(bar);
