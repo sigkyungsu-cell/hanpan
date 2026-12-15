@@ -213,6 +213,19 @@ nav.tb button .ic{font-family:inherit}
 .instbar span{flex:1}
 .instbar button{height:34px;padding:0 14px;border-radius:10px;background:#fff;color:var(--acc);font-weight:800;font-size:14px}
 .instbar button.x{background:transparent;color:#fff;padding:0 6px;font-size:16px}
+/* 한판 위 버튼 (12/16 정리: 큰 버튼 · 한 줄씩) */
+.row1{display:flex;align-items:center;gap:8px}
+.vseg{display:inline-flex;background:#E5E7EB;border-radius:10px;padding:2px;flex:none}
+.vseg button{height:36px;min-width:50px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:700;color:var(--sub)}
+.vseg button.on{background:#fff;color:var(--acc);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.seg.big{border-radius:10px}.seg.big button{height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:700}
+.row1 .sync{flex:1;text-align:right;font-size:12px;color:var(--faint)}
+.tools{display:flex;gap:6px;margin-top:8px}
+.tools .tool{flex:1 1 0;min-width:0;height:46px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden}
+.tools .tool i{font-style:normal;font-size:15px;line-height:1;color:var(--ink)}
+.tools .tool.on{background:var(--acc);border-color:var(--acc);color:#fff}.tools .tool.on i{color:#fff}
+.tools .tool[hidden]{display:none}
+@media(min-width:700px){.tools .tool{flex-direction:row;gap:6px;font-size:13.5px;height:42px}}
 /* 표 한판 (시트처럼 한 장에) */
 .tbwrap{position:relative;margin:0 -16px;overflow:auto;background:#fff;border-top:1px solid var(--line);touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z,1));line-height:1.3}
@@ -289,9 +302,15 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
         <button class="arr" id="next" aria-label="다음 지역">›</button>
       </div>
     </div>
-    <div class="chips" id="chips"></div>
-    <div class="basis" id="basis"><span class="seg" id="seg"><button data-b="s">매매 기준</button><button data-b="i">투자금</button></span>
-      <span class="sync num" id="sync"></span><button class="pill sm" id="bTable" title="표로 보기">표</button><button class="pill sm" id="bFilter">필터</button><button class="pill sm" id="bInput">✎ 입력</button></div>
+    <div class="row1" id="row1"><div class="vseg" id="chips"></div><span class="seg big" id="seg"><button data-b="s">매매</button><button data-b="i">투자금</button></span><span class="sync num" id="sync"></span></div>
+    <div class="tools" id="basis">
+      <button class="tool" data-c="fav"><i>★</i>관심만</button>
+      <button class="tool" data-c="cmp"><i>▲▼</i><span id="cmpLab">대비</span></button>
+      <button class="tool" data-c="mix" id="bMix"><i>⧉</i>같이 보기</button>
+      <button class="tool" id="bTable"><i>▦</i>표</button>
+      <button class="tool" id="bFilter"><i>☰</i><span id="fLab">필터</span></button>
+      <button class="tool" id="bInput"><i>✎</i>입력</button>
+    </div>
     <div class="modebar" id="modebar"><span id="mbText">입력 모드 — 단지를 누르면 입력판이 열려요</span><button id="mbOff">끝내기</button></div>
   </header>
   <main id="main"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
@@ -363,7 +382,7 @@ function load(manual){
     });
 }
 function keyScreen(msg){
-  ['#hHanpan', '#chips', '#basis'].forEach(s => $(s).style.display = 'none'); $('#hTitle').style.display = '';
+  ['#hHanpan', '#row1', '#basis'].forEach(s => $(s).style.display = 'none'); $('#hTitle').style.display = '';
   $('#main').innerHTML = '<div class="empty"><b>한판 열쇠</b><br>처음 한 번만 넣으면 이 기기에 기억돼요.' + (msg ? '<br><span class="up">' + esc(msg) + '</span>' : '') +
     '<div class="search" style="max-width:360px;margin:16px auto 10px"><input id="kIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="열쇠 붙여넣기"></div>' +
     '<button class="pill on" id="kOk">확인</button><br><br><span style="font-size:12.5px">열쇠는 시트 메뉴 <b>한판 → 앱 열쇠·주소 보기</b>에 있어요.</span></div>';
@@ -495,14 +514,14 @@ function render(){
   $('#zbar') && $('#zbar').remove(); linkOff();
   $('#ttl').textContent = { hanpan:'한판', fav:'관심 단지', search:'검색', more:'더보기' }[S.tab];
   const showCtl = S.tab !== 'more' && S.tab !== 'pick';
-  $('#chips').style.display = showCtl ? '' : 'none';
+  $('#row1').style.display = showCtl ? '' : 'none';
   $('#basis').style.display = showCtl ? '' : 'none';
   $('#bInput').classList.toggle('on', S.input);
   $('#modebar').classList.toggle('on', S.input && showCtl);
   $('#mbText').textContent = S.navWith ? '입력 모드 — 누르면 네이버와 입력판이 같이 열려요' : '입력 모드 — 누르면 입력판이 열려요';
   $('#upd2').textContent = '';
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.b === S.basis));
-  const fc = filterCount(); $('#bFilter').textContent = fc ? '필터 ' + fc : '필터'; $('#bFilter').classList.toggle('on', !!fc);
+  const fc = filterCount(); $('#fLab').textContent = fc ? '필터 ' + fc : '필터'; $('#bFilter').classList.toggle('on', !!fc);
   renderChips();
   order = [];
   const M = $('#main');
@@ -514,13 +533,13 @@ function render(){
   else M.innerHTML = renderMore();
 }
 function renderChips(){
-  let h = VIEWS.map(v => '<button class="chip' + (S.views.indexOf(v[0]) >= 0 ? ' on' : '') + '" data-v="' + v[0] + '">' + v[1] + '</button>').join('');
-  h += '<span class="chip sep"></span>';
-  if (S.tab === 'hanpan' && S.mix.length) h += '<button class="chip' + (mixOn() ? ' on' : '') + '" data-c="mix">같이 보기 ' + mixNames().length + '곳</button>';
-  if (S.tab === 'hanpan') h += '<button class="chip' + (S.fav ? ' on' : '') + '" data-c="fav">★ 관심 단지</button>';
-  const cm = cmpMonth();
-  h += '<button class="chip' + (S.cmp ? ' on' : '') + '" data-c="cmp">' + (cm ? mLabel(cm) + ' 대비' : '지난 기록 대비') + '</button>';
-  $('#chips').innerHTML = h;
+  $('#chips').innerHTML = VIEWS.map(v => '<button class="' + (S.views.indexOf(v[0]) >= 0 ? 'on' : '') + '" data-v="' + v[0] + '">' + (v[0] === '낀평형' ? '낀' : v[1]) + '</button>').join('');
+  const hp = S.tab === 'hanpan', cm = cmpMonth();
+  const tl = (sel, show, on) => { const b = $('#basis').querySelector(sel); b.hidden = !show; b.classList.toggle('on', !!on); };
+  tl('[data-c="fav"]', hp, S.fav);
+  tl('[data-c="cmp"]', true, S.cmp); $('#cmpLab').textContent = cm ? mLabel(cm) + ' 대비' : '대비';
+  tl('[data-c="mix"]', hp && S.mix.length > 0, mixOn());
+  $('#bTable').hidden = !hp; $('#bFilter').hidden = !hp;
 }
 function renderMix(){
   const list = D.items.filter(it => inMix(it) && pass(it, true));
@@ -1141,8 +1160,9 @@ $('#next').onclick = () => { if (mixOn()){ S.mixOn = false; saveUI(); render(); 
 $('#rPick').onclick = () => { if (!D) return; if (mixOn()) filterSheet(); else regionSheet(); };
 $('#bTable').onclick = () => { S.hpView = tableOn() ? 'card' : 'table'; saveUI(); render(); window.scrollTo(0, 0); if (tableOn() && !LS.get('hp_tbtip', 0)){ LS.set('hp_tbtip', 1); toast('손가락 두 개로 확대·축소 · 좌우로 밀어서 보기', 3200); } };
 $('#bFilter').onclick = () => D && filterSheet();
-$('#chips').onclick = e => {
-  const b = e.target.closest('.chip'); if (!b) return;
+$('#basis').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) chipAct(b); });
+$('#chips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) chipAct(b); };
+function chipAct(b){
   if (b.dataset.v){
     const v = b.dataset.v, i = S.views.indexOf(v);
     if (i >= 0){ if (S.views.length === 1){ toast('평형은 하나 이상 골라야 해요'); return; } S.views.splice(i, 1); } else S.views.push(v);
@@ -1150,7 +1170,7 @@ $('#chips').onclick = e => {
   else if (b.dataset.c === 'cmp') S.cmp = !S.cmp;
   else if (b.dataset.c === 'mix'){ S.mixOn = !S.mixOn; window.scrollTo(0, 0); }
   saveUI(); render();
-};
+}
 $('#seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.basis = b.dataset.b; saveUI(); render(); };
 $('#bInput').onclick = () => { S.input = !S.input; render(); };
 $('#mbOff').onclick = () => { S.input = false; render(); };
