@@ -289,7 +289,7 @@ nav.tb button .ic{font-family:inherit}
 .trc .rw .nm{flex:1 1 0;width:auto;min-width:0}.trc .rw .bar{flex:0 0 68px}.trc .rw .bar.dv{flex:0 0 52px}.trc .rw .v{width:auto;min-width:42px;flex:none}
 .dstk .chip{padding:0 9px!important;font-size:13px!important}.dstk .seg button{padding:0 10px}.trc .v.w small{font-size:11px}.cu{color:var(--up)}.cd{color:var(--down)}
 .cx2 .lsx{font-size:12px;color:var(--sub);margin-top:1px;line-height:1.4}.cx2 .lsx b{font-weight:700;color:var(--ink)}
-.cx2 .mb{display:flex;align-items:flex-end;gap:3px;height:34px;margin:6px 0 2px}.cx2 .mb span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:10px;color:var(--sub);height:100%}.cx2 .mb i{display:block;width:70%;background:#B5D4F4;border-radius:2px 2px 0 0;min-height:1px}.cx2 .mb i.c{background:#378ADD}
+.cx2 .mb{display:flex;align-items:flex-end;gap:3px;height:62px;margin:6px 0 2px}.cx2 .mb span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:10px;line-height:12px;color:var(--sub);height:100%}.cx2 .mb i{display:block;flex:none;width:70%;max-width:16px;background:#85B7EB;border-radius:2px 2px 0 0;min-height:2px;margin:1px 0}.cx2 .mb i.c{background:#378ADD}
 .trk{padding:7px 12px 5px;border-bottom:1px solid #F0F1F3}
 .trk .h{font-size:11.5px;color:var(--sub);margin-bottom:3px}
 .trk .r{display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0}
@@ -1175,7 +1175,7 @@ function dealByCx(rows){
         '거래 ' + DC.b + '→<b>' + DC.a + '</b>건' + (DC.b || DC.a ? ' <span class="' + cc(DC.a - DC.b) + '">' + (DC.a > DC.b ? '▲' : DC.a < DC.b ? '▼' : '') + (DC.b ? Math.abs(Math.round((DC.a - DC.b) / DC.b * 100)) + '%' : '') + '</span>' : '') + '</div>';
       const mbar = () => { const d = new Date(), M = [], K = dAllK[r0.k] || L; for (let i = 11; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); M.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
         const cnt = M.map(m => K.filter(x => x.c.slice(0, 7) === m).length), mx = Math.max(1, ...cnt);
-        return '<div class="mb">' + M.map((m, i) => '<span>' + (cnt[i] || '') + '<i class="' + (i === 11 ? 'c' : '') + '" style="height:' + (cnt[i] / mx * 22).toFixed(0) + 'px"></i>' + (m.slice(5) * 1) + '</span>').join('') + '</div>'; };
+        return '<div class="mb">' + M.map((m, i) => '<span>' + (cnt[i] || '') + '<i class="' + (i === 11 ? 'c' : '') + '" style="height:' + (cnt[i] / mx * 30).toFixed(0) + 'px"></i>' + (m.slice(5) * 1) + '</span>').join('') + '</div>'; };
       const asFull = AS ? '<div class="lsx">아실 매물 · 매매 ' + (AS.s && AS.s.n != null ? AS.s.n + ' (' + ['w', 'm', 'q'].filter(k => AS.s[k] != null).map(k => LSP[k] + ' <span class="' + cc(AS.s.n - AS.s[k]) + '">' + sgn(AS.s.n - AS.s[k]) + '</span>').join(' · ') + ')' : '-') +
         (AS.j && AS.j.n != null ? ' · 전세 ' + AS.j.n + (AS.j.m != null ? ' (1달 <span class="' + cc(AS.j.n - AS.j.m) + '">' + sgn(AS.j.n - AS.j.m) + '</span>)' : '') : '') + '</div>' : '';
       const op = dlOpen['cx|' + r0.k], hiX = L.find(x => x.p === mx), loX = L.slice().reverse().find(x => x.p === mn), md = x => x.c.slice(5).replace('-', '/');
