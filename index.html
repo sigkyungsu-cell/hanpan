@@ -227,7 +227,8 @@ nav.tb button .ic{font-family:inherit}
 .tools .tool[hidden]{display:none}
 @media(min-width:700px){.tools .tool{flex-direction:row;gap:6px;font-size:13.5px;height:42px}}
 /* 실거래 (날짜 → 급지 → 생활권 → 단지, 누르면 3개월 흐름) */
-.dbar{display:flex;gap:6px;align-items:center;margin:2px 0 4px}
+.dbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 4px}
+.dbar .seg button{white-space:nowrap;height:30px;padding:0 12px}
 .dbar .lb{font-size:12.5px;color:var(--sub);font-weight:700;margin-right:2px}
 .dbar .chip{height:32px;padding:0 13px;font-size:13.5px}
 .dbar .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
