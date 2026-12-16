@@ -1037,7 +1037,7 @@ function pynSheet(id){
 /* ── 실거래: 시트 '실거래 알림'(관심 단지 실거래 기록) → 날짜 → 급지 → 생활권 → 단지, 단지를 누르면 3개월 흐름 ── */
 let DL = LS.get('hp_deals', null), dlBusy = false, dlOpen = {};
 function loadDeals(force){
-  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && ('asil' in DL) && (!DL.asil || 'mon' in DL.asil) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
+  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && ('rd' in DL.hist) && ('asil' in DL) && (!DL.asil || 'rg' in DL.asil) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
   dlBusy = true; if (force) toast('실거래 불러오는 중…', 2000);
   api('deals').then(d => { dlBusy = false; DL = d; LS.set('hp_deals', d); if (S.tab === 'deal') render(); if (force) toast('최신 실거래로 바꿨어요'); })
     .catch(e => { dlBusy = false; toast('실거래 불러오기 실패: ' + e.message, 4000); if (S.tab === 'deal' && !DL) render(); });
@@ -1075,7 +1075,19 @@ function turnRank(list){
   const use = C.filter(x => met === 't' ? x.h > 0 : met === 'l' ? x.ln != null && x.lo != null && x.lo > 0 : (x.da + x.db) > 0);
   if (use.length < 2 && met === 't' && C.length < 2) return '';
   let L;
-  if (md === 'cx') L = use.map(x => Object.assign({ s: x.rg + ' · ' + x.b }, x));
+  const RD = DL.hist && DL.hist.rd, RA = DL.asil && DL.asil.rg, regionAll = md === 'rg' && (met === 'l' ? !!RA : !!RD);
+  if (regionAll){                                      // 지역 = 시군구 전체 단지 (관심 단지만이 아님)
+    const regs = [...new Set(list.map(r => r.r).filter(Boolean))], dd = new Date(), ms = i => { const x = new Date(dd.getFullYear(), dd.getMonth() - i, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+    const m12 = [], m3 = []; for (let i = 0; i < 12; i++) m12.push(ms(i)); for (let i = 1; i <= 3; i++) m3.push(ms(i));
+    const sumC = (c, months, views) => Object.keys(c || {}).filter(k => !views || views.indexOf(k) >= 0).reduce((a, k) => a + months.reduce((b, m) => b + (c[k][m] || 0), 0), 0);
+    L = regs.map(R => { const nm = /^서울 /.test(R) ? shortR(R) : R, rd = RD && RD[R], ra = RA && RA[R];
+      if (met === 'l') return ra && ra.n != null && ra[S.lsPer] ? { n: nm, s: '지역 전체 (아실)', ln: ra.n, lo: ra[S.lsPer] } : null;
+      if (!rd) return null;
+      if (met === 't') return { n: nm, s: '지역 전체 · ' + rd.n.toLocaleString() + '단지', h: rd.h, n12: sumC(rd.c, m12), n3: sumC(rd.c, m3) };
+      return { n: nm, s: '지역 전체 · ' + rd.n.toLocaleString() + '단지', da: sumC(rd.c, W.cur, S.views), db: sumC(rd.c, W.prev, S.views) };
+    }).filter(Boolean);
+  }
+  else if (md === 'cx') L = use.map(x => Object.assign({ s: x.rg + ' · ' + x.b }, x));
   else { const g = {}; use.forEach(x => { const k = md === 'bl' ? x.rg + '|' + x.b : x.rg, o = g[k] = g[k] || { n: md === 'bl' ? x.b : x.rg, s: md === 'bl' ? x.rg : '', h: 0, n3: 0, n12: 0, ln: 0, lo: 0, da: 0, db: 0, c: 0 };
       ['h', 'n3', 'n12', 'ln', 'lo', 'da', 'db'].forEach(f => o[f] += x[f] || 0); o.c++; });
     L = Object.values(g).map(o => (o.s = (o.s ? o.s + ' · ' : '') + o.c + '단지', o)); }
@@ -1098,13 +1110,14 @@ function turnRank(list){
   const ft = met === 't' ? '최근 1년 매매(모든 평형) ÷ 세대수 · 회색 뜸함 → 빨강 활발 · ↑↓ 직전 3달(이번 달 제외)이 1년보다 활발·뜸함'
     : met === 'l' ? '아실 매매 매물 수(단지 전체, 같은 집 여러 중개사면 여러 번 셈) · 지금 vs ' + LSP[S.lsPer] + ' 전' + (DL.asil && DL.asil.dt ? ' (' + DL.asil.dt[S.lsPer].slice(4, 6) * 1 + '/' + DL.asil.dt[S.lsPer].slice(6) * 1 + ')' : '') + ' · 빨강 늘어남 · 파랑 줄어듦'
     : '매매 거래 건수(고른 평형) ' + W.lab + ' · 이번 달은 신고가 덜 돼서 뺌';
+  const ft2 = regionAll ? ' · 지역 = 시군구 전체 단지 기준(관심 단지만 아님)' : md === 'rg' || md === 'bl' ? ' · 관심 단지 합계' : '';
   return '<div class="trc"><div class="hd"><span class="sg">' + [['t', '회전율'], ['l', '매물 증감'], ['d', '거래 증감']].map(x => '<button data-trt="' + x[0] + '" class="' + (met === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span></div>' +
     '<div class="hd"><span class="sg">' + [['cx', '단지'], ['bl', '생활권'], ['rg', '지역']].map(x => '<button data-trm="' + x[0] + '" class="' + (md === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span>' +
     (met === 'l' ? '<span class="sg">' + ['w', 'm', 'q'].map(k => '<button data-lsp="' + k + '" class="' + (S.lsPer === k ? 'on' : '') + '">' + LSP[k] + '</button>').join('') + '</span>' : '') +
     '<span class="c">' + L.length + unit + '</span></div>' +
     (L.length ? rows : '<div class="ft" style="padding:6px 0">' + (met === 'l' ? '아실 매물 자료가 없어요 (↻ 새로)' : '비교할 거래가 없어요') + '</div>') +
     (L.length > 10 ? '<div class="more" data-trmore="1">' + (trOpen ? '접기 ▴' : '전체 ' + L.length + '개 보기 ▾') + '</div>' : '') +
-    '<div class="ft">' + ft + '</div></div>';
+    '<div class="ft">' + ft + ft2 + '</div></div>';
 }
 function dDay(c){ const d = new Date(c + 'T00:00:00+09:00'); return isNaN(d) ? c : (d.getMonth() + 1) + '/' + d.getDate() + ' (' + '일월화수목금토'[d.getDay()] + ')'; }
 function renderDeals(){
