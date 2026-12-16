@@ -1071,7 +1071,8 @@ function dealByCx(rows){
     h += '<div class="dgrp"><div class="dgh"><b class="' + (f.t ? '' : 't0') + '">' + (f.t ? f.t + '급지' : '미정') + '</b>' + esc((/^서울 /.test(f.r || '') ? shortR(f.r) : (f.r || '')) + (f.b ? ' · ' + f.b : '')) + '</div>';
     const TR = {}; C.forEach(L => { const sid = String(L[0].k).split('|')[0], t = turnOf(L[0].k); if (t && !TR[sid]) TR[sid] = { n: L[0].n, t }; });
     const tv = Object.values(TR).map(x => x.t.y), tmx = tv.length ? Math.max(...tv) : 0, tmn = tv.length ? Math.min(...tv) : 0;
-    const tcls = y => tv.length < 2 || tmx === tmn ? 'm' : y >= tmx - (tmx - tmn) / 3 ? 'h' : y <= tmn + (tmx - tmn) / 3 ? 'l' : 'm';
+    const tavg = tv.length ? tv.reduce((x, y) => x + y, 0) / tv.length : 0;   // 생활권 평균보다 20% 이상 높으면 활발, 낮으면 뜸함
+    const tcls = y => tv.length < 2 ? 'm' : y >= tavg * 1.2 ? 'h' : y <= tavg * 0.8 ? 'l' : 'm';
     if (tv.length > 1) h += '<div class="trk"><div class="h">거래회전율 (최근 1년 · 모든 평형 ÷ 세대수)</div>' + Object.values(TR).sort((a, b) => b.t.y - a.t.y).map(x =>
       '<div class="r"><span class="nm">' + esc(x.n) + '</span><span class="bar"><i style="width:' + (x.t.y / tmx * 100).toFixed(0) + '%"></i></span><span class="v">' + x.t.y.toFixed(1) + '%</span></div>').join('') + '</div>';
     C.sort((a, b) => b[0].p - a[0].p).forEach(L => {
