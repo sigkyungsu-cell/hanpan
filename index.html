@@ -288,6 +288,11 @@ nav.tb button .ic{font-family:inherit}
 .trc .v.w{width:auto;white-space:nowrap}
 .trc .rw .nm{flex:1 1 0;width:auto;min-width:0}.trc .rw .bar{flex:0 0 68px}.trc .rw .bar.dv{flex:0 0 52px}.trc .rw .v{width:auto;min-width:42px;flex:none}
 .dstk .chip{padding:0 9px!important;font-size:13px!important}.dstk .seg button{padding:0 10px}.trc .v.w small{font-size:11px}.cu{color:var(--up)}.cd{color:var(--down)}
+.cx2 .mxb{margin-left:auto;border:1px solid #D5D9E0;background:#fff;border-radius:6px;font-size:11.5px;padding:1px 7px;color:var(--sub);font-family:inherit;line-height:18px;cursor:pointer}.cx2 .mxb.on{background:#EEEDFE;color:#3C3489;border-color:#AFA9EC}.cx2 .s .mxb + .tg{margin-left:4px}
+.cx2 .mxp{margin:6px 0 4px;cursor:default}.cx2 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cx2 .tile{background:#F5F6F8;border-radius:8px;padding:6px 9px}.cx2 .tile .h{font-size:11px;color:var(--sub);line-height:1.3}.cx2 .tile .b{font-size:18px;font-weight:800;line-height:1.3}.cx2 .tile .b small{font-size:12px;font-weight:600}.cx2 .tile .c{font-size:12px;font-weight:600}
+.cx2 .mxg{display:block;width:100%;height:auto;margin-top:8px}.cx2 .mxg .bn{font-size:9px;fill:#185FA5}.cx2 .mxg .ml{font-size:9.5px;fill:#8A93A0}.cx2 .mxg .ln{font-size:9.5px;fill:#993C1D;font-weight:700}
+.cx2 .mxl{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--sub);margin-top:3px}.cx2 .mxl i{display:inline-block;width:10px;height:7px;vertical-align:middle;margin-right:3px;border-radius:1px}
 .cx2 .lsx{font-size:12px;color:var(--sub);margin-top:1px;line-height:1.4}.cx2 .lsx b{font-weight:700;color:var(--ink)}
 .cx2 .mb{display:flex;align-items:flex-end;gap:3px;height:62px;margin:6px 0 2px}.cx2 .mb span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:10px;line-height:12px;color:var(--sub);height:100%}.cx2 .mb i{display:block;flex:none;width:70%;max-width:16px;background:#85B7EB;border-radius:2px 2px 0 0;min-height:2px;margin:1px 0}.cx2 .mb i.c{background:#378ADD}
 .trk{padding:7px 12px 5px;border-bottom:1px solid #F0F1F3}
@@ -1032,7 +1037,7 @@ function pynSheet(id){
 /* ── 실거래: 시트 '실거래 알림'(관심 단지 실거래 기록) → 날짜 → 급지 → 생활권 → 단지, 단지를 누르면 3개월 흐름 ── */
 let DL = LS.get('hp_deals', null), dlBusy = false, dlOpen = {};
 function loadDeals(force){
-  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && ('asil' in DL) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
+  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && ('asil' in DL) && (!DL.asil || 'mon' in DL.asil) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
   dlBusy = true; if (force) toast('실거래 불러오는 중…', 2000);
   api('deals').then(d => { dlBusy = false; DL = d; LS.set('hp_deals', d); if (S.tab === 'deal') render(); if (force) toast('최신 실거래로 바꿨어요'); })
     .catch(e => { dlBusy = false; toast('실거래 불러오기 실패: ' + e.message, 4000); if (S.tab === 'deal' && !DL) render(); });
@@ -1053,9 +1058,11 @@ function dRows(){
 let trOpen = false, dAllK = {};
 const LSP = { w: '1주', m: '1달', q: '3달' };
 function asilOf(k){ const A = DL && DL.asil && DL.asil.m; return A ? A[String(k).split('|')[0]] || null : null; }
-function monWin(){                                      // 이번 달 빼고 직전 3달 · 그 전 3달 ('2026-09' 형식)
-  const d = new Date(), ms = i => { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
-  return { cur: [ms(1), ms(2), ms(3)], prev: [ms(4), ms(5), ms(6)], lab: (ms(3).slice(5) * 1) + '~' + (ms(1).slice(5) * 1) + '월 vs ' + (ms(6).slice(5) * 1) + '~' + (ms(4).slice(5) * 1) + '월' };
+function monWin(){                                      // 이번 달 빼고 직전 n달 vs 그 전 n달 — n = 위 기간 버튼(3개월 3, 6·12개월 6: 자료가 12달뿐)
+  const n = S.dPer === '3m' ? 3 : 6, d = new Date(), ms = i => { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+  const cur = [], prev = []; for (let i = 1; i <= n; i++){ cur.push(ms(i)); prev.push(ms(i + n)); }
+  const m = x => x.slice(5) * 1;
+  return { n, cur, prev, lab: m(cur[n - 1]) + '~' + m(cur[0]) + '월 vs ' + m(prev[n - 1]) + '~' + m(prev[0]) + '월', s1: m(cur[n - 1]) + '~' + m(cur[0]) + '월', s0: m(prev[n - 1]) + '~' + m(prev[0]) + '월' };
 }
 function dealCnt(list){ const W = monWin(); let a = 0, b = 0; list.forEach(r => { const m = r.c.slice(0, 7); if (W.cur.indexOf(m) >= 0) a++; else if (W.prev.indexOf(m) >= 0) b++; }); return { a, b }; }
 function turnRank(list){
@@ -1171,13 +1178,28 @@ function dealByCx(rows){
       const TO = turnOf(r0.k), AS = asilOf(r0.k), DC = dealCnt(dAllK[r0.k] || L);
       const sgn = v => (v > 0 ? '+' : '') + v, cc = v => v > 0 ? 'cu' : v < 0 ? 'cd' : '';
       const lsNow = AS && AS.s && AS.s.n != null ? AS.s.n : null, lsOld = AS && AS.s ? AS.s[S.lsPer] : null;
-      const lsx = '<div class="lsx">' + (lsNow != null ? '단지 매물 <b>' + lsNow + '</b>' + (lsOld != null ? ' <span class="' + cc(lsNow - lsOld) + '">' + sgn(lsNow - lsOld) + '</span><small>(' + LSP[S.lsPer] + ')</small>' : '') + ' · ' : '') +
-        '거래 ' + DC.b + '→<b>' + DC.a + '</b>건' + (DC.b || DC.a ? ' <span class="' + cc(DC.a - DC.b) + '">' + (DC.a > DC.b ? '▲' : DC.a < DC.b ? '▼' : '') + (DC.b ? Math.abs(Math.round((DC.a - DC.b) / DC.b * 100)) + '%' : '') + '</span>' : '') + '</div>';
-      const mbar = () => { const d = new Date(), M = [], K = dAllK[r0.k] || L; for (let i = 11; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); M.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
-        const cnt = M.map(m => K.filter(x => x.c.slice(0, 7) === m).length), mx = Math.max(1, ...cnt);
-        return '<div class="mb">' + M.map((m, i) => '<span>' + (cnt[i] || '') + '<i class="' + (i === 11 ? 'c' : '') + '" style="height:' + (cnt[i] / mx * 30).toFixed(0) + 'px"></i>' + (m.slice(5) * 1) + '</span>').join('') + '</div>'; };
-      const asFull = AS ? '<div class="lsx">아실 매물 · 매매 ' + (AS.s && AS.s.n != null ? AS.s.n + ' (' + ['w', 'm', 'q'].filter(k => AS.s[k] != null).map(k => LSP[k] + ' <span class="' + cc(AS.s.n - AS.s[k]) + '">' + sgn(AS.s.n - AS.s[k]) + '</span>').join(' · ') + ')' : '-') +
-        (AS.j && AS.j.n != null ? ' · 전세 ' + AS.j.n + (AS.j.m != null ? ' (1달 <span class="' + cc(AS.j.n - AS.j.m) + '">' + sgn(AS.j.n - AS.j.m) + '</span>)' : '') : '') + '</div>' : '';
+      const mxOpen = dlOpen['mx|' + r0.k];
+      const panel = () => {                                // B안: '매물·거래' 버튼을 누를 때만 — 매물(아실, 단지 전체) · 거래(이 평형) 두 칸 + 월별 그래프
+        const W = monWin(), d = new Date(), MS = [], K = dAllK[r0.k] || L;
+        for (let i = 11; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); MS.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
+        const cnt = MS.map(m => K.filter(x => x.c.slice(0, 7) === m).length), cmx = Math.max(1, ...cnt);
+        const MON = DL.asil && DL.asil.mon, mm = MON && MON.m && MON.m[String(r0.k).split('|')[0]], lst = MS.map((m, i) => i === 11 && lsNow != null ? lsNow : mm ? mm[m.replace('-', '') + '01'] : null);
+        const lv = lst.filter(v => v != null), lmx = lv.length ? Math.max(...lv) : 1, lmn = lv.length ? Math.min(...lv) : 0;
+        const pc = (a, b) => b ? Math.round((a - b) / b * 100) : 0;
+        let h2 = '<div class="mxp"><div class="tiles"><div class="tile"><div class="h">단지 매물 (아실 · ' + LSP[S.lsPer] + ' 전 대비)</div>' +
+          (lsNow != null ? '<div class="b">' + lsNow + '<small>개</small></div><div class="c ' + cc(lsNow - (lsOld || lsNow)) + '">' + (lsOld != null ? sgn(lsNow - lsOld) + ' · ' + sgn(pc(lsNow, lsOld)) + '%' : '비교 없음') + '</div>' : '<div class="c">아실에 없는 단지</div>') + '</div>' +
+          '<div class="tile"><div class="h">거래 ' + W.s1 + ' vs ' + W.s0 + ' (이 평형)</div><div class="b">' + DC.a + '<small>건</small></div><div class="c ' + cc(DC.a - DC.b) + '">' + DC.b + '건 → ' + DC.a + '건' + (DC.b ? ' · ' + sgn(pc(DC.a, DC.b)) + '%' : '') + '</div></div></div>';
+        const GW = 300, GH = 64, bw = GW / 12, ly = v => 6 + (lmx === lmn ? 0.5 : (lmx - v) / (lmx - lmn)) * (GH * 0.5);
+        h2 += '<svg class="mxg" viewBox="0 0 ' + GW + ' ' + (GH + 14) + '">' + cnt.map((c, i) => { const hh = c / cmx * GH * 0.42, x = i * bw, inC = W.cur.indexOf(MS[i]) >= 0;
+            return '<rect x="' + (x + bw * 0.28) + '" y="' + (GH - hh) + '" width="' + (bw * 0.44) + '" height="' + Math.max(hh, 1) + '" rx="1.5" fill="' + (i === 11 ? '#D3D1C7' : inC ? '#378ADD' : '#B5D4F4') + '"/>' +
+              (c ? '<text x="' + (x + bw / 2) + '" y="' + (GH - hh - 2) + '" text-anchor="middle" class="bn">' + c + '</text>' : '') + '<text x="' + (x + bw / 2) + '" y="' + (GH + 12) + '" text-anchor="middle" class="ml">' + (MS[i].slice(5) * 1) + '</text>'; }).join('');
+        const pts = lst.map((v, i) => v == null ? null : [i * bw + bw / 2, ly(v)]);
+        let seg = [], path = ''; pts.forEach(p => { if (p) seg.push(p); else { if (seg.length > 1) path += '<polyline points="' + seg.map(q => q.join(',')).join(' ') + '" fill="none" stroke="#D85A30" stroke-width="1.6"/>'; seg = []; } });
+        if (seg.length > 1) path += '<polyline points="' + seg.map(q => q.join(',')).join(' ') + '" fill="none" stroke="#D85A30" stroke-width="1.6"/>';
+        h2 += path + pts.map((p, i) => p ? '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.3" fill="#D85A30"/>' + (i === 11 || lst[i] === lmx || lst[i] === lmn ? '<text x="' + p[0] + '" y="' + (p[1] - 4) + '" text-anchor="middle" class="ln">' + lst[i] + '</text>' : '') : '').join('') + '</svg>' +
+          '<div class="mxl"><span><i style="background:#D85A30;height:2px"></i>매물 수(매매, 매달 1일 · 12월은 오늘)</span><span><i style="background:#378ADD"></i>거래(진한 = 비교한 달)</span><span><i style="background:#D3D1C7"></i>이번 달 신고 중</span></div>' +
+          (AS && AS.j && AS.j.n != null ? '<div class="mxl">전세 매물 ' + AS.j.n + (AS.j.m != null ? ' (1달 <span class="' + cc(AS.j.n - AS.j.m) + '">' + sgn(AS.j.n - AS.j.m) + '</span>)' : '') + '</div>' : '') + '</div>';
+        return h2; };
       const op = dlOpen['cx|' + r0.k], hiX = L.find(x => x.p === mx), loX = L.slice().reverse().find(x => x.p === mn), md = x => x.c.slice(5).replace('-', '/');
       const pc = nHi ? ' up' : nLo ? ' dn2' : '', lc = nHi ? '#E24B4A' : nLo ? '#378ADD' : '#1F3864';
       const GH = op ? 44 : n >= 5 ? 32 : 20, gp = 4, gX = i => asc.length < 2 ? 50 : 1 + i * 98 / (asc.length - 1), gY = v => mx === mn ? GH / 2 : gp + (mx - v) * (GH - 2 * gp) / (mx - mn);
@@ -1191,7 +1213,7 @@ function dealByCx(rows){
         '<span class="lp' + pc + '">' + eok(r0.p) + '<small style="font-size:12px;font-weight:600">억</small></span><span class="pd">' + md(r0) + '</span></div>' +
         '<div class="s">' + (n > 1 ? '<span class="rg"><span class="l">' + eok(mn) + '</span>~<span class="h">' + eok(mx) + '</span></span> · ' + n + '건' : r0.f + '층 · 1건') +
           (TO ? ' <span class="sep">|</span> <span class="td" style="background:' + tcol(TO.y) + '"></span><span title="최근 1년 ' + TO.n12 + '건 ÷ ' + TO.h + '세대 · 직전 3달 ' + TO.n3 + '건">회전율 ' + TO.y.toFixed(1) + '%' + (TO.q > TO.y * 1.25 ? '↑' : TO.q < TO.y * 0.75 ? '↓' : '') + '</span>' : '') +
-          '<span class="tg">' + (op ? '▴' : '▾') + '</span></div>' + lsx + graph + (op ? '<div class="lsx" style="margin-top:6px">월별 매매 거래 (이 평형, 최근 12달)</div>' + mbar() + asFull : '') +
+          '<button class="mxb' + (mxOpen ? ' on' : '') + '" data-mx="' + esc(r0.k) + '">매물·거래 ' + (mxOpen ? '▴' : '▾') + '</button><span class="tg">' + (op ? '▴' : '▾') + '</span></div>' + graph + (mxOpen ? panel() : '') +
         (op ? days.map(([d, xs]) => '<div class="rw"><span class="d">' + d.slice(5).replace('-', '/') + '</span><span class="ds">' + xs.slice().sort((a, b) => b.p - a.p).map(x => '<span class="' + (n > 1 && x.p === mx ? 'hi' : n > 1 && x.p === mn ? 'lo' : '') + '"><b>' + eok(x.p) + '</b><i>' + x.f + '층</i></span>').join('') + '</span></div>').join('') +
           '<div class="more">접기 · 평균 ' + eok(Math.round(av * 100) / 100) + '억 · 최고 ' + md(hiX) + ' · 최저 ' + md(loX) + (TO ? ' · 회전율 1년 ' + TO.y.toFixed(1) + '% (' + TO.n12 + '건/' + TO.h.toLocaleString() + '세대) · 직전 3달 연환산 ' + TO.q.toFixed(1) + '%' : '') + '</div>' : '') + '</div>';
     });
@@ -1317,6 +1339,9 @@ function bindDeals(){
   M.querySelectorAll('[data-dst]').forEach(b => b.onclick = () => { S.dStep = b.dataset.dst; saveUI(); render(); });
   M.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => { S.dGrp = b.dataset.dg; saveUI(); render(); });
   M.querySelectorAll('.cx2').forEach(el => el.onclick = e => {          // 카드 누르면 펼치기·접기, 단지명 누르면 네이버 링크
+    const mb = e.target.closest('[data-mx]');
+    if (mb){ const k = 'mx|' + mb.dataset.mx; dlOpen[k] = !dlOpen[k]; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    if (e.target.closest('.mxp')) return;                                // 매물·거래 칸 안을 눌러도 접히지 않게
     const t = e.target.closest('.t .n');
     if (t){ const it = byId[el.querySelector('.t').dataset.id]; if (it && naverUrl(it)){ linkPop(t, it); return; } }
     const k = 'cx|' + el.dataset.k; dlOpen[k] = !dlOpen[k]; const y = window.scrollY; render(); window.scrollTo(0, y);
