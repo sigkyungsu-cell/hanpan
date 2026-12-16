@@ -260,6 +260,16 @@ nav.tb button .ic{font-family:inherit}
 .ht .tc .mt{color:var(--faint);font-size:.85em;margin-left:.35em}
 .ht thead tr.tr th{top:0;height:2em;line-height:2em;padding:0 .6em;color:var(--acc);border-bottom:0}
 .ht thead tr.tr th span{position:sticky;left:calc(var(--bdw,5em) + .6em);display:inline-block}
+.cx2 .t{display:flex;align-items:baseline;gap:6px;cursor:pointer}
+.cx2 .t .n{font-size:15px;font-weight:700}.cx2 .t .a{font-size:12.5px;color:var(--sub);font-weight:600}.cx2 .t .lp{margin-left:auto;font-size:16px;font-weight:800}
+.cx2 .s{font-size:12px;color:var(--sub);margin:2px 0 4px}
+.cx2 svg{display:block;width:100%;height:38px;margin:2px 0 4px}
+.cx2 .rw{display:flex;gap:8px;font-size:13.5px;padding:4px 0;border-top:1px dashed #E3E6EB;align-items:baseline}
+.cx2 .rw .d{width:44px;color:var(--sub);flex:none}
+.cx2 .rw .ds{display:flex;flex-wrap:wrap;gap:4px 10px}
+.cx2 .rw .ds span{white-space:nowrap;border-radius:4px;padding:0 3px}.cx2 .rw .ds b{font-weight:800}.cx2 .rw .ds i{font-style:normal;font-size:12px;color:var(--sub);margin-left:2px}
+.cx2 .hi{background:#FAEEDA}.cx2 .lo{background:#E6F1FB}
+.cx2 .more{font-size:12.5px;color:var(--acc);font-weight:700;padding-top:6px;border-top:1px dashed #E3E6EB;cursor:pointer}
 .dlg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:6px 0 0}.dlg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
 /* 표 한판 (시트처럼 한 장에) */
 .tbwrap{position:relative;margin:0 -16px;overflow:auto;background:#fff;border-top:1px solid var(--line);touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -373,7 +383,7 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
-  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'1m', dSel:[], dView:'list', dStep:'auto' };
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'1m', dSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
@@ -1006,6 +1016,9 @@ function renderDeals(){
     '<button class="chip' + (sel.size ? ' on' : '') + '" data-df="1">☰ ' + (sel.size ? dSelLabel() : '필터') + '</button>' +
     '<span class="sync" title="' + up + ' 불러옴">' + rows.length + '건 <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
   if (S.dView === 'table') return h + (rows.length ? dealTable(rows, all) : '<div class="empty">이 기간·조건에 실거래가 없어요.</div>');
+  const gm = S.dGrp === 'date' || (S.dGrp !== 'cx' && S.dPer === '1w') ? 'date' : 'cx';      // 1주 = 날짜별, 1달·3달 = 단지별 (버튼으로 바꿀 수 있음)
+  h += '<div class="dbar"><span class="seg" id="dgSeg"><button data-dg="date" class="' + (gm === 'date' ? 'on' : '') + '">날짜별</button><button data-dg="cx" class="' + (gm === 'cx' ? 'on' : '') + '">단지별</button></span></div>';
+  if (gm === 'cx' && rows.length) return h + dealByCx(rows);
   if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>';
   const days = {}; rows.forEach(r => (days[r.c] = days[r.c] || []).push(r));
   Object.keys(days).sort().reverse().forEach(c => {
@@ -1027,6 +1040,29 @@ function renderDeals(){
     });
   });
   return h;
+}
+/* 단지별 목록: 급지·생활권 → 단지(최근 거래가 높은 순) → 날짜(최근 먼저, 같은 날은 한 줄). 기간 안 최고 노랑·최저 파랑, 흐름선 */
+function dealByCx(rows){
+  const grp = {}; rows.forEach(r => { const g = (r.t || 9) * 100000 + r.o; ((grp[g] = grp[g] || {})[r.k] = grp[g][r.k] || []).push(r); });
+  let h = '';
+  Object.keys(grp).map(Number).sort((a, b) => a - b).forEach(g => {
+    const C = Object.values(grp[g]).map(L => L.sort((a, b) => a.c < b.c ? 1 : a.c > b.c ? -1 : b.p - a.p));
+    const f = C[0][0];
+    h += '<div class="dgrp"><div class="dgh"><b class="' + (f.t ? '' : 't0') + '">' + (f.t ? f.t + '급지' : '미정') + '</b>' + esc((/^서울 /.test(f.r || '') ? shortR(f.r) : (f.r || '')) + (f.b ? ' · ' + f.b : '')) + '</div>';
+    C.sort((a, b) => b[0].p - a[0].p).forEach(L => {
+      const r0 = L[0], ps = L.map(x => x.p), mx = Math.max(...ps), mn = Math.min(...ps), av = ps.reduce((a, b) => a + b, 0) / ps.length, n = L.length;
+      const asc = L.slice().reverse(), W = 300, H = 38, pd = 4, X = i => pd + i * (W - 2 * pd) / Math.max(1, asc.length - 1), Y = v => mx === mn ? H / 2 : H - pd - (v - mn) * (H - 2 * pd) / (mx - mn);
+      const days = []; L.forEach(x => { const d = days[days.length - 1]; if (d && d[0] === x.c) d[1].push(x); else days.push([x.c, [x]]); });
+      const op = dlOpen['cx|' + r0.k], SHOW = 4, shown = op ? days : days.slice(0, SHOW);
+      h += '<div class="dcx cx2"><div class="t" data-id="' + esc(r0.id) + '"><span class="n">' + esc(r0.n) + '</span><span class="a">' + (r0.a || '') + '</span><span class="lp">' + eok(r0.p) + '<small style="font-size:12px;font-weight:600">억</small></span></div>' +
+        '<div class="s">최근 ' + r0.c.slice(5).replace('-', '/') + ' · ' + n + '건' + (n > 1 ? ' · 최고 ' + eok(mx) + ' · 최저 ' + eok(mn) + ' · 평균 ' + eok(Math.round(av * 100) / 100) : '') + '</div>' +
+        (n > 1 ? '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><polyline points="' + asc.map((x, i) => X(i).toFixed(1) + ',' + Y(x.p).toFixed(1)).join(' ') + '" fill="none" stroke="#1F3864" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>' : '') +
+        shown.map(([d, xs]) => '<div class="rw"><span class="d">' + d.slice(5).replace('-', '/') + '</span><span class="ds">' + xs.slice().sort((a, b) => b.p - a.p).map(x => '<span class="' + (n > 1 && x.p === mx ? 'hi' : n > 1 && x.p === mn ? 'lo' : '') + '"><b>' + eok(x.p) + '</b><i>' + x.f + '층</i></span>').join('') + '</span></div>').join('') +
+        (days.length > SHOW ? '<div class="more" data-k="' + esc(r0.k) + '">' + (op ? '접기' : '＋ ' + (days.length - SHOW) + '일 더 보기') + '</div>' : '') + '</div>';
+    });
+    h += '</div>';
+  });
+  return h + '<div class="dlg"><span><i style="background:#FAEEDA"></i>기간 안 최고</span><span><i style="background:#E6F1FB"></i>기간 안 최저</span><span>단지명을 누르면 네이버 링크</span></div>';
 }
 /* 실거래 한판: 세로 최근 거래가 금액대 × 가로 급지 → 지역·생활권. 칸 = 단지·평형의 기간 안 마지막 거래 (직전 대비, 계약일, 3달 건수), 3달 신고가 노랑 · 신저가 파랑 */
 function dealTable(rows, all){
@@ -1133,8 +1169,11 @@ function bindDeals(){
   const df = M.querySelector('[data-df]'); if (df) df.onclick = dealFilterSheet;
   M.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { S.dView = b.dataset.dv; saveUI(); render(); window.scrollTo(0, 0); });
   M.querySelectorAll('[data-dst]').forEach(b => b.onclick = () => { S.dStep = b.dataset.dst; saveUI(); render(); });
+  M.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => { S.dGrp = b.dataset.dg; saveUI(); render(); });
+  M.querySelectorAll('.cx2 .more').forEach(b => b.onclick = () => { const k = 'cx|' + b.dataset.k; dlOpen[k] = !dlOpen[k]; const y = window.scrollY; render(); window.scrollTo(0, y); });
+  M.querySelectorAll('.cx2 .t').forEach(t => t.onclick = () => { const it = byId[t.dataset.id]; if (it && naverUrl(it)) linkPop(t, it); else if (it) openEdit(it.id); });
   if (S.dView === 'table'){ if ($('#tbw')) bindTable(); return; }
-  M.querySelectorAll('.dcx').forEach(el => el.onclick = e => {
+  M.querySelectorAll('.dcx:not(.cx2)').forEach(el => el.onclick = e => {
     const nv = e.target.closest('[data-nv]'), ed = e.target.closest('[data-ed]');
     if (nv){ e.stopPropagation(); openNaver(byId[nv.dataset.nv]); return; }
     if (ed){ e.stopPropagation(); openEdit(ed.dataset.ed); return; }
