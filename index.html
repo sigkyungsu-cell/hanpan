@@ -1093,7 +1093,7 @@ function turnRank(list){
     L = Object.values(g).map(o => (o.s = (o.s ? o.s + ' · ' : '') + o.c + '단지', o)); }
   L.forEach(x => { if (met === 't'){ x.y = x.h ? x.n12 / x.h * 100 : 0; x.q = x.h ? x.n3 * 4 / x.h * 100 : 0; }
     else if (met === 'l') x.y = (x.ln - x.lo) / x.lo * 100;
-    else x.y = x.da - x.db; });                          // 거래는 건수 차이로 (적은 건수의 %는 크게 튐)
+    else x.y = regionAll ? (x.db ? (x.da - x.db) / x.db * 100 : 0) : x.da - x.db; });   // 지역 전체는 규모 차이가 커서 %로                          // 거래는 건수 차이로 (적은 건수의 %는 크게 튐)
   L.sort((a, b) => b.y - a.y || (met === 'd' ? (b.da - b.db) - (a.da - a.db) : 0));
   const show = trOpen ? L : L.slice(0, 10);
   let rows = '';
@@ -1104,7 +1104,7 @@ function turnRank(list){
     const mx = Math.max(1, ...L.map(x => Math.abs(x.y)));
     rows = show.map((x, i) => { const up = x.y > 0, w = Math.min(50, Math.abs(x.y) / mx * 50), d = met === 'l' ? x.ln - x.lo : x.da - x.db;
       return '<div class="rw"><span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + esc(x.n) + '</b><span>' + esc(x.s) + '</span></span><span class="bar dv"><span class="z"></span><i style="' + (up ? 'left:50%' : 'right:50%') + ';width:' + w.toFixed(1) + '%;background:' + (up ? '#E24B4A' : '#378ADD') + '"></i></span>' +
-        '<span class="v w"><b class="' + (d > 0 ? 'cu' : d < 0 ? 'cd' : '') + '">' + (met === 'l' ? (x.y > 0 ? '+' : '') + x.y.toFixed(0) + '%' : (d > 0 ? '+' : '') + d + '건') + '</b> <small>' + (met === 'l' ? x.lo + '→' + x.ln : x.db + '→' + x.da) + '</small></span></div>'; }).join('');
+        '<span class="v w"><b class="' + (d > 0 ? 'cu' : d < 0 ? 'cd' : '') + '">' + (met === 'l' || regionAll ? (x.y > 0 ? '+' : '') + x.y.toFixed(0) + '%' : (d > 0 ? '+' : '') + d + '건') + '</b> <small>' + (met === 'l' ? x.lo + '→' + x.ln : x.db + '→' + x.da) + '</small></span></div>'; }).join('');
   }
   const unit = md === 'cx' ? '단지' : md === 'bl' ? '생활권' : '지역';
   const ft = met === 't' ? '최근 1년 매매(모든 평형) ÷ 세대수 · 회색 뜸함 → 빨강 활발 · ↑↓ 직전 3달(이번 달 제외)이 1년보다 활발·뜸함'
