@@ -243,10 +243,10 @@ nav.tb button .ic{font-family:inherit}
 .dcx:first-of-type{border-top:0}
 .dcx .dn{display:flex;align-items:baseline;gap:6px;font-size:15px;font-weight:700}
 .dcx .dn .ar{font-size:12.5px;color:var(--sub);font-weight:600}
-.dcx .dn .up{font-size:12px}
+.dcx .dn .up{font-size:12px}.dcx .dn .down{font-size:12px;color:var(--down)}
 .dcx .dl{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px;font-size:14px}
 .dcx .dl span{white-space:nowrap}.dcx .dl b{font-weight:800}.dcx .dl i{font-style:normal;color:var(--sub);font-size:12.5px;margin-left:3px}
-.dcx .dl .hi b{color:var(--up)}
+.dcx .dl .hi b{color:var(--up)}.dcx .dl .lo b{color:var(--down)}
 .dfl{margin-top:8px;padding:8px 10px;background:#F7F8FA;border-radius:10px;font-size:13px}
 .dfl svg{display:block;width:100%;height:56px}
 .dfl .rw{display:flex;justify-content:space-between;padding:3px 0;border-top:1px dashed #E3E6EB}
@@ -264,6 +264,7 @@ nav.tb button .ic{font-family:inherit}
 .cx2 .t .n{font-size:15px;font-weight:700}.cx2 .t .a{font-size:12.5px;color:var(--sub);font-weight:600}.cx2 .t .lp{margin-left:auto;font-size:16px;font-weight:800}
 .cx2 .s{font-size:12.5px;color:var(--sub);margin:3px 0 2px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 .cx2 .s .hi,.cx2 .s .lo{border-radius:5px;padding:1px 6px;color:var(--ink)}.cx2 .s b{font-weight:800}
+.cx2 .t .bdg{font-size:12px;font-weight:700}.cx2 .t .up{color:var(--up)}.cx2 .t .dn2{color:var(--down)}
 .cx2 .s .tg{margin-left:auto;color:var(--faint);font-size:13px}
 .cx2{cursor:pointer}.cx2 svg{height:30px}.cx2.op svg{height:44px}
 .cx2 svg{display:block;width:100%;height:38px;margin:2px 0 4px}
@@ -1035,9 +1036,10 @@ function renderDeals(){
       Object.values(cx).sort((a, b) => Math.max(...b.map(x => x.p)) - Math.max(...a.map(x => x.p))).forEach(D2 => {
         const r0 = D2[0], hist = (all[r0.k] || []).filter(x => x.c < c && x.c >= new Date(new Date(c).getTime() - 92 * 864e5).toISOString().slice(0, 10));
         const hi = hist.length ? Math.max(...hist.map(x => x.p)) : null, isHi = hi != null && D2.some(x => x.p > hi);
+        const lo = hist.length ? Math.min(...hist.map(x => x.p)) : null, isLo = !isHi && lo != null && D2.some(x => x.p < lo);   // 3달 안 가장 낮음 = 신저가
         const op = dlOpen[r0.k + '|' + c];
-        h += '<div class="dcx" data-k="' + esc(r0.k) + '" data-c="' + c + '"><div class="dn">' + (isHi ? '🔺' : '') + esc(r0.n) + '<span class="ar">' + (r0.a || '') + '</span>' + (isHi ? '<span class="up">신고가</span>' : '') + '</div>' +
-          '<div class="dl">' + D2.slice().sort((a, b) => b.p - a.p).map(x => '<span class="' + (hi != null && x.p > hi ? 'hi' : '') + '"><b>' + eok(x.p) + '</b>억<i>' + x.f + '층</i></span>').join('') + '</div>' +
+        h += '<div class="dcx" data-k="' + esc(r0.k) + '" data-c="' + c + '"><div class="dn">' + (isHi ? '🔺' : isLo ? '🔻' : '') + esc(r0.n) + '<span class="ar">' + (r0.a || '') + '</span>' + (isHi ? '<span class="up">신고가</span>' : isLo ? '<span class="down">신저가</span>' : '') + '</div>' +
+          '<div class="dl">' + D2.slice().sort((a, b) => b.p - a.p).map(x => '<span class="' + (hi != null && x.p > hi ? 'hi' : lo != null && x.p < lo ? 'lo' : '') + '"><b>' + eok(x.p) + '</b>억<i>' + x.f + '층</i></span>').join('') + '</div>' +
           (op ? dealFlow(all[r0.k] || [], c, r0) : '') + '</div>';
       });
       h += '</div>';
@@ -1057,8 +1059,9 @@ function dealByCx(rows){
       const r0 = L[0], ps = L.map(x => x.p), mx = Math.max(...ps), mn = Math.min(...ps), av = ps.reduce((a, b) => a + b, 0) / ps.length, n = L.length;
       const asc = L.slice().reverse(), W = 300, H = 38, pd = 4, X = i => pd + i * (W - 2 * pd) / Math.max(1, asc.length - 1), Y = v => mx === mn ? H / 2 : H - pd - (v - mn) * (H - 2 * pd) / (mx - mn);
       const days = []; L.forEach(x => { const d = days[days.length - 1]; if (d && d[0] === x.c) d[1].push(x); else days.push([x.c, [x]]); });
+      const nHi = n > 1 && r0.p >= mx && L.filter(x => x.p === mx).length === 1, nLo = n > 1 && !nHi && r0.p <= mn;   // 최근 거래가 기간 안 최고·최저
       const op = dlOpen['cx|' + r0.k], hiX = L.find(x => x.p === mx), loX = L.slice().reverse().find(x => x.p === mn), md = x => x.c.slice(5).replace('-', '/');
-      h += '<div class="dcx cx2' + (op ? ' op' : '') + '" data-k="' + esc(r0.k) + '"><div class="t" data-id="' + esc(r0.id) + '"><span class="n">' + esc(r0.n) + '</span><span class="a">' + (r0.a || '') + '</span><span class="lp">' + eok(r0.p) + '<small style="font-size:12px;font-weight:600">억</small></span></div>' +
+      h += '<div class="dcx cx2' + (op ? ' op' : '') + '" data-k="' + esc(r0.k) + '"><div class="t" data-id="' + esc(r0.id) + '"><span class="n">' + (nHi ? '🔺' : nLo ? '🔻' : '') + esc(r0.n) + '</span><span class="a">' + (r0.a || '') + '</span>' + (nHi ? '<span class="bdg up">신고가</span>' : nLo ? '<span class="bdg dn2">신저가</span>' : '') + '<span class="lp' + (nHi ? ' up' : nLo ? ' dn2' : '') + '">' + eok(r0.p) + '<small style="font-size:12px;font-weight:600">억</small></span></div>' +
         '<div class="s">' + (n > 1
           ? '<span class="hi">최고 <b>' + eok(mx) + '</b> ' + md(hiX) + '</span> <span class="lo">최저 <b>' + eok(mn) + '</b> ' + md(loX) + '</span> · 최근 ' + md(r0) + ' · ' + n + '건'
           : '최근 ' + md(r0) + ' · ' + r0.f + '층 · 1건') + '<span class="tg">' + (op ? '▴' : '▾') + '</span></div>' +
