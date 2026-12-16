@@ -365,7 +365,7 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
-  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'1m' };
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'1m', dSel:[] };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
@@ -990,12 +990,14 @@ function renderDeals(){
   if (!DL) return '<div class="empty">' + (dlBusy ? '실거래 불러오는 중…' : '실거래 기록이 없어요.<br>시트 메뉴 한판 → 실거래 알림 켜기') + '</div>';
   const per = { '1w': 7, '1m': 31, '3m': 92 }[S.dPer] || 31, cut = new Date(Date.now() - per * 864e5), cutS = cut.getFullYear() + '-' + String(cut.getMonth() + 1).padStart(2, '0') + '-' + String(cut.getDate()).padStart(2, '0');
   const vw = r => !r.v || S.views.indexOf(r.v) >= 0;
-  const rows = DL.rows.filter(r => r.c >= cutS && vw(r));
+  const sel = new Set(S.dSel || []), inSel = r => !sel.size || sel.has(r.r + '|' + r.b);
+  const rows = DL.rows.filter(r => r.c >= cutS && vw(r) && inSel(r));
   const all = {}; DL.rows.forEach(r => (all[r.k] = all[r.k] || []).push(r));             // 단지·평형별 전체(흐름용)
   const t0 = new Date(DL.at), up = (t0.getMonth() + 1) + '/' + t0.getDate() + ' ' + String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
   let h = '<div class="dbar"><span class="lb">기간</span>' + [['1w', '1주'], ['1m', '1달'], ['3m', '3달']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
+    '<button class="chip' + (sel.size ? ' on' : '') + '" data-df="1">☰ ' + (sel.size ? dSelLabel() : '필터') + '</button>' +
     '<span class="sync">' + rows.length + '건 · ' + up + ' <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
-  if (!rows.length) return h + '<div class="empty">이 기간에 관심 단지 실거래가 없어요.</div>';
+  if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>';
   const days = {}; rows.forEach(r => (days[r.c] = days[r.c] || []).push(r));
   Object.keys(days).sort().reverse().forEach(c => {
     h += '<div class="dday">' + dDay(c) + '<span>' + days[c].length + '건</span></div>';
@@ -1032,10 +1034,58 @@ function dealFlow(list, c, r0){                          // 이 단지·평형�
   h += '<div class="ft">' + (it && naverUrl(it) ? '<button data-nv="' + esc(r0.id) + '">네이버 ↗</button>' : '') + (it ? '<button data-ed="' + esc(r0.id) + '">✎ 입력판</button>' : '') + '</div></div>';
   return h;
 }
+/* 실거래 필터: 급지 · 지역 · 생활권 체크 (비우면 전체) — 키 '지역|생활권' */
+function dGroups(){
+  const R = {};
+  (DL ? DL.rows : []).forEach(r => { if (!r.r) return; const g = R[r.r] = R[r.r] || { r: r.r, t: r.t || 0, o: r.o, bl: {} }; g.o = Math.min(g.o, r.o); const b = g.bl[r.b] = g.bl[r.b] || { b: r.b, o: r.o, n: 0 }; b.n++; });
+  return Object.values(R).sort((a, b) => ((a.t || 9) - (b.t || 9)) || (a.o - b.o)).map(g => ({ r: g.r, t: g.t, bl: Object.values(g.bl).sort((a, b) => a.o - b.o) }));
+}
+function dSelLabel(){
+  const G = dGroups(), sel = new Set(S.dSel || []), full = [], part = [];
+  G.forEach(g => { const k = g.bl.filter(b => sel.has(g.r + '|' + b.b)).length; if (k === g.bl.length) full.push(g); else if (k) part.push(g); });
+  const tiers = [1, 2, 3, 4, 5, 0].filter(t => { const gs = G.filter(g => g.t === t); return gs.length && gs.every(g => full.indexOf(g) >= 0); });
+  const n = full.length + part.length;
+  if (tiers.length && !part.length && full.every(g => tiers.indexOf(g.t) >= 0)) return tiers.map(t => t ? t + '급지' : '미정').join('·');
+  return n === 1 ? shortR((full[0] || part[0]).r) + (part.length ? ' 일부' : '') : n + '곳';
+}
+function dealFilterSheet(){
+  const G = dGroups(); let sel = new Set(S.dSel || []);
+  const all = () => G.reduce((a, g) => a.concat(g.bl.map(b => g.r + '|' + b.b)), []);
+  const draw = () => {
+    const tierChips = [1, 2, 3, 4, 5, 0].filter(t => G.some(g => g.t === t)).map(t => {
+      const ks = G.filter(g => g.t === t).reduce((a, g) => a.concat(g.bl.map(b => g.r + '|' + b.b)), []), on = ks.every(k => sel.has(k)), some = ks.some(k => sel.has(k));
+      return '<button class="chip' + (on ? ' on' : some ? ' part' : '') + '" data-dt="' + t + '">' + (on ? '☑ ' : '☐ ') + (t ? t + '급지' : '급지 미정') + '</button>';
+    }).join('');
+    const regs = G.map(g => {
+      const ks = g.bl.map(b => g.r + '|' + b.b), on = ks.every(k => sel.has(k)), some = ks.some(k => sel.has(k));
+      return '<div style="margin:8px 0 2px"><button class="chip' + (on ? ' on' : some ? ' part' : '') + '" data-dr="' + esc(g.r) + '">' + (on ? '☑ ' : '☐ ') + esc(g.r) + ' <small style="color:var(--faint)">' + (g.t ? g.t + '급지' : '미정') + '</small></button></div>' +
+        '<div class="optrow" style="padding-left:14px">' + g.bl.map(b => { const k = g.r + '|' + b.b, o = sel.has(k); return '<button class="chip sm' + (o ? ' on' : '') + '" data-db="' + esc(k) + '">' + (o ? '☑ ' : '☐ ') + esc(b.b || '생활권 없음') + ' <small>' + b.n + '</small></button>'; }).join('') + '</div>';
+    }).join('');
+    const cnt = DL.rows.filter(r => !sel.size || sel.has(r.r + '|' + r.b)).length;
+    $('#dfBody').innerHTML = '<div class="optrow"><button class="chip" data-da="1">☑ 전체 선택</button><button class="chip" data-da="0">☐ 전체 해제</button></div>' +
+      '<div class="opt">급지</div><div class="optrow">' + tierChips + '</div><div class="opt">지역 · 생활권</div>' + regs;
+    $('#dfOk').textContent = (sel.size ? '적용 · ' + cnt + '건 (3달)' : '적용 · 전체');
+  };
+  openSheet('<h3>실거래 필터</h3><div class="hs">아무것도 안 고르면 전체예요. 급지·지역을 누르면 그 안 생활권이 한꺼번에 골라져요.</div><div id="dfBody"></div><div class="shfoot row"><button class="btn pri" id="dfOk">적용</button></div>');
+  const tog = (ks, on) => ks.forEach(k => on ? sel.add(k) : sel.delete(k));
+  $('#dfBody').onclick = e => {
+    const a = e.target.closest('[data-da]'), t = e.target.closest('[data-dt]'), r = e.target.closest('[data-dr]'), b = e.target.closest('[data-db]');
+    if (a) sel = a.dataset.da === '1' ? new Set(all()) : new Set();
+    else if (t){ const ks = G.filter(g => String(g.t) === t.dataset.dt).reduce((x, g) => x.concat(g.bl.map(y => g.r + '|' + y.b)), []); tog(ks, !ks.every(k => sel.has(k))); }
+    else if (r){ const g = G.find(x => x.r === r.dataset.dr), ks = g.bl.map(y => g.r + '|' + y.b); tog(ks, !ks.every(k => sel.has(k))); }
+    else if (b){ const k = b.dataset.db; sel.has(k) ? sel.delete(k) : sel.add(k); }
+    else return;
+    if (sel.size === all().length) sel = new Set();      // 다 고르면 = 전체
+    draw();
+  };
+  $('#dfOk').onclick = () => { S.dSel = [...sel]; saveUI(); closeSheet(); render(); };
+  draw();
+}
 function bindDeals(){
   const M = $('#main');
   M.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { S.dPer = b.dataset.per; saveUI(); render(); });
   const rl = M.querySelector('[data-dl]'); if (rl) rl.onclick = () => loadDeals(true);
+  const df = M.querySelector('[data-df]'); if (df) df.onclick = dealFilterSheet;
   M.querySelectorAll('.dcx').forEach(el => el.onclick = e => {
     const nv = e.target.closest('[data-nv]'), ed = e.target.closest('[data-ed]');
     if (nv){ e.stopPropagation(); openNaver(byId[nv.dataset.nv]); return; }
