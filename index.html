@@ -1064,7 +1064,9 @@ function monWin(){                                      // 이번 달 빼고 직
   const n = S.dPer === '3m' ? 3 : 6, d = new Date(), ms = i => { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
   const cur = [], prev = []; for (let i = 1; i <= n; i++){ cur.push(ms(i)); prev.push(ms(i + n)); }
   const m = x => x.slice(5) * 1;
-  return { n, cur, prev, lab: m(cur[n - 1]) + '~' + m(cur[0]) + '월 vs ' + m(prev[n - 1]) + '~' + m(prev[0]) + '월', s1: m(cur[n - 1]) + '~' + m(cur[0]) + '월', s0: m(prev[n - 1]) + '~' + m(prev[0]) + '월' };
+  const yr = x => x.slice(2, 4) + '.' + m(x), rg = (a, b) => yr(a) + '~' + (a.slice(0, 4) === b.slice(0, 4) ? m(b) : yr(b)) + '월';   // '26.6~11월 · '25.12~26.5월 (연도 표시)
+  const s1 = rg(cur[n - 1], cur[0]), s0 = rg(prev[n - 1], prev[0]);
+  return { n, cur, prev, lab: s1 + ' vs ' + s0, s1, s0 };
 }
 function dealCnt(list){ const W = monWin(); let a = 0, b = 0; list.forEach(r => { const m = r.c.slice(0, 7); if (W.cur.indexOf(m) >= 0) a++; else if (W.prev.indexOf(m) >= 0) b++; }); return { a, b }; }
 function turnRank(list){
@@ -1202,7 +1204,7 @@ function dealByCx(rows){
         const MON = DL.asil && DL.asil.mon, mm = MON && MON.m && MON.m[String(r0.k).split('|')[0]], lst = MS.map((m, i) => i === NM - 1 && lsNow != null ? lsNow : mm ? mm[m.replace('-', '') + '01'] : null);
         const lv = lst.filter(v => v != null), lmx = lv.length ? Math.max(...lv) : 1, lmn = lv.length ? Math.min(...lv) : 0;
         const pc = (a, b) => b ? Math.round((a - b) / b * 100) : 0;
-        let h2 = '<div class="mxp"><div class="tiles"><div class="tile"><div class="h">매물 · ' + lsLab() + ' 전 대비</div>' +
+        let h2 = '<div class="mxp"><div class="tiles"><div class="tile"><div class="h">매물 · ' + (DL.asil && DL.asil.dt && DL.asil.dt[lsK()] ? DL.asil.dt[lsK()].slice(2, 4) + '.' + (DL.asil.dt[lsK()].slice(4, 6) * 1) + '.' + (DL.asil.dt[lsK()].slice(6) * 1) + ' 대비' : lsLab() + ' 전 대비') + '</div>' +
           (lsNow != null ? '<div class="b">' + lsNow + '<small>개</small></div><div class="c ' + cc(lsNow - (lsOld || lsNow)) + '">' + (lsOld != null ? sgn(lsNow - lsOld) + ' · ' + sgn(pc(lsNow, lsOld)) + '%' : '비교 없음') + '</div>' : '<div class="c">아실에 없는 단지</div>') + '</div>' +
           '<div class="tile"><div class="h">거래 · ' + W.s1 + ' vs ' + W.s0 + '</div><div class="b">' + DC.a + '<small>건</small></div><div class="c ' + cc(DC.a - DC.b) + '">' + DC.b + '건 → ' + DC.a + '건' + (DC.b ? ' · ' + sgn(pc(DC.a, DC.b)) + '%' : '') + '</div></div></div>';
         const GW = 300, GH = 74, bw = GW / NM, ly = v => 13 + (lmx === lmn ? 0.5 : (lmx - v) / (lmx - lmn)) * 20;   // 위 13~33 = 매물 선, 아래 42~74 = 거래 막대 (안 겹치게)
