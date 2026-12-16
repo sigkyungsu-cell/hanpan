@@ -1037,7 +1037,7 @@ function pynSheet(id){
 /* ── 실거래: 시트 '실거래 알림'(관심 단지 실거래 기록) → 날짜 → 급지 → 생활권 → 단지, 단지를 누르면 3개월 흐름 ── */
 let DL = LS.get('hp_deals', null), dlBusy = false, dlOpen = {};
 function loadDeals(force){
-  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && ('rd' in DL.hist) && ('asil' in DL) && (!DL.asil || ('rg' in DL.asil && DL.asil.dt && DL.asil.dt.y)) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
+  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && ('rd' in DL.hist) && ('ad' in DL.hist) && ('asil' in DL) && (!DL.asil || ('rg' in DL.asil && DL.asil.dt && DL.asil.dt.y)) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
   dlBusy = true; if (force) toast('실거래 불러오는 중…', 2000);
   api('deals').then(d => { dlBusy = false; DL = d; LS.set('hp_deals', d); if (S.tab === 'deal') render(); if (force) toast('최신 실거래로 바꿨어요'); })
     .catch(e => { dlBusy = false; toast('실거래 불러오기 실패: ' + e.message, 4000); if (S.tab === 'deal' && !DL) render(); });
@@ -1061,14 +1061,22 @@ function lsK(){ return ['w', 'm'].indexOf(S.lsPer) >= 0 ? S.lsPer : ({ '3m': 'q'
 function lsLab(){ return LSP[lsK()]; }
 function asilOf(k){ const A = DL && DL.asil && DL.asil.m; return A ? A[String(k).split('|')[0]] || null : null; }
 function monWin(){                                      // 이번 달 빼고 직전 n달 vs 그 전 n달 — n = 위 기간 버튼(3개월 3, 6·12개월 6: 자료가 12달뿐)
-  const n = S.dPer === '3m' ? 3 : 6, d = new Date(), ms = i => { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+  const n = S.dPer === '3m' ? 3 : S.dPer === '6m' || !(DL && DL.hist && DL.hist.ad) ? 6 : 12, d = new Date(), ms = i => { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
   const cur = [], prev = []; for (let i = 1; i <= n; i++){ cur.push(ms(i)); prev.push(ms(i + n)); }
   const m = x => x.slice(5) * 1;
   const yr = x => x.slice(2, 4) + '.' + m(x), rg = (a, b) => yr(a) + '~' + (a.slice(0, 4) === b.slice(0, 4) ? m(b) : yr(b)) + '월';   // '26.6~11월 · '25.12~26.5월 (연도 표시)
   const s1 = rg(cur[n - 1], cur[0]), s0 = rg(prev[n - 1], prev[0]);
   return { n, cur, prev, lab: s1 + ' vs ' + s0, s1, s0 };
 }
-function dealCnt(list){ const W = monWin(); let a = 0, b = 0; list.forEach(r => { const m = r.c.slice(0, 7); if (W.cur.indexOf(m) >= 0) a++; else if (W.prev.indexOf(m) >= 0) b++; }); return { a, b }; }
+function adOf(k){ const A = DL && DL.hist && DL.hist.ad && DL.hist.ad.m; return A ? A[k] || null : null; }   // 아실 월별 매매 건수 {'2026-05': n}
+function monCnt(k, rows, ym){ const A = adOf(k); return A ? (A[ym] || 0) : rows.filter(x => x.c.slice(0, 7) === ym).length; }
+function dealCnt(list){
+  const W = monWin(), ks = [...new Set(list.map(r => r.k))]; let a = 0, b = 0;
+  ks.forEach(k => { const A = adOf(k), rows = list.filter(r => r.k === k), pool = A ? null : (dAllK[k] || rows);
+    W.cur.forEach(m => a += A ? (A[m] || 0) : pool.filter(x => x.c.slice(0, 7) === m).length);
+    W.prev.forEach(m => b += A ? (A[m] || 0) : pool.filter(x => x.c.slice(0, 7) === m).length); });
+  return { a, b };
+}
 function turnRank(list){
   const met = S.trMet || 't', md = S.trMode || 'cx', W = monWin();
   const seen = {}, C = [];
@@ -1088,7 +1096,8 @@ function turnRank(list){
       if (met === 'l') return ra && ra.n != null && ra[lsK()] ? { n: nm, s: '지역 전체 (아실)', ln: ra.n, lo: ra[lsK()] } : null;
       if (!rd) return null;
       if (met === 't') return { n: nm, s: '지역 전체 · ' + rd.n.toLocaleString() + '단지', h: rd.h, n12: sumC(rd.c, m12), n3: sumC(rd.c, m3) };
-      return { n: nm, s: '지역 전체 · ' + rd.n.toLocaleString() + '단지', da: sumC(rd.c, W.cur, S.views), db: sumC(rd.c, W.prev, S.views) };
+      const c6 = W.cur.slice(0, Math.min(6, W.n)), p6 = W.n > 6 ? W.cur.slice(6, 12) : W.prev;   // 지역 자료(시세랩)는 12달뿐 → 12개월은 6 vs 6
+      return { n: nm, s: '지역 전체 · ' + rd.n.toLocaleString() + '단지', da: sumC(rd.c, c6, S.views), db: sumC(rd.c, p6, S.views) };
     }).filter(Boolean);
   }
   else if (md === 'cx') L = use.map(x => Object.assign({ s: x.rg + ' · ' + x.b }, x));
@@ -1114,7 +1123,7 @@ function turnRank(list){
   const ft = met === 't' ? '최근 1년 매매(모든 평형) ÷ 세대수 · 회색 뜸함 → 빨강 활발 · ↑↓ 직전 3달(이번 달 제외)이 1년보다 활발·뜸함'
     : met === 'l' ? '아실 매매 매물 수(단지 전체, 같은 집 여러 중개사면 여러 번 셈) · 지금 vs ' + lsLab() + ' 전' + (DL.asil && DL.asil.dt ? ' (' + DL.asil.dt[lsK()].slice(4, 6) * 1 + '/' + DL.asil.dt[lsK()].slice(6) * 1 + ')' : '') + ' · 빨강 늘어남 · 파랑 줄어듦'
     : '매매 거래 건수(고른 평형) ' + W.lab + ' · 이번 달은 신고가 덜 돼서 뺌';
-  const ft2 = regionAll ? ' · 지역 = 시군구 전체 단지 기준(관심 단지만 아님)' : md === 'rg' || md === 'bl' ? ' · 관심 단지 합계' : '';
+  const ft2 = regionAll ? ' · 지역 = 시군구 전체 단지 기준(관심 단지만 아님)' + (met === 'd' && W.n > 6 ? ', 지역 거래는 최근 6달 vs 그 전 6달' : '') : md === 'rg' || md === 'bl' ? ' · 관심 단지 합계' : '';
   return '<div class="trc"><div class="hd"><span class="sg">' + [['t', '회전율'], ['l', '매물 증감'], ['d', '거래 증감']].map(x => '<button data-trt="' + x[0] + '" class="' + (met === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span></div>' +
     '<div class="hd"><span class="sg">' + [['cx', '단지'], ['bl', '생활권'], ['rg', '지역']].map(x => '<button data-trm="' + x[0] + '" class="' + (md === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span>' +
     (met === 'l' ? '<span class="sg">' + ['w', 'm', 'p'].map(k => '<button data-lsp="' + k + '" class="' + ((k === 'p' ? ['w', 'm'].indexOf(S.lsPer) < 0 : S.lsPer === k) ? 'on' : '') + '">' + (k === 'p' ? '기간(' + PLAB[S.dPer] + ')' : LSP[k]) + '</button>').join('') + '</span>' : '') +
@@ -1198,9 +1207,9 @@ function dealByCx(rows){
       const mxOpen = dlOpen['mx|' + r0.k];
       const panel = () => {                                // B안: '매물·거래' 버튼을 누를 때만 — 매물(아실, 단지 전체) · 거래(이 평형) 두 칸 + 월별 그래프
         const W = monWin(), d = new Date(), MS = [], K = dAllK[r0.k] || L;
-        const NM = S.dPer === '3m' ? 7 : 12;                // 그래프 길이 = 위 기간: 3개월 → 비교 6달 + 이번 달, 6·12개월 → 12달
+        const NM = S.dPer === '3m' ? 7 : S.dPer === '6m' ? 13 : (DL.hist && DL.hist.ad ? 25 : 13);                // 그래프 길이 = 위 기간: 3개월 → 비교 6달 + 이번 달, 6·12개월 → 12달
         for (let i = NM - 1; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); MS.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
-        const cnt = MS.map(m => K.filter(x => x.c.slice(0, 7) === m).length), cmx = Math.max(1, ...cnt);
+        const cnt = MS.map(m => monCnt(r0.k, K, m)), cmx = Math.max(1, ...cnt);
         const MON = DL.asil && DL.asil.mon, mm = MON && MON.m && MON.m[String(r0.k).split('|')[0]], lst = MS.map((m, i) => i === NM - 1 && lsNow != null ? lsNow : mm ? mm[m.replace('-', '') + '01'] : null);
         const lv = lst.filter(v => v != null), lmx = lv.length ? Math.max(...lv) : 1, lmn = lv.length ? Math.min(...lv) : 0;
         const pc = (a, b) => b ? Math.round((a - b) / b * 100) : 0;
@@ -1210,7 +1219,7 @@ function dealByCx(rows){
         const GW = 300, GH = 74, bw = GW / NM, ly = v => 13 + (lmx === lmn ? 0.5 : (lmx - v) / (lmx - lmn)) * 20;   // 위 13~33 = 매물 선, 아래 42~74 = 거래 막대 (안 겹치게)
         h2 += '<svg class="mxg" viewBox="0 0 ' + GW + ' ' + (GH + 14) + '">' + cnt.map((c, i) => { const hh = c / cmx * 22, x = i * bw, inC = W.cur.indexOf(MS[i]) >= 0;
             return '<rect x="' + (x + bw * 0.28) + '" y="' + (GH - hh) + '" width="' + (bw * 0.44) + '" height="' + Math.max(hh, 1) + '" rx="1.5" fill="' + (i === NM - 1 ? '#D3D1C7' : inC ? '#378ADD' : '#B5D4F4') + '"/>' +
-              (c ? '<text x="' + (x + bw / 2) + '" y="' + (GH - hh - 2) + '" text-anchor="middle" class="bn">' + c + '</text>' : '') + '<text x="' + (x + bw / 2) + '" y="' + (GH + 12) + '" text-anchor="middle" class="ml">' + (MS[i].slice(5) * 1) + '</text>'; }).join('');
+              (c ? '<text x="' + (x + bw / 2) + '" y="' + (GH - hh - 2) + '" text-anchor="middle" class="bn">' + c + '</text>' : '') + (NM <= 13 || i % 3 === 0 || i === NM - 1 ? '<text x="' + (x + bw / 2) + '" y="' + (GH + 12) + '" text-anchor="middle" class="ml">' + (MS[i].slice(5) === '01' || i === 0 ? MS[i].slice(2, 4) + '.' : '') + (MS[i].slice(5) * 1) + '</text>' : ''); }).join('');
         const pts = lst.map((v, i) => v == null ? null : [i * bw + bw / 2, ly(v)]);
         let seg = [], path = ''; pts.forEach(p => { if (p) seg.push(p); else { if (seg.length > 1) path += '<polyline points="' + seg.map(q => q.join(',')).join(' ') + '" fill="none" stroke="#D85A30" stroke-width="1.6"/>'; seg = []; } });
         if (seg.length > 1) path += '<polyline points="' + seg.map(q => q.join(',')).join(' ') + '" fill="none" stroke="#D85A30" stroke-width="1.6"/>';
