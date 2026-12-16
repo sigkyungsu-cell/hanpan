@@ -273,6 +273,15 @@ nav.tb button .ic{font-family:inherit}
 .cx2 .t .bdg{font-size:12px;font-weight:700}.cx2 .t .up{color:var(--up)}.cx2 .t .dn2{color:var(--down)}
 .tv{display:inline-flex;align-items:center;gap:3px;border-radius:5px;padding:1px 6px;font-size:12px;font-weight:700}
 .tv.h{background:#E1F5EE;color:#085041}.tv.m{background:#EEF0F3;color:#4B5563}.tv.l{background:#FAECE7;color:#712B13}.tv small{font-weight:600;font-size:11px}
+.trc{background:#fff;border:1px solid var(--line,#E3E6EB);border-radius:12px;padding:9px 12px 7px;margin:0 12px 10px}
+.trc .hd{display:flex;align-items:center;gap:6px;margin-bottom:4px}.trc .hd b{font-size:14.5px;font-weight:700}.trc .hd .c{font-size:12px;color:var(--sub)}
+.trc .sg{display:inline-flex;background:#EEF0F3;border-radius:8px;padding:2px;margin-left:auto}.trc .sg button{border:0;background:transparent;font-size:12px;padding:3px 9px;border-radius:6px;color:var(--sub);font-family:inherit}.trc .sg button.on{background:#fff;color:var(--ink);font-weight:700}
+.trc .rw{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:2px 0}.trc .rk{width:18px;text-align:right;color:var(--sub);font-size:11px;flex:none}
+.trc .nm{width:118px;min-width:0;line-height:1.2;flex:none}.trc .nm b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trc .nm span{font-size:11px;color:var(--sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trc .bar{flex:1;height:7px;background:#EEF0F3;border-radius:4px;overflow:hidden}.trc .bar i{display:block;height:100%;border-radius:4px}
+.trc .v{width:48px;text-align:right;font-weight:700;flex:none}.trc .v small{font-weight:500;color:var(--sub)}
+.trc .more{font-size:12px;color:var(--acc);font-weight:700;padding:5px 0 1px;text-align:center;cursor:pointer;border-top:1px dashed #E3E6EB;margin-top:3px}
+.trc .ft{font-size:11px;color:var(--faint);margin-top:3px}
 .trk{padding:7px 12px 5px;border-bottom:1px solid #F0F1F3}
 .trk .h{font-size:11.5px;color:var(--sub);margin-bottom:3px}
 .trk .r{display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0}
@@ -400,7 +409,7 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
-  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'3m', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'3m', trMode:'cx', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
@@ -1031,6 +1040,28 @@ function dRows(){
   }
   return DL.rows || [];
 }
+/* 실거래 맨 위: 거래회전율 순위 (단지 · 생활권 · 지역). 고른 평형·필터 안의 관심 단지, 생활권·지역은 거래 합 ÷ 세대수 합 */
+let trOpen = false;
+function turnRank(list){
+  const seen = {}, C = [];
+  list.forEach(r => { const sid = String(r.k).split('|')[0], m = DL.turn && DL.turn.m && DL.turn.m[sid]; if (seen[sid] || !m || !m[0]) return; seen[sid] = 1;
+    C.push({ n: r.n, rg: /^서울 /.test(r.r || '') ? shortR(r.r) : (r.r || ''), b: r.b || '', h: m[0], n3: m[1], n12: m[2] }); });
+  if (C.length < 2) return '';
+  const md = S.trMode || 'cx';
+  let L;
+  if (md === 'cx') L = C.map(x => ({ n: x.n, s: x.rg + ' · ' + x.b, h: x.h, n3: x.n3, n12: x.n12 }));
+  else { const g = {}; C.forEach(x => { const k = md === 'bl' ? x.rg + '|' + x.b : x.rg, o = g[k] = g[k] || { n: md === 'bl' ? x.b : x.rg, s: md === 'bl' ? x.rg : '', h: 0, n3: 0, n12: 0, c: 0 }; o.h += x.h; o.n3 += x.n3; o.n12 += x.n12; o.c++; });
+    L = Object.values(g).map(o => (o.s = (o.s ? o.s + ' · ' : '') + o.c + '단지', o)); }
+  L.forEach(x => { x.y = x.n12 / x.h * 100; x.q = x.n3 * 4 / x.h * 100; });
+  L.sort((a, b) => b.y - a.y);
+  const mx = L[0].y || 1, mn = L[L.length - 1].y, col = y => { const f = mx === mn ? 0.5 : (y - mn) / (mx - mn), a = [179, 179, 179], b = [226, 75, 74]; return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',') + ')'; };
+  const show = trOpen ? L : L.slice(0, 10);
+  return '<div class="trc"><div class="hd"><b>거래회전율 순위</b><span class="c">' + L.length + (md === 'cx' ? '단지' : md === 'bl' ? '생활권' : '지역') + '</span><span class="sg">' +
+    [['cx', '단지'], ['bl', '생활권'], ['rg', '지역']].map(x => '<button data-trm="' + x[0] + '" class="' + (md === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span></div>' +
+    show.map((x, i) => '<div class="rw"><span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + esc(x.n) + '</b><span>' + esc(x.s) + '</span></span><span class="bar"><i style="width:' + Math.max(2, x.y / mx * 100).toFixed(0) + '%;background:' + col(x.y) + '"></i></span><span class="v">' + x.y.toFixed(1) + '%<small>' + (x.q > x.y * 1.25 ? '↑' : x.q < x.y * 0.75 ? '↓' : '') + '</small></span></div>').join('') +
+    (L.length > 10 ? '<div class="more" data-trmore="1">' + (trOpen ? '접기 ▴' : '전체 ' + L.length + '개 보기 ▾') + '</div>' : '') +
+    '<div class="ft">최근 1년 매매(모든 평형) ÷ 세대수 · 회색 뜸함 → 빨강 활발 · ↑↓ 직전 3달(이번 달 제외)이 1년보다 활발·뜸함</div></div>';
+}
 function dDay(c){ const d = new Date(c + 'T00:00:00+09:00'); return isNaN(d) ? c : (d.getMonth() + 1) + '/' + d.getDate() + ' (' + '일월화수목금토'[d.getDay()] + ')'; }
 function renderDeals(){
   loadDeals(false);
@@ -1048,6 +1079,7 @@ function renderDeals(){
     (S.dView === 'table' ? syncH : '') + '</div>';
   if (S.dView === 'table') return h + (rows.length ? dealTable(rows, all) : '<div class="empty">이 기간·조건에 실거래가 없어요.</div>');
   const gm = S.dGrp === 'date' ? 'date' : 'cx';      // 기본 단지별, 버튼으로 날짜별
+  h += turnRank(AR.filter(r => vw(r) && inSel(r)));
   h += '<div class="dbar"><span class="seg" id="dgSeg"><button data-dg="date" class="' + (gm === 'date' ? 'on' : '') + '">날짜별</button><button data-dg="cx" class="' + (gm === 'cx' ? 'on' : '') + '">단지별</button></span>' + syncH + '</div>';
   if (gm === 'cx' && rows.length) return h + dealByCx(rows);
   if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>';
@@ -1227,6 +1259,8 @@ function dealFilterSheet(fav){
 }
 function bindDeals(){
   const M = $('#main');
+  M.querySelectorAll('[data-trm]').forEach(b => b.onclick = () => { S.trMode = b.dataset.trm; trOpen = false; saveUI(); render(); });
+  const tm = M.querySelector('[data-trmore]'); if (tm) tm.onclick = () => { trOpen = !trOpen; render(); };
   M.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { S.dPer = b.dataset.per; saveUI(); render(); });
   const rl = M.querySelector('[data-dl]'); if (rl) rl.onclick = () => loadDeals(true);
   const df = M.querySelector('[data-df]'); if (df) df.onclick = () => dealFilterSheet();
