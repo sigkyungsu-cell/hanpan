@@ -400,7 +400,7 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
-  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'1m', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'3m', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
@@ -1015,27 +1015,39 @@ function pynSheet(id){
 /* ── 실거래: 시트 '실거래 알림'(관심 단지 실거래 기록) → 날짜 → 급지 → 생활권 → 단지, 단지를 누르면 3개월 흐름 ── */
 let DL = LS.get('hp_deals', null), dlBusy = false, dlOpen = {};
 function loadDeals(force){
-  if (dlBusy) return; if (!force && DL && DL.turn && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
+  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
   dlBusy = true; if (force) toast('실거래 불러오는 중…', 2000);
   api('deals').then(d => { dlBusy = false; DL = d; LS.set('hp_deals', d); if (S.tab === 'deal') render(); if (force) toast('최신 실거래로 바꿨어요'); })
     .catch(e => { dlBusy = false; toast('실거래 불러오기 실패: ' + e.message, 4000); if (S.tab === 'deal' && !DL) render(); });
+}
+/* 실거래 줄: 서버가 준 시세랩 12달 거래(hist)를 펼쳐 씀, 없으면 '실거래 알림' 탭 기록 */
+function dRows(){
+  if (!DL) return [];
+  if (DL.hist && DL.hist.h){
+    if (!DL._hr){ const out = []; Object.keys(DL.hist.h).forEach(k => { const o = DL.hist.h[k];
+        o.d.forEach(x => out.push({ c: x[0], p: x[1], f: x[2], n: o.n, a: o.a, id: o.id, v: o.v, r: o.r, b: o.b, t: o.t, o: o.o, k })); });
+      out.sort((a, b) => a.c < b.c ? 1 : a.c > b.c ? -1 : b.p - a.p); Object.defineProperty(DL, '_hr', { value: out, enumerable: false, writable: true }); }
+    return DL._hr;
+  }
+  return DL.rows || [];
 }
 function dDay(c){ const d = new Date(c + 'T00:00:00+09:00'); return isNaN(d) ? c : (d.getMonth() + 1) + '/' + d.getDate() + ' (' + '일월화수목금토'[d.getDay()] + ')'; }
 function renderDeals(){
   loadDeals(false);
   if (!DL) return '<div class="empty">' + (dlBusy ? '실거래 불러오는 중…' : '실거래 기록이 없어요.<br>시트 메뉴 한판 → 실거래 알림 켜기') + '</div>';
-  const per = { '1w': 7, '1m': 31, '3m': 92 }[S.dPer] || 31, cut = new Date(Date.now() - per * 864e5), cutS = cut.getFullYear() + '-' + String(cut.getMonth() + 1).padStart(2, '0') + '-' + String(cut.getDate()).padStart(2, '0');
+  if (['3m', '6m', '12m'].indexOf(S.dPer) < 0) S.dPer = '3m';                // 예전 1주·1달 설정이면 3개월로
+  const per = { '3m': 92, '6m': 183, '12m': 366 }[S.dPer], cut = new Date(Date.now() - per * 864e5), cutS = cut.getFullYear() + '-' + String(cut.getMonth() + 1).padStart(2, '0') + '-' + String(cut.getDate()).padStart(2, '0');
   const vw = r => !r.v || S.views.indexOf(r.v) >= 0;
   const sel = new Set(S.dSel || []), inSel = r => !sel.size || sel.has(r.r + '|' + r.b);
-  const rows = DL.rows.filter(r => r.c >= cutS && vw(r) && inSel(r));
-  const all = {}; DL.rows.forEach(r => (all[r.k] = all[r.k] || []).push(r));             // 단지·평형별 전체(흐름용)
+  const AR = dRows(), rows = AR.filter(r => r.c >= cutS && vw(r) && inSel(r));
+  const all = {}; AR.forEach(r => (all[r.k] = all[r.k] || []).push(r));             // 단지·평형별 전체(흐름용)
   const t0 = new Date(DL.at), up = (t0.getMonth() + 1) + '/' + t0.getDate() + ' ' + String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
   const syncH = '<span class="sync" title="' + up + ' 불러옴">' + rows.length + '건 <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span>';
-  let h = '<div class="dbar"><span class="seg" id="dvSeg"><button data-dv="list" class="' + (S.dView !== 'table' ? 'on' : '') + '">목록</button><button data-dv="table" class="' + (S.dView === 'table' ? 'on' : '') + '">표</button></span>' + [['1w', '1주'], ['1m', '1달'], ['3m', '3달']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
+  let h = '<div class="dbar"><span class="seg" id="dvSeg"><button data-dv="list" class="' + (S.dView !== 'table' ? 'on' : '') + '">목록</button><button data-dv="table" class="' + (S.dView === 'table' ? 'on' : '') + '">표</button></span>' + [['3m', '3개월'], ['6m', '6개월'], ['12m', '12개월']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
     '<button class="chip' + (sel.size ? ' on' : '') + '" data-df="1">☰ ' + (sel.size ? dSelLabel() : '필터') + '</button>' +
     (S.dView === 'table' ? syncH : '') + '</div>';
   if (S.dView === 'table') return h + (rows.length ? dealTable(rows, all) : '<div class="empty">이 기간·조건에 실거래가 없어요.</div>');
-  const gm = S.dGrp === 'date' || (S.dGrp !== 'cx' && S.dPer === '1w') ? 'date' : 'cx';      // 1주 = 날짜별, 1달·3달 = 단지별 (버튼으로 바꿀 수 있음)
+  const gm = S.dGrp === 'date' ? 'date' : 'cx';      // 기본 단지별, 버튼으로 날짜별
   h += '<div class="dbar"><span class="seg" id="dgSeg"><button data-dg="date" class="' + (gm === 'date' ? 'on' : '') + '">날짜별</button><button data-dg="cx" class="' + (gm === 'cx' ? 'on' : '') + '">단지별</button></span>' + syncH + '</div>';
   if (gm === 'cx' && rows.length) return h + dealByCx(rows);
   if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>';
@@ -1168,7 +1180,7 @@ function favRows(){       // 관심 단지를 실거래 필터와 같은 모양�
 function fGroups(){ return dGroups(favRows()); }
 function dGroups(rows){
   const R = {};
-  (rows || (DL ? DL.rows : [])).forEach(r => { if (!r.r) return; const g = R[r.r] = R[r.r] || { r: r.r, t: r.t || 0, o: r.o, bl: {} }; g.o = Math.min(g.o, r.o); const b = g.bl[r.b] = g.bl[r.b] || { b: r.b, o: r.o, n: 0 }; b.n++; });
+  (rows || dRows()).forEach(r => { if (!r.r) return; const g = R[r.r] = R[r.r] || { r: r.r, t: r.t || 0, o: r.o, bl: {} }; g.o = Math.min(g.o, r.o); const b = g.bl[r.b] = g.bl[r.b] || { b: r.b, o: r.o, n: 0 }; b.n++; });
   return Object.values(R).sort((a, b) => ((a.t || 9) - (b.t || 9)) || (a.o - b.o)).map(g => ({ r: g.r, t: g.t, bl: Object.values(g.bl).sort((a, b) => a.o - b.o) }));
 }
 function dSelLabel(fav){
@@ -1181,7 +1193,7 @@ function dSelLabel(fav){
 }
 function dealFilterSheet(fav){
   fav = fav === true;
-  const G = fav ? fGroups() : dGroups(), rows = fav ? favRows() : DL.rows, sk = fav ? 'fSel' : 'dSel'; let sel = new Set(S[sk] || []);
+  const G = fav ? fGroups() : dGroups(), rows = fav ? favRows() : dRows().filter(r => r.c >= new Date(Date.now() - ({ '3m': 92, '6m': 183, '12m': 366 }[S.dPer] || 92) * 864e5).toISOString().slice(0, 10)), sk = fav ? 'fSel' : 'dSel'; let sel = new Set(S[sk] || []);
   const all = () => G.reduce((a, g) => a.concat(g.bl.map(b => g.r + '|' + b.b)), []);
   const draw = () => {
     const tierChips = [1, 2, 3, 4, 5, 0].filter(t => G.some(g => g.t === t)).map(t => {
@@ -1196,7 +1208,7 @@ function dealFilterSheet(fav){
     const cnt = rows.filter(r => !sel.size || sel.has(r.r + '|' + r.b)).length;
     $('#dfBody').innerHTML = '<div class="optrow"><button class="chip" data-da="1">☑ 전체 선택</button><button class="chip" data-da="0">☐ 전체 해제</button></div>' +
       '<div class="opt">급지</div><div class="optrow">' + tierChips + '</div><div class="opt">지역 · 생활권</div>' + regs;
-    $('#dfOk').textContent = (sel.size ? '적용 · ' + cnt + (fav ? '장' : '건 (3달)') : '적용 · 전체');
+    $('#dfOk').textContent = (sel.size ? '적용 · ' + cnt + (fav ? '장' : '건') : '적용 · 전체');
   };
   openSheet('<h3>' + (fav ? '관심 단지 필터' : '실거래 필터') + '</h3><div class="hs">아무것도 안 고르면 전체예요. 급지·지역을 누르면 그 안 생활권이 한꺼번에 골라져요.</div><div id="dfBody"></div><div class="shfoot row"><button class="btn pri" id="dfOk">적용</button></div>');
   const tog = (ks, on) => ks.forEach(k => on ? sel.add(k) : sel.delete(k));
