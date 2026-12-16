@@ -1009,7 +1009,7 @@ function pynSheet(id){
 /* ── 실거래: 시트 '실거래 알림'(관심 단지 실거래 기록) → 날짜 → 급지 → 생활권 → 단지, 단지를 누르면 3개월 흐름 ── */
 let DL = LS.get('hp_deals', null), dlBusy = false, dlOpen = {};
 function loadDeals(force){
-  if (dlBusy) return; if (!force && DL && Date.now() - DL.at < 10 * 60e3) return;
+  if (dlBusy) return; if (!force && DL && DL.turn && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
   dlBusy = true; if (force) toast('실거래 불러오는 중…', 2000);
   api('deals').then(d => { dlBusy = false; DL = d; LS.set('hp_deals', d); if (S.tab === 'deal') render(); if (force) toast('최신 실거래로 바꿨어요'); })
     .catch(e => { dlBusy = false; toast('실거래 불러오기 실패: ' + e.message, 4000); if (S.tab === 'deal' && !DL) render(); });
