@@ -1342,9 +1342,10 @@ function dealFilterSheet(fav){
   draw();
 }
 /* 버튼·필터를 눌러 다시 그려도 보던 자리 그대로: 화면 위쪽에 보이던 단지 카드(또는 순위 카드)를 같은 높이에 다시 맞춤 */
-function keepView(fn){
+function keepView(fn, anchor){
   const top = ($('#hd') ? $('#hd').offsetHeight : 0) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dsh')) || 0);
-  const vis = [...document.querySelectorAll('#main .cx2, #main .trc, #main .dday')].find(el => el.getBoundingClientRect().bottom > top + 4);
+  const all = [...document.querySelectorAll('#main .cx2, #main .trc')];
+  const vis = anchor || all.find(el => el.getBoundingClientRect().top >= top - 6) || all.find(el => el.getBoundingClientRect().bottom > top + 4);   // 누른 카드, 아니면 화면 맨 위에 보이는 카드
   const key = vis ? (vis.classList.contains('cx2') ? '.cx2[data-k="' + CSS.escape(vis.dataset.k) + '"]' : vis.classList.contains('trc') ? '.trc' : null) : null;
   const off = vis ? vis.getBoundingClientRect().top : 0, y0 = window.scrollY;
   fn();
@@ -1366,11 +1367,11 @@ function bindDeals(){
   M.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => keepView(() => { S.dGrp = b.dataset.dg; saveUI(); render(); }));
   M.querySelectorAll('.cx2').forEach(el => el.onclick = e => {          // 카드 누르면 펼치기·접기, 단지명 누르면 네이버 링크
     const mb = e.target.closest('[data-mx]');
-    if (mb){ const k = 'mx|' + mb.dataset.mx; dlOpen[k] = !dlOpen[k]; keepView(render); return; }
+    if (mb){ const k = 'mx|' + mb.dataset.mx; dlOpen[k] = !dlOpen[k]; keepView(render, el); return; }
     if (e.target.closest('.mxp')) return;                                // 매물·거래 칸 안을 눌러도 접히지 않게
     const t = e.target.closest('.t .n');
     if (t){ const it = byId[el.querySelector('.t').dataset.id]; if (it && naverUrl(it)){ linkPop(t, it); return; } }
-    const k = 'cx|' + el.dataset.k; dlOpen[k] = !dlOpen[k]; keepView(render);
+    const k = 'cx|' + el.dataset.k; dlOpen[k] = !dlOpen[k]; keepView(render, el);
   });
   if (S.dView === 'table'){ if ($('#tbw')) bindTable(); return; }
   M.querySelectorAll('.dcx:not(.cx2)').forEach(el => el.onclick = e => {
