@@ -1002,7 +1002,7 @@ function renderDeals(){
     const grp = {}; days[c].forEach(r => { const g = (r.t || 9) * 100000 + r.o; (grp[g] = grp[g] || []).push(r); });
     Object.keys(grp).map(Number).sort((a, b) => a - b).forEach(g => {
       const L = grp[g], f = L[0];
-      h += '<div class="dgrp"><div class="dgh"><b class="' + (f.t ? '' : 't0') + '">' + (f.t ? f.t + '급지' : '미정') + '</b>' + esc(shortR(f.r || '') + (f.b ? ' · ' + f.b : '')) + '</div>';
+      h += '<div class="dgrp"><div class="dgh"><b class="' + (f.t ? '' : 't0') + '">' + (f.t ? f.t + '급지' : '미정') + '</b>' + esc((/^서울 /.test(f.r || '') ? shortR(f.r) : (f.r || '')) + (f.b ? ' · ' + f.b : '')) + '</div>';
       const cx = {}; L.forEach(r => (cx[r.k] = cx[r.k] || []).push(r));
       Object.values(cx).sort((a, b) => Math.max(...b.map(x => x.p)) - Math.max(...a.map(x => x.p))).forEach(D2 => {
         const r0 = D2[0], hist = (all[r0.k] || []).filter(x => x.c < c && x.c >= new Date(new Date(c).getTime() - 92 * 864e5).toISOString().slice(0, 10));
