@@ -371,13 +371,14 @@ function api(name, extra){
     .then(r => { if (!r.ok) throw new Error('응답 ' + r.status); return r.json(); })
     .then(j => { if (!j.ok){ const e = new Error(j.error || '실패'); e.badKey = !!j.badKey; throw e; } return j.data; });
 }
-function load(manual){
+function load(manual, retry){
   if (manual) toast('시트에서 새로 불러오는 중…');
-  api('data').then(d => { setData(d); if (manual) toast('최신 데이터로 바꿨어요'); })
+  api('data').then(d => { setData(d); if (manual || retry) toast('최신 데이터로 바꿨어요'); })
     .catch(e => {
       if (e.badKey){ keyScreen('열쇠가 맞지 않아요. 다시 넣어 주세요.'); return; }
       const off = !navigator.onLine;
-      toast((off ? '인터넷 연결이 없어요 — 저장해 둔 화면이에요' : '불러오기 실패: ' + e.message), 4000);
+      if (!retry && !e.badKey){ setTimeout(() => load(manual, true), 3000); if (manual || !D) toast('연결이 잠깐 끊겼어요 — 다시 불러오는 중…', 2500); return; }   // 앱으로 돌아온 직후·통신 바뀔 때 잠깐 실패 → 3초 뒤 한 번 더
+      toast((off ? '인터넷 연결이 없어요 — 저장해 둔 화면이에요' : '시트에 연결이 안 돼요 — 저장해 둔 화면이에요 (잠시 뒤 더보기 → 시트에서 새로 불러오기)'), 4000);
       if (!D) $('#main').innerHTML = '<div class="empty">시트를 불러오지 못했어요.<br>' + esc(e.message) + '<br><br><button class="pill" onclick="load(true)">다시 시도</button></div>';
     });
 }
