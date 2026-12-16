@@ -260,9 +260,15 @@ nav.tb button .ic{font-family:inherit}
 .ht .tc .mt{color:var(--faint);font-size:.85em;margin-left:.35em}
 .ht thead tr.tr th{top:0;height:2em;line-height:2em;padding:0 .6em;color:var(--acc);border-bottom:0}
 .ht thead tr.tr th span{position:sticky;left:calc(var(--bdw,5em) + .6em);display:inline-block}
-.cx2 .t{display:flex;align-items:baseline;gap:6px;cursor:pointer}
+.cx2{padding-top:7px!important;padding-bottom:6px!important}
+.cx2 .t{display:flex;align-items:baseline;gap:5px;cursor:pointer;line-height:1.3}
+.cx2 .t .pd{font-size:12px;color:var(--sub);white-space:nowrap}
+.cx2 .t .bdg{font-size:11px!important;border-radius:4px;padding:0 4px}.cx2 .t .bdg.up{background:#FCEBEB}.cx2 .t .bdg.dn2{background:#E6F1FB}
+.cx2 .s .rg .l{color:var(--down)}.cx2 .s .rg .h{color:var(--up)}.cx2 .s .sep{opacity:.4}
+.cx2 .s .td{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:-2px}
+.cx2 .gw{position:relative;margin:3px 0 2px}.cx2 .gw svg{display:block;width:100%;margin:0}.cx2 .gw i{position:absolute;border-radius:50%;width:6px;height:6px;margin:-3px 0 0 -3px}.cx2 .gw i.l{width:8px;height:8px;margin:-4px 0 0 -4px;border:1.5px solid #fff;box-sizing:content-box;margin:-5.5px 0 0 -5.5px}
 .cx2 .t .n{font-size:15px;font-weight:700}.cx2 .t .a{font-size:12.5px;color:var(--sub);font-weight:600}.cx2 .t .lp{margin-left:auto;font-size:16px;font-weight:800}
-.cx2 .s{font-size:12.5px;color:var(--sub);margin:3px 0 2px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.cx2 .s{font-size:12px;color:var(--sub);margin:1px 0 0;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 .cx2 .s .hi,.cx2 .s .lo{border-radius:5px;padding:1px 6px;color:var(--ink)}.cx2 .s b{font-weight:800}
 .cx2 .t .bdg{font-size:12px;font-weight:700}.cx2 .t .up{color:var(--up)}.cx2 .t .dn2{color:var(--down)}
 .tv{display:inline-flex;align-items:center;gap:3px;border-radius:5px;padding:1px 6px;font-size:12px;font-weight:700}
@@ -274,8 +280,7 @@ nav.tb button .ic{font-family:inherit}
 .trk .r .bar{flex:1;height:7px;background:#EEF0F3;border-radius:4px;overflow:hidden}.trk .r .bar i{display:block;height:100%;background:#1D9E75;border-radius:4px}
 .trk .r .v{width:38px;text-align:right;font-weight:700}
 .cx2 .s .tg{margin-left:auto;color:var(--faint);font-size:13px}
-.cx2{cursor:pointer}.cx2 svg{height:30px}.cx2.op svg{height:44px}
-.cx2 svg{display:block;width:100%;height:38px;margin:2px 0 4px}
+.cx2{cursor:pointer}
 .cx2 .rw{display:flex;gap:8px;font-size:13.5px;padding:4px 0;border-top:1px dashed #E3E6EB;align-items:baseline}
 .cx2 .rw .d{width:44px;color:var(--sub);flex:none}
 .cx2 .rw .ds{display:flex;flex-wrap:wrap;gap:4px 10px}
@@ -1073,9 +1078,10 @@ function dealByCx(rows){
     const TR = {}; C.forEach(L => { const sid = String(L[0].k).split('|')[0], t = turnOf(L[0].k); if (t && !TR[sid]) TR[sid] = { n: L[0].n, t }; });
     const tv = Object.values(TR).map(x => x.t.y), tmx = tv.length ? Math.max(...tv) : 0, tmn = tv.length ? Math.min(...tv) : 0;
     const tavg = tv.length ? tv.reduce((x, y) => x + y, 0) / tv.length : 0;   // 생활권 평균보다 20% 이상 높으면 활발, 낮으면 뜸함
-    const tcls = y => tv.length < 2 ? 'm' : y >= tavg * 1.2 ? 'h' : y <= tavg * 0.8 ? 'l' : 'm';
+    const tcol = y => { const f = tv.length < 2 || tmx === tmn ? 0.35 : (y - tmn) / (tmx - tmn), a = [179, 179, 179], b = [226, 75, 74];   // 생활권 안에서 활발할수록 빨강, 뜸할수록 회색
+      return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',') + ')'; };
     if (tv.length > 1) h += '<div class="trk"><div class="h">거래회전율 (최근 1년 · 모든 평형 ÷ 세대수)</div>' + Object.values(TR).sort((a, b) => b.t.y - a.t.y).map(x =>
-      '<div class="r"><span class="nm">' + esc(x.n) + '</span><span class="bar"><i style="width:' + (x.t.y / tmx * 100).toFixed(0) + '%"></i></span><span class="v">' + x.t.y.toFixed(1) + '%</span></div>').join('') + '</div>';
+      '<div class="r"><span class="nm">' + esc(x.n) + '</span><span class="bar"><i style="width:' + (x.t.y / tmx * 100).toFixed(0) + '%;background:' + tcol(x.t.y) + '"></i></span><span class="v">' + x.t.y.toFixed(1) + '%</span></div>').join('') + '</div>';
     C.sort((a, b) => b[0].p - a[0].p).forEach(L => {
       const r0 = L[0], ps = L.map(x => x.p), mx = Math.max(...ps), mn = Math.min(...ps), av = ps.reduce((a, b) => a + b, 0) / ps.length, n = L.length;
       const asc = L.slice().reverse(), W = 300, H = 38, pd = 4, X = i => pd + i * (W - 2 * pd) / Math.max(1, asc.length - 1), Y = v => mx === mn ? H / 2 : H - pd - (v - mn) * (H - 2 * pd) / (mx - mn);
@@ -1083,18 +1089,25 @@ function dealByCx(rows){
       const nHi = n > 1 && r0.p >= mx && L.filter(x => x.p === mx).length === 1, nLo = n > 1 && !nHi && r0.p <= mn;   // 최근 거래가 기간 안 최고·최저
       const TO = turnOf(r0.k);
       const op = dlOpen['cx|' + r0.k], hiX = L.find(x => x.p === mx), loX = L.slice().reverse().find(x => x.p === mn), md = x => x.c.slice(5).replace('-', '/');
-      h += '<div class="dcx cx2' + (op ? ' op' : '') + '" data-k="' + esc(r0.k) + '"><div class="t" data-id="' + esc(r0.id) + '"><span class="n">' + (nHi ? '🔺' : nLo ? '🔻' : '') + esc(r0.n) + '</span><span class="a">' + (r0.a || '') + '</span>' + (nHi ? '<span class="bdg up">신고가</span>' : nLo ? '<span class="bdg dn2">신저가</span>' : '') + '<span class="lp' + (nHi ? ' up' : nLo ? ' dn2' : '') + '">' + eok(r0.p) + '<small style="font-size:12px;font-weight:600">억</small></span></div>' +
-        '<div class="s">' + (n > 1
-          ? '<span class="hi">최고 <b>' + eok(mx) + '</b> ' + md(hiX) + '</span> <span class="lo">최저 <b>' + eok(mn) + '</b> ' + md(loX) + '</span> · 최근 ' + md(r0) + ' · ' + n + '건'
-          : '최근 ' + md(r0) + ' · ' + r0.f + '층 · 1건') + (TO ? '<span class="tv ' + tcls(TO.y) + '" title="최근 1년 ' + TO.n12 + '건 ÷ ' + TO.h + '세대 · 직전 3달 ' + TO.n3 + '건">회전율 ' + TO.y.toFixed(1) + '%' + (TO.q > TO.y * 1.25 ? '<small>↑</small>' : TO.q < TO.y * 0.75 ? '<small>↓</small>' : '') + '</span>' : '') + '<span class="tg">' + (op ? '▴' : '▾') + '</span></div>' +
-        (n > 1 ? '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><polyline points="' + asc.map((x, i) => X(i).toFixed(1) + ',' + Y(x.p).toFixed(1)).join(' ') + '" fill="none" stroke="#1F3864" stroke-width="1.6" vector-effect="non-scaling-stroke"/>' +
-          asc.map((x, i) => x === hiX || x === loX ? '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(x.p).toFixed(1) + '" r="3" fill="' + (x === hiX ? '#D92D20' : '#175CD3') + '"/>' : '').join('') + '</svg>' : '') +
+      const pc = nHi ? ' up' : nLo ? ' dn2' : '', lc = nHi ? '#E24B4A' : nLo ? '#378ADD' : '#1F3864';
+      const GH = op ? 44 : n >= 5 ? 32 : 20, gp = 4, gX = i => asc.length < 2 ? 50 : 1 + i * 98 / (asc.length - 1), gY = v => mx === mn ? GH / 2 : gp + (mx - v) * (GH - 2 * gp) / (mx - mn);
+      const ih = asc.indexOf(hiX), il = asc.indexOf(loX), iz = asc.length - 1;
+      const graph = n > 1 ? '<div class="gw"><svg viewBox="0 0 100 ' + GH + '" preserveAspectRatio="none" style="height:' + GH + 'px">' +
+          '<line x1="0" x2="100" y1="' + gY(r0.p).toFixed(1) + '" y2="' + gY(r0.p).toFixed(1) + '" stroke="' + lc + '" stroke-width="1" stroke-dasharray="4 3" opacity=".6" vector-effect="non-scaling-stroke"/>' +
+          '<polyline points="' + asc.map((x, i) => gX(i).toFixed(2) + ',' + gY(x.p).toFixed(1)).join(' ') + '" fill="none" stroke="#878787" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>' +
+          [[ih, '#E24B4A', ''], [il, '#378ADD', ''], [iz, lc, 'l']].filter(q => q[0] >= 0).map(q => '<i class="' + q[2] + '" style="left:' + gX(q[0]).toFixed(2) + '%;top:' + gY(asc[q[0]].p).toFixed(1) + 'px;background:' + q[1] + '"></i>').join('') + '</div>' : '';
+      h += '<div class="dcx cx2' + (op ? ' op' : '') + '" data-k="' + esc(r0.k) + '"><div class="t" data-id="' + esc(r0.id) + '"><span class="n">' + esc(r0.n) + '</span><span class="a">' + (r0.a || '') + '</span>' +
+        (nHi ? '<span class="bdg up">신고가</span>' : nLo ? '<span class="bdg dn2">신저가</span>' : '') +
+        '<span class="lp' + pc + '">' + eok(r0.p) + '<small style="font-size:12px;font-weight:600">억</small></span><span class="pd">' + md(r0) + '</span></div>' +
+        '<div class="s">' + (n > 1 ? '<span class="rg"><span class="l">' + eok(mn) + '</span>~<span class="h">' + eok(mx) + '</span></span> · ' + n + '건' : r0.f + '층 · 1건') +
+          (TO ? ' <span class="sep">|</span> <span class="td" style="background:' + tcol(TO.y) + '"></span><span title="최근 1년 ' + TO.n12 + '건 ÷ ' + TO.h + '세대 · 직전 3달 ' + TO.n3 + '건">회전율 ' + TO.y.toFixed(1) + '%' + (TO.q > TO.y * 1.25 ? '↑' : TO.q < TO.y * 0.75 ? '↓' : '') + '</span>' : '') +
+          '<span class="tg">' + (op ? '▴' : '▾') + '</span></div>' + graph +
         (op ? days.map(([d, xs]) => '<div class="rw"><span class="d">' + d.slice(5).replace('-', '/') + '</span><span class="ds">' + xs.slice().sort((a, b) => b.p - a.p).map(x => '<span class="' + (n > 1 && x.p === mx ? 'hi' : n > 1 && x.p === mn ? 'lo' : '') + '"><b>' + eok(x.p) + '</b><i>' + x.f + '층</i></span>').join('') + '</span></div>').join('') +
-          '<div class="more">접기 · 평균 ' + eok(Math.round(av * 100) / 100) + '억' + (TO ? ' · 회전율 1년 ' + TO.y.toFixed(1) + '% (' + TO.n12 + '건/' + TO.h.toLocaleString() + '세대) · 직전 3달 연환산 ' + TO.q.toFixed(1) + '%' : '') + '</div>' : '') + '</div>';
+          '<div class="more">접기 · 평균 ' + eok(Math.round(av * 100) / 100) + '억 · 최고 ' + md(hiX) + ' · 최저 ' + md(loX) + (TO ? ' · 회전율 1년 ' + TO.y.toFixed(1) + '% (' + TO.n12 + '건/' + TO.h.toLocaleString() + '세대) · 직전 3달 연환산 ' + TO.q.toFixed(1) + '%' : '') + '</div>' : '') + '</div>';
     });
     h += '</div>';
   });
-  return h + '<div class="dlg"><span><i style="background:#FAEEDA"></i>기간 안 최고</span><span><i style="background:#E6F1FB"></i>기간 안 최저</span><span>회전율 ↑↓ = 직전 3달(이번 달 제외)이 1년 평균보다 활발·뜸함</span><span>카드를 누르면 날짜별 거래 · 단지명을 누르면 네이버</span></div>';
+  return h + '<div class="dlg"><span><i style="background:#E24B4A;border-radius:50%"></i>기간 최고</span><span><i style="background:#378ADD;border-radius:50%"></i>기간 최저</span><span>점선 = 최근 거래가 높이</span><span>회전율 점: 회색 뜸함 → 빨강 활발 (생활권 안에서)</span><span>회전율 ↑↓ = 직전 3달(이번 달 제외)이 1년 평균보다 활발·뜸함</span><span>카드를 누르면 날짜별 거래 · 단지명을 누르면 네이버</span></div>';
 }
 /* 실거래 한판: 세로 최근 거래가 금액대 × 가로 급지 → 지역·생활권. 칸 = 단지·평형의 기간 안 마지막 거래 (직전 대비, 계약일, 3달 건수), 3달 신고가 노랑 · 신저가 파랑 */
 function dealTable(rows, all){
