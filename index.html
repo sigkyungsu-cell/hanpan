@@ -1338,29 +1338,39 @@ function dealFilterSheet(fav){
     if (sel.size === all().length) sel = new Set();      // 다 고르면 = 전체
     draw();
   };
-  $('#dfOk').onclick = () => { S[sk] = [...sel]; saveUI(); closeSheet(); render(); };
+  $('#dfOk').onclick = () => { S[sk] = [...sel]; saveUI(); closeSheet(); fav ? render() : keepView(render); };
   draw();
+}
+/* 버튼·필터를 눌러 다시 그려도 보던 자리 그대로: 화면 위쪽에 보이던 단지 카드(또는 순위 카드)를 같은 높이에 다시 맞춤 */
+function keepView(fn){
+  const top = ($('#hd') ? $('#hd').offsetHeight : 0) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dsh')) || 0);
+  const vis = [...document.querySelectorAll('#main .cx2, #main .trc, #main .dday')].find(el => el.getBoundingClientRect().bottom > top + 4);
+  const key = vis ? (vis.classList.contains('cx2') ? '.cx2[data-k="' + CSS.escape(vis.dataset.k) + '"]' : vis.classList.contains('trc') ? '.trc' : null) : null;
+  const off = vis ? vis.getBoundingClientRect().top : 0, y0 = window.scrollY;
+  fn();
+  const el = key && document.querySelector('#main ' + key);
+  if (el) window.scrollBy(0, el.getBoundingClientRect().top - off); else window.scrollTo(0, y0);
 }
 function bindDeals(){
   const M = $('#main');
   const ds = M.querySelector('.dstk'); document.documentElement.style.setProperty('--dsh', (ds ? ds.offsetHeight : 0) + 'px');   // 날짜 머리가 필터 줄 아래에 붙도록
-  M.querySelectorAll('[data-trm]').forEach(b => b.onclick = () => { S.trMode = b.dataset.trm; trOpen = false; saveUI(); render(); });
-  M.querySelectorAll('[data-trt]').forEach(b => b.onclick = () => { S.trMet = b.dataset.trt; trOpen = false; saveUI(); render(); });
-  M.querySelectorAll('[data-lsp]').forEach(b => b.onclick = () => { S.lsPer = b.dataset.lsp; saveUI(); render(); });
+  M.querySelectorAll('[data-trm]').forEach(b => b.onclick = () => keepView(() => { S.trMode = b.dataset.trm; trOpen = false; saveUI(); render(); }));
+  M.querySelectorAll('[data-trt]').forEach(b => b.onclick = () => keepView(() => { S.trMet = b.dataset.trt; trOpen = false; saveUI(); render(); }));
+  M.querySelectorAll('[data-lsp]').forEach(b => b.onclick = () => keepView(() => { S.lsPer = b.dataset.lsp; saveUI(); render(); }));
   const tm = M.querySelector('[data-trmore]'); if (tm) tm.onclick = () => { trOpen = !trOpen; render(); };
-  M.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { S.dPer = b.dataset.per; saveUI(); render(); });
+  M.querySelectorAll('[data-per]').forEach(b => b.onclick = () => keepView(() => { S.dPer = b.dataset.per; saveUI(); render(); }));
   const rl = M.querySelector('[data-dl]'); if (rl) rl.onclick = () => loadDeals(true);
   const df = M.querySelector('[data-df]'); if (df) df.onclick = () => dealFilterSheet();
   M.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { S.dView = b.dataset.dv; saveUI(); render(); window.scrollTo(0, 0); });
   M.querySelectorAll('[data-dst]').forEach(b => b.onclick = () => { S.dStep = b.dataset.dst; saveUI(); render(); });
-  M.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => { S.dGrp = b.dataset.dg; saveUI(); render(); });
+  M.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => keepView(() => { S.dGrp = b.dataset.dg; saveUI(); render(); }));
   M.querySelectorAll('.cx2').forEach(el => el.onclick = e => {          // 카드 누르면 펼치기·접기, 단지명 누르면 네이버 링크
     const mb = e.target.closest('[data-mx]');
-    if (mb){ const k = 'mx|' + mb.dataset.mx; dlOpen[k] = !dlOpen[k]; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    if (mb){ const k = 'mx|' + mb.dataset.mx; dlOpen[k] = !dlOpen[k]; keepView(render); return; }
     if (e.target.closest('.mxp')) return;                                // 매물·거래 칸 안을 눌러도 접히지 않게
     const t = e.target.closest('.t .n');
     if (t){ const it = byId[el.querySelector('.t').dataset.id]; if (it && naverUrl(it)){ linkPop(t, it); return; } }
-    const k = 'cx|' + el.dataset.k; dlOpen[k] = !dlOpen[k]; const y = window.scrollY; render(); window.scrollTo(0, y);
+    const k = 'cx|' + el.dataset.k; dlOpen[k] = !dlOpen[k]; keepView(render);
   });
   if (S.dView === 'table'){ if ($('#tbw')) bindTable(); return; }
   M.querySelectorAll('.dcx:not(.cx2)').forEach(el => el.onclick = e => {
