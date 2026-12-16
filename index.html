@@ -422,7 +422,7 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
-  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'3m', trMode:'cx', trMet:'t', lsPer:'m', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'3m', trMode:'cx', trMet:'t', lsPer:'p', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
@@ -1037,7 +1037,7 @@ function pynSheet(id){
 /* ── 실거래: 시트 '실거래 알림'(관심 단지 실거래 기록) → 날짜 → 급지 → 생활권 → 단지, 단지를 누르면 3개월 흐름 ── */
 let DL = LS.get('hp_deals', null), dlBusy = false, dlOpen = {};
 function loadDeals(force){
-  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && ('rd' in DL.hist) && ('asil' in DL) && (!DL.asil || 'rg' in DL.asil) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
+  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && ('rd' in DL.hist) && ('asil' in DL) && (!DL.asil || ('rg' in DL.asil && DL.asil.dt && DL.asil.dt.y)) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
   dlBusy = true; if (force) toast('실거래 불러오는 중…', 2000);
   api('deals').then(d => { dlBusy = false; DL = d; LS.set('hp_deals', d); if (S.tab === 'deal') render(); if (force) toast('최신 실거래로 바꿨어요'); })
     .catch(e => { dlBusy = false; toast('실거래 불러오기 실패: ' + e.message, 4000); if (S.tab === 'deal' && !DL) render(); });
@@ -1056,7 +1056,9 @@ function dRows(){
 /* 실거래 맨 위 순위: [회전율 | 매물 | 거래] × [단지 | 생활권 | 지역]
    회전율 = 시세랩 최근 1년 매매(모든 평형) ÷ 세대수 · 매물 = 아실 매매 매물 수(단지 전체) 지금 vs 1주·1달·3달 전 · 거래 = 고른 평형 매매 건수 직전 3달 vs 그 전 3달(이번 달 제외) */
 let trOpen = false, dAllK = {};
-const LSP = { w: '1주', m: '1달', q: '3달' };
+const LSP = { w: '1주', m: '1달', q: '3달', h: '6달', y: '1년' }, PLAB = { '3m': '3달', '6m': '6달', '12m': '1년' };
+function lsK(){ return ['w', 'm'].indexOf(S.lsPer) >= 0 ? S.lsPer : ({ '3m': 'q', '6m': 'h', '12m': 'y' }[S.dPer] || 'q'); }   // 매물 비교: 1주 · 1달 · 기간(= 위 3·6·12개월)
+function lsLab(){ return LSP[lsK()]; }
 function asilOf(k){ const A = DL && DL.asil && DL.asil.m; return A ? A[String(k).split('|')[0]] || null : null; }
 function monWin(){                                      // 이번 달 빼고 직전 n달 vs 그 전 n달 — n = 위 기간 버튼(3개월 3, 6·12개월 6: 자료가 12달뿐)
   const n = S.dPer === '3m' ? 3 : 6, d = new Date(), ms = i => { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
@@ -1071,7 +1073,7 @@ function turnRank(list){
   list.forEach(r => { const sid = String(r.k).split('|')[0]; if (seen[sid]) { seen[sid].L.push(r); return; }
     const m = DL.turn && DL.turn.m && DL.turn.m[sid], as = asilOf(r.k);
     seen[sid] = { n: r.n, rg: /^서울 /.test(r.r || '') ? shortR(r.r) : (r.r || ''), b: r.b || '', h: m ? m[0] : 0, n3: m ? m[1] : 0, n12: m ? m[2] : 0, as, L: [r] }; C.push(seen[sid]); });
-  C.forEach(x => { const c = dealCnt(x.L); x.da = c.a; x.db = c.b; x.ln = x.as && x.as.s && x.as.s.n != null ? x.as.s.n : null; x.lo = x.as && x.as.s ? x.as.s[S.lsPer] : null; });
+  C.forEach(x => { const c = dealCnt(x.L); x.da = c.a; x.db = c.b; x.ln = x.as && x.as.s && x.as.s.n != null ? x.as.s.n : null; x.lo = x.as && x.as.s ? x.as.s[lsK()] : null; });
   const use = C.filter(x => met === 't' ? x.h > 0 : met === 'l' ? x.ln != null && x.lo != null && x.lo > 0 : (x.da + x.db) > 0);
   if (use.length < 2 && met === 't' && C.length < 2) return '';
   let L;
@@ -1081,7 +1083,7 @@ function turnRank(list){
     const m12 = [], m3 = []; for (let i = 0; i < 12; i++) m12.push(ms(i)); for (let i = 1; i <= 3; i++) m3.push(ms(i));
     const sumC = (c, months, views) => Object.keys(c || {}).filter(k => !views || views.indexOf(k) >= 0).reduce((a, k) => a + months.reduce((b, m) => b + (c[k][m] || 0), 0), 0);
     L = regs.map(R => { const nm = /^서울 /.test(R) ? shortR(R) : R, rd = RD && RD[R], ra = RA && RA[R];
-      if (met === 'l') return ra && ra.n != null && ra[S.lsPer] ? { n: nm, s: '지역 전체 (아실)', ln: ra.n, lo: ra[S.lsPer] } : null;
+      if (met === 'l') return ra && ra.n != null && ra[lsK()] ? { n: nm, s: '지역 전체 (아실)', ln: ra.n, lo: ra[lsK()] } : null;
       if (!rd) return null;
       if (met === 't') return { n: nm, s: '지역 전체 · ' + rd.n.toLocaleString() + '단지', h: rd.h, n12: sumC(rd.c, m12), n3: sumC(rd.c, m3) };
       return { n: nm, s: '지역 전체 · ' + rd.n.toLocaleString() + '단지', da: sumC(rd.c, W.cur, S.views), db: sumC(rd.c, W.prev, S.views) };
@@ -1108,12 +1110,12 @@ function turnRank(list){
   }
   const unit = md === 'cx' ? '단지' : md === 'bl' ? '생활권' : '지역';
   const ft = met === 't' ? '최근 1년 매매(모든 평형) ÷ 세대수 · 회색 뜸함 → 빨강 활발 · ↑↓ 직전 3달(이번 달 제외)이 1년보다 활발·뜸함'
-    : met === 'l' ? '아실 매매 매물 수(단지 전체, 같은 집 여러 중개사면 여러 번 셈) · 지금 vs ' + LSP[S.lsPer] + ' 전' + (DL.asil && DL.asil.dt ? ' (' + DL.asil.dt[S.lsPer].slice(4, 6) * 1 + '/' + DL.asil.dt[S.lsPer].slice(6) * 1 + ')' : '') + ' · 빨강 늘어남 · 파랑 줄어듦'
+    : met === 'l' ? '아실 매매 매물 수(단지 전체, 같은 집 여러 중개사면 여러 번 셈) · 지금 vs ' + lsLab() + ' 전' + (DL.asil && DL.asil.dt ? ' (' + DL.asil.dt[lsK()].slice(4, 6) * 1 + '/' + DL.asil.dt[lsK()].slice(6) * 1 + ')' : '') + ' · 빨강 늘어남 · 파랑 줄어듦'
     : '매매 거래 건수(고른 평형) ' + W.lab + ' · 이번 달은 신고가 덜 돼서 뺌';
   const ft2 = regionAll ? ' · 지역 = 시군구 전체 단지 기준(관심 단지만 아님)' : md === 'rg' || md === 'bl' ? ' · 관심 단지 합계' : '';
   return '<div class="trc"><div class="hd"><span class="sg">' + [['t', '회전율'], ['l', '매물 증감'], ['d', '거래 증감']].map(x => '<button data-trt="' + x[0] + '" class="' + (met === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span></div>' +
     '<div class="hd"><span class="sg">' + [['cx', '단지'], ['bl', '생활권'], ['rg', '지역']].map(x => '<button data-trm="' + x[0] + '" class="' + (md === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span>' +
-    (met === 'l' ? '<span class="sg">' + ['w', 'm', 'q'].map(k => '<button data-lsp="' + k + '" class="' + (S.lsPer === k ? 'on' : '') + '">' + LSP[k] + '</button>').join('') + '</span>' : '') +
+    (met === 'l' ? '<span class="sg">' + ['w', 'm', 'p'].map(k => '<button data-lsp="' + k + '" class="' + ((k === 'p' ? ['w', 'm'].indexOf(S.lsPer) < 0 : S.lsPer === k) ? 'on' : '') + '">' + (k === 'p' ? '기간(' + PLAB[S.dPer] + ')' : LSP[k]) + '</button>').join('') + '</span>' : '') +
     '<span class="c">' + L.length + unit + '</span></div>' +
     (L.length ? rows : '<div class="ft" style="padding:6px 0">' + (met === 'l' ? '아실 매물 자료가 없어요 (↻ 새로)' : '비교할 거래가 없어요') + '</div>') +
     (L.length > 10 ? '<div class="more" data-trmore="1">' + (trOpen ? '접기 ▴' : '전체 ' + L.length + '개 보기 ▾') + '</div>' : '') +
@@ -1190,7 +1192,7 @@ function dealByCx(rows){
       const nHi = n > 1 && r0.p >= mx && L.filter(x => x.p === mx).length === 1, nLo = n > 1 && !nHi && r0.p <= mn;   // 최근 거래가 기간 안 최고·최저
       const TO = turnOf(r0.k), AS = asilOf(r0.k), DC = dealCnt(dAllK[r0.k] || L);
       const sgn = v => (v > 0 ? '+' : '') + v, cc = v => v > 0 ? 'cu' : v < 0 ? 'cd' : '';
-      const lsNow = AS && AS.s && AS.s.n != null ? AS.s.n : null, lsOld = AS && AS.s ? AS.s[S.lsPer] : null;
+      const lsNow = AS && AS.s && AS.s.n != null ? AS.s.n : null, lsOld = AS && AS.s ? AS.s[lsK()] : null;
       const mxOpen = dlOpen['mx|' + r0.k];
       const panel = () => {                                // B안: '매물·거래' 버튼을 누를 때만 — 매물(아실, 단지 전체) · 거래(이 평형) 두 칸 + 월별 그래프
         const W = monWin(), d = new Date(), MS = [], K = dAllK[r0.k] || L;
@@ -1199,7 +1201,7 @@ function dealByCx(rows){
         const MON = DL.asil && DL.asil.mon, mm = MON && MON.m && MON.m[String(r0.k).split('|')[0]], lst = MS.map((m, i) => i === 11 && lsNow != null ? lsNow : mm ? mm[m.replace('-', '') + '01'] : null);
         const lv = lst.filter(v => v != null), lmx = lv.length ? Math.max(...lv) : 1, lmn = lv.length ? Math.min(...lv) : 0;
         const pc = (a, b) => b ? Math.round((a - b) / b * 100) : 0;
-        let h2 = '<div class="mxp"><div class="tiles"><div class="tile"><div class="h">매물 · ' + LSP[S.lsPer] + ' 전 대비</div>' +
+        let h2 = '<div class="mxp"><div class="tiles"><div class="tile"><div class="h">매물 · ' + lsLab() + ' 전 대비</div>' +
           (lsNow != null ? '<div class="b">' + lsNow + '<small>개</small></div><div class="c ' + cc(lsNow - (lsOld || lsNow)) + '">' + (lsOld != null ? sgn(lsNow - lsOld) + ' · ' + sgn(pc(lsNow, lsOld)) + '%' : '비교 없음') + '</div>' : '<div class="c">아실에 없는 단지</div>') + '</div>' +
           '<div class="tile"><div class="h">거래 · ' + W.s1 + ' vs ' + W.s0 + '</div><div class="b">' + DC.a + '<small>건</small></div><div class="c ' + cc(DC.a - DC.b) + '">' + DC.b + '건 → ' + DC.a + '건' + (DC.b ? ' · ' + sgn(pc(DC.a, DC.b)) + '%' : '') + '</div></div></div>';
         const GW = 300, GH = 74, bw = GW / 12, ly = v => 13 + (lmx === lmn ? 0.5 : (lmx - v) / (lmx - lmn)) * 20;   // 위 13~33 = 매물 선, 아래 42~74 = 거래 막대 (안 겹치게)
