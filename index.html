@@ -231,7 +231,7 @@ nav.tb button .ic{font-family:inherit}
 .dbar .lb{font-size:12.5px;color:var(--sub);font-weight:700;margin-right:2px}
 .dbar .chip{height:32px;padding:0 13px;font-size:13.5px}
 .dbar .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.dbar .sync{flex:1;text-align:right;font-size:12px;color:var(--faint)}
+.dbar .sync{flex:1;text-align:right;font-size:12px;color:var(--faint);white-space:nowrap}
 .dday{position:sticky;top:var(--hdh,0px);z-index:4;background:var(--bg);font-size:15px;font-weight:800;padding:12px 2px 6px;color:var(--ink)}
 .dday span{font-size:12.5px;color:var(--sub);font-weight:600;margin-left:6px}
 .dgrp{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 8px;overflow:hidden}
@@ -996,7 +996,7 @@ function renderDeals(){
   const t0 = new Date(DL.at), up = (t0.getMonth() + 1) + '/' + t0.getDate() + ' ' + String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
   let h = '<div class="dbar"><span class="lb">기간</span>' + [['1w', '1주'], ['1m', '1달'], ['3m', '3달']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
     '<button class="chip' + (sel.size ? ' on' : '') + '" data-df="1">☰ ' + (sel.size ? dSelLabel() : '필터') + '</button>' +
-    '<span class="sync">' + rows.length + '건 · ' + up + ' <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
+    '<span class="sync" title="' + up + ' 불러옴">' + rows.length + '건 <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
   if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>';
   const days = {}; rows.forEach(r => (days[r.c] = days[r.c] || []).push(r));
   Object.keys(days).sort().reverse().forEach(c => {
