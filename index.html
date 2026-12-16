@@ -1084,15 +1084,15 @@ function dealByCx(rows){
       h += '<div class="dcx cx2' + (op ? ' op' : '') + '" data-k="' + esc(r0.k) + '"><div class="t" data-id="' + esc(r0.id) + '"><span class="n">' + (nHi ? '🔺' : nLo ? '🔻' : '') + esc(r0.n) + '</span><span class="a">' + (r0.a || '') + '</span>' + (nHi ? '<span class="bdg up">신고가</span>' : nLo ? '<span class="bdg dn2">신저가</span>' : '') + '<span class="lp' + (nHi ? ' up' : nLo ? ' dn2' : '') + '">' + eok(r0.p) + '<small style="font-size:12px;font-weight:600">억</small></span></div>' +
         '<div class="s">' + (n > 1
           ? '<span class="hi">최고 <b>' + eok(mx) + '</b> ' + md(hiX) + '</span> <span class="lo">최저 <b>' + eok(mn) + '</b> ' + md(loX) + '</span> · 최근 ' + md(r0) + ' · ' + n + '건'
-          : '최근 ' + md(r0) + ' · ' + r0.f + '층 · 1건') + (TO ? '<span class="tv ' + tcls(TO.y) + '" title="최근 1년 ' + TO.n12 + '건 ÷ ' + TO.h + '세대 · 최근 3달 ' + TO.n3 + '건">회전율 ' + TO.y.toFixed(1) + '%' + (TO.q > TO.y * 1.25 ? '<small>↑</small>' : TO.q < TO.y * 0.75 ? '<small>↓</small>' : '') + '</span>' : '') + '<span class="tg">' + (op ? '▴' : '▾') + '</span></div>' +
+          : '최근 ' + md(r0) + ' · ' + r0.f + '층 · 1건') + (TO ? '<span class="tv ' + tcls(TO.y) + '" title="최근 1년 ' + TO.n12 + '건 ÷ ' + TO.h + '세대 · 직전 3달 ' + TO.n3 + '건">회전율 ' + TO.y.toFixed(1) + '%' + (TO.q > TO.y * 1.25 ? '<small>↑</small>' : TO.q < TO.y * 0.75 ? '<small>↓</small>' : '') + '</span>' : '') + '<span class="tg">' + (op ? '▴' : '▾') + '</span></div>' +
         (n > 1 ? '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><polyline points="' + asc.map((x, i) => X(i).toFixed(1) + ',' + Y(x.p).toFixed(1)).join(' ') + '" fill="none" stroke="#1F3864" stroke-width="1.6" vector-effect="non-scaling-stroke"/>' +
           asc.map((x, i) => x === hiX || x === loX ? '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(x.p).toFixed(1) + '" r="3" fill="' + (x === hiX ? '#D92D20' : '#175CD3') + '"/>' : '').join('') + '</svg>' : '') +
         (op ? days.map(([d, xs]) => '<div class="rw"><span class="d">' + d.slice(5).replace('-', '/') + '</span><span class="ds">' + xs.slice().sort((a, b) => b.p - a.p).map(x => '<span class="' + (n > 1 && x.p === mx ? 'hi' : n > 1 && x.p === mn ? 'lo' : '') + '"><b>' + eok(x.p) + '</b><i>' + x.f + '층</i></span>').join('') + '</span></div>').join('') +
-          '<div class="more">접기 · 평균 ' + eok(Math.round(av * 100) / 100) + '억' + (TO ? ' · 회전율 1년 ' + TO.y.toFixed(1) + '% (' + TO.n12 + '건/' + TO.h.toLocaleString() + '세대) · 3달 연환산 ' + TO.q.toFixed(1) + '%' : '') + '</div>' : '') + '</div>';
+          '<div class="more">접기 · 평균 ' + eok(Math.round(av * 100) / 100) + '억' + (TO ? ' · 회전율 1년 ' + TO.y.toFixed(1) + '% (' + TO.n12 + '건/' + TO.h.toLocaleString() + '세대) · 직전 3달 연환산 ' + TO.q.toFixed(1) + '%' : '') + '</div>' : '') + '</div>';
     });
     h += '</div>';
   });
-  return h + '<div class="dlg"><span><i style="background:#FAEEDA"></i>기간 안 최고</span><span><i style="background:#E6F1FB"></i>기간 안 최저</span><span>회전율 ↑↓ = 최근 3달이 1년 평균보다 활발·뜸함</span><span>카드를 누르면 날짜별 거래 · 단지명을 누르면 네이버</span></div>';
+  return h + '<div class="dlg"><span><i style="background:#FAEEDA"></i>기간 안 최고</span><span><i style="background:#E6F1FB"></i>기간 안 최저</span><span>회전율 ↑↓ = 직전 3달(이번 달 제외)이 1년 평균보다 활발·뜸함</span><span>카드를 누르면 날짜별 거래 · 단지명을 누르면 네이버</span></div>';
 }
 /* 실거래 한판: 세로 최근 거래가 금액대 × 가로 급지 → 지역·생활권. 칸 = 단지·평형의 기간 안 마지막 거래 (직전 대비, 계약일, 3달 건수), 3달 신고가 노랑 · 신저가 파랑 */
 function dealTable(rows, all){
