@@ -1196,22 +1196,23 @@ function dealByCx(rows){
       const mxOpen = dlOpen['mx|' + r0.k];
       const panel = () => {                                // B안: '매물·거래' 버튼을 누를 때만 — 매물(아실, 단지 전체) · 거래(이 평형) 두 칸 + 월별 그래프
         const W = monWin(), d = new Date(), MS = [], K = dAllK[r0.k] || L;
-        for (let i = 11; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); MS.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
+        const NM = S.dPer === '3m' ? 7 : 12;                // 그래프 길이 = 위 기간: 3개월 → 비교 6달 + 이번 달, 6·12개월 → 12달
+        for (let i = NM - 1; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); MS.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
         const cnt = MS.map(m => K.filter(x => x.c.slice(0, 7) === m).length), cmx = Math.max(1, ...cnt);
-        const MON = DL.asil && DL.asil.mon, mm = MON && MON.m && MON.m[String(r0.k).split('|')[0]], lst = MS.map((m, i) => i === 11 && lsNow != null ? lsNow : mm ? mm[m.replace('-', '') + '01'] : null);
+        const MON = DL.asil && DL.asil.mon, mm = MON && MON.m && MON.m[String(r0.k).split('|')[0]], lst = MS.map((m, i) => i === NM - 1 && lsNow != null ? lsNow : mm ? mm[m.replace('-', '') + '01'] : null);
         const lv = lst.filter(v => v != null), lmx = lv.length ? Math.max(...lv) : 1, lmn = lv.length ? Math.min(...lv) : 0;
         const pc = (a, b) => b ? Math.round((a - b) / b * 100) : 0;
         let h2 = '<div class="mxp"><div class="tiles"><div class="tile"><div class="h">매물 · ' + lsLab() + ' 전 대비</div>' +
           (lsNow != null ? '<div class="b">' + lsNow + '<small>개</small></div><div class="c ' + cc(lsNow - (lsOld || lsNow)) + '">' + (lsOld != null ? sgn(lsNow - lsOld) + ' · ' + sgn(pc(lsNow, lsOld)) + '%' : '비교 없음') + '</div>' : '<div class="c">아실에 없는 단지</div>') + '</div>' +
           '<div class="tile"><div class="h">거래 · ' + W.s1 + ' vs ' + W.s0 + '</div><div class="b">' + DC.a + '<small>건</small></div><div class="c ' + cc(DC.a - DC.b) + '">' + DC.b + '건 → ' + DC.a + '건' + (DC.b ? ' · ' + sgn(pc(DC.a, DC.b)) + '%' : '') + '</div></div></div>';
-        const GW = 300, GH = 74, bw = GW / 12, ly = v => 13 + (lmx === lmn ? 0.5 : (lmx - v) / (lmx - lmn)) * 20;   // 위 13~33 = 매물 선, 아래 42~74 = 거래 막대 (안 겹치게)
+        const GW = 300, GH = 74, bw = GW / NM, ly = v => 13 + (lmx === lmn ? 0.5 : (lmx - v) / (lmx - lmn)) * 20;   // 위 13~33 = 매물 선, 아래 42~74 = 거래 막대 (안 겹치게)
         h2 += '<svg class="mxg" viewBox="0 0 ' + GW + ' ' + (GH + 14) + '">' + cnt.map((c, i) => { const hh = c / cmx * 22, x = i * bw, inC = W.cur.indexOf(MS[i]) >= 0;
-            return '<rect x="' + (x + bw * 0.28) + '" y="' + (GH - hh) + '" width="' + (bw * 0.44) + '" height="' + Math.max(hh, 1) + '" rx="1.5" fill="' + (i === 11 ? '#D3D1C7' : inC ? '#378ADD' : '#B5D4F4') + '"/>' +
+            return '<rect x="' + (x + bw * 0.28) + '" y="' + (GH - hh) + '" width="' + (bw * 0.44) + '" height="' + Math.max(hh, 1) + '" rx="1.5" fill="' + (i === NM - 1 ? '#D3D1C7' : inC ? '#378ADD' : '#B5D4F4') + '"/>' +
               (c ? '<text x="' + (x + bw / 2) + '" y="' + (GH - hh - 2) + '" text-anchor="middle" class="bn">' + c + '</text>' : '') + '<text x="' + (x + bw / 2) + '" y="' + (GH + 12) + '" text-anchor="middle" class="ml">' + (MS[i].slice(5) * 1) + '</text>'; }).join('');
         const pts = lst.map((v, i) => v == null ? null : [i * bw + bw / 2, ly(v)]);
         let seg = [], path = ''; pts.forEach(p => { if (p) seg.push(p); else { if (seg.length > 1) path += '<polyline points="' + seg.map(q => q.join(',')).join(' ') + '" fill="none" stroke="#D85A30" stroke-width="1.6"/>'; seg = []; } });
         if (seg.length > 1) path += '<polyline points="' + seg.map(q => q.join(',')).join(' ') + '" fill="none" stroke="#D85A30" stroke-width="1.6"/>';
-        h2 += path + pts.map((p, i) => p ? '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.3" fill="#D85A30"/>' + (i === 11 || lst[i] === lmx || lst[i] === lmn ? '<text x="' + p[0] + '" y="' + (p[1] - 4) + '" text-anchor="middle" class="ln">' + lst[i] + '</text>' : '') : '').join('') + '</svg>' +
+        h2 += path + pts.map((p, i) => p ? '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.3" fill="#D85A30"/>' + (i === NM - 1 || lst[i] === lmx || lst[i] === lmn ? '<text x="' + p[0] + '" y="' + (p[1] - 4) + '" text-anchor="middle" class="ln">' + lst[i] + '</text>' : '') : '').join('') + '</svg>' +
           '<div class="mxl"><span><i style="background:#D85A30;height:2px"></i>매물(아실·단지 전체, 매달 1일)</span><span><i style="background:#378ADD"></i>거래(이 평형, 진한 = 비교한 달)</span></div>' +
           (AS && AS.j && AS.j.n != null ? '<div class="mxl">전세 매물 ' + AS.j.n + (AS.j.m != null ? ' · 1달 <span class="' + cc(AS.j.n - AS.j.m) + '">' + sgn(AS.j.n - AS.j.m) + '</span>' : '') + '</div>' : '') + '</div>';
         return h2; };
