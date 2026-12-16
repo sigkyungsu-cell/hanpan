@@ -1012,12 +1012,13 @@ function renderDeals(){
   const rows = DL.rows.filter(r => r.c >= cutS && vw(r) && inSel(r));
   const all = {}; DL.rows.forEach(r => (all[r.k] = all[r.k] || []).push(r));             // 단지·평형별 전체(흐름용)
   const t0 = new Date(DL.at), up = (t0.getMonth() + 1) + '/' + t0.getDate() + ' ' + String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
+  const syncH = '<span class="sync" title="' + up + ' 불러옴">' + rows.length + '건 <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span>';
   let h = '<div class="dbar"><span class="seg" id="dvSeg"><button data-dv="list" class="' + (S.dView !== 'table' ? 'on' : '') + '">목록</button><button data-dv="table" class="' + (S.dView === 'table' ? 'on' : '') + '">표</button></span>' + [['1w', '1주'], ['1m', '1달'], ['3m', '3달']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
     '<button class="chip' + (sel.size ? ' on' : '') + '" data-df="1">☰ ' + (sel.size ? dSelLabel() : '필터') + '</button>' +
-    '<span class="sync" title="' + up + ' 불러옴">' + rows.length + '건 <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
+    (S.dView === 'table' ? syncH : '') + '</div>';
   if (S.dView === 'table') return h + (rows.length ? dealTable(rows, all) : '<div class="empty">이 기간·조건에 실거래가 없어요.</div>');
   const gm = S.dGrp === 'date' || (S.dGrp !== 'cx' && S.dPer === '1w') ? 'date' : 'cx';      // 1주 = 날짜별, 1달·3달 = 단지별 (버튼으로 바꿀 수 있음)
-  h += '<div class="dbar"><span class="seg" id="dgSeg"><button data-dg="date" class="' + (gm === 'date' ? 'on' : '') + '">날짜별</button><button data-dg="cx" class="' + (gm === 'cx' ? 'on' : '') + '">단지별</button></span></div>';
+  h += '<div class="dbar"><span class="seg" id="dgSeg"><button data-dg="date" class="' + (gm === 'date' ? 'on' : '') + '">날짜별</button><button data-dg="cx" class="' + (gm === 'cx' ? 'on' : '') + '">단지별</button></span>' + syncH + '</div>';
   if (gm === 'cx' && rows.length) return h + dealByCx(rows);
   if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>';
   const days = {}; rows.forEach(r => (days[r.c] = days[r.c] || []).push(r));
