@@ -1349,7 +1349,8 @@ function keepView(fn, anchor){
   const key = vis ? (vis.classList.contains('cx2') ? '.cx2[data-k="' + CSS.escape(vis.dataset.k) + '"]' : vis.classList.contains('trc') ? '.trc' : null) : null;
   const off = vis ? vis.getBoundingClientRect().top : 0, y0 = window.scrollY;
   fn();
-  const el = key && document.querySelector('#main ' + key);
+  let el = key && document.querySelector('#main ' + key);
+  if (!el && vis && vis.classList.contains('cx2')) el = document.querySelector('#main .cx2[data-k^="' + CSS.escape(String(vis.dataset.k).split('|')[0]) + '|"]');   // 평형을 빼서 그 카드가 없어지면 같은 단지 다른 평형 카드
   if (el) window.scrollBy(0, el.getBoundingClientRect().top - off); else window.scrollTo(0, y0);
 }
 function bindDeals(){
