@@ -1614,7 +1614,8 @@ function chipAct(b){
   } else if (b.dataset.c === 'fav') S.fav = !S.fav;
   else if (b.dataset.c === 'cmp') S.cmp = !S.cmp;
   else if (b.dataset.c === 'mix'){ S.mixOn = !S.mixOn; window.scrollTo(0, 0); }
-  saveUI(); render();
+  if (b.dataset.v && S.tab === 'deal') keepView(() => { saveUI(); render(); });   // 실거래 탭은 평형을 바꿔도 보던 자리 그대로
+  else { saveUI(); render(); }
 }
 $('#seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.basis = b.dataset.b; saveUI(); render(); };
 $('#bInput').onclick = () => { S.input = !S.input; render(); };
