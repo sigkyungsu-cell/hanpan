@@ -253,6 +253,13 @@ nav.tb button .ic{font-family:inherit}
 .dfl .rw.me{font-weight:800;color:var(--acc)}
 .dfl .ft{display:flex;gap:8px;margin-top:6px}
 .dfl .ft button{height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:var(--acc)}
+.ht .tc br + .p{margin-left:0}
+.ht .tc.dhi{background:#FAEEDA}.ht .tc.dlo{background:#E6F1FB}
+.ht .tc .u{color:var(--up);font-weight:700}.ht .tc .dn{color:var(--down);font-weight:700}
+.ht .tc .mt{color:var(--faint);font-size:.85em;margin-left:.35em}
+.ht thead tr.tr th{top:0;height:2em;line-height:2em;padding:0 .6em;color:var(--acc);border-bottom:0}
+.ht thead tr.tr th span{position:sticky;left:calc(var(--bdw,5em) + .6em);display:inline-block}
+.dlg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:6px 0 0}.dlg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
 /* 표 한판 (시트처럼 한 장에) */
 .tbwrap{position:relative;margin:0 -16px;overflow:auto;background:#fff;border-top:1px solid var(--line);touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z,1));line-height:1.3}
@@ -365,7 +372,7 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
-  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'1m', dSel:[] };
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'1m', dSel:[], dView:'list', dStep:'auto' };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
@@ -994,9 +1001,10 @@ function renderDeals(){
   const rows = DL.rows.filter(r => r.c >= cutS && vw(r) && inSel(r));
   const all = {}; DL.rows.forEach(r => (all[r.k] = all[r.k] || []).push(r));             // 단지·평형별 전체(흐름용)
   const t0 = new Date(DL.at), up = (t0.getMonth() + 1) + '/' + t0.getDate() + ' ' + String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
-  let h = '<div class="dbar"><span class="lb">기간</span>' + [['1w', '1주'], ['1m', '1달'], ['3m', '3달']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
+  let h = '<div class="dbar"><span class="seg" id="dvSeg"><button data-dv="list" class="' + (S.dView !== 'table' ? 'on' : '') + '">목록</button><button data-dv="table" class="' + (S.dView === 'table' ? 'on' : '') + '">표</button></span>' + [['1w', '1주'], ['1m', '1달'], ['3m', '3달']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
     '<button class="chip' + (sel.size ? ' on' : '') + '" data-df="1">☰ ' + (sel.size ? dSelLabel() : '필터') + '</button>' +
     '<span class="sync" title="' + up + ' 불러옴">' + rows.length + '건 <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
+  if (S.dView === 'table') return h + (rows.length ? dealTable(rows, all) : '<div class="empty">이 기간·조건에 실거래가 없어요.</div>');
   if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>';
   const days = {}; rows.forEach(r => (days[r.c] = days[r.c] || []).push(r));
   Object.keys(days).sort().reverse().forEach(c => {
@@ -1019,6 +1027,42 @@ function renderDeals(){
   });
   return h;
 }
+/* 실거래 한판: 세로 최근 거래가 금액대 × 가로 급지 → 지역·생활권. 칸 = 단지·평형의 기간 안 마지막 거래 (직전 대비, 계약일, 3달 건수), 3달 신고가 노랑 · 신저가 파랑 */
+function dealTable(rows, all){
+  const last = {};
+  rows.forEach(r => { const x = last[r.k]; if (!x || r.c > x.c || (r.c === x.c && r.p > x.p)) last[r.k] = r; });
+  const cells = Object.values(last).map(r => {
+    const from = new Date(new Date(r.c).getTime() - 92 * 864e5).toISOString().slice(0, 10);
+    const H = (all[r.k] || []).filter(x => x.c >= from && x.c <= r.c).sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : 0);
+    const prev = H.filter(x => x !== r && (x.c < r.c || (x.c === r.c && x.p !== r.p))).pop();
+    const ps = H.map(x => x.p), hi = Math.max(...ps), lo = Math.min(...ps), n = H.length;
+    return { r, d: prev ? Math.round((r.p - prev.p) * 100) / 100 : null, n, hi: n > 1 && r.p >= hi, lo: n > 1 && r.p <= lo && r.p < hi };
+  });
+  const st = S.dStep, stepN = p => st === 'auto' ? (p >= 40 ? 5 : 1) : Number(st), band = p => { const n = stepN(p); return Math.floor(p / n + 1e-9) * n; };
+  const blab = b => { const n = stepN(b); return n === 1 ? b + '억대' : b + '~' + (b + n) + '억'; };
+  const colKey = r => (r.t || 9) * 100000 + r.o;
+  const cols = [], seen = {};
+  cells.map(x => x.r).sort((a, b) => colKey(a) - colKey(b)).forEach(r => { const k = r.r + '|' + r.b; if (!seen[k]){ seen[k] = 1; cols.push({ k, t: r.t || 0, r: r.r, b: r.b }); } });
+  const keys = [...new Set(cells.map(x => band(x.r.p)))].sort((a, b) => b - a);
+  const tspan = []; cols.forEach(c => { const l = tspan[tspan.length - 1]; if (l && l.t === c.t) l.n++; else tspan.push({ t: c.t, n: 1 }); });
+  let h = '<div class="tbbar"><span class="lb">묶음</span>' + [['auto', '자동'], ['1', '1억'], ['2', '2억'], ['5', '5억']].map(x => '<button class="chip' + (st === x[0] ? ' on' : '') + '" data-dst="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+  h += '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht"><thead><tr class="tr"><th class="bd" rowspan="2">최근 거래가</th>' +
+    tspan.map(t => '<th colspan="' + t.n + '"><span>' + (t.t ? t.t + '급지' : '급지 미정') + '</span></th>').join('') + '</tr><tr class="b">' +
+    cols.map(c => '<th>' + esc((/^서울 /.test(c.r) ? shortR(c.r) : c.r) + ' · ' + (c.b || '-')) + '</th>').join('') + '</tr></thead><tbody>';
+  keys.forEach(b => {
+    h += '<tr data-k="' + b + '"><th class="bd">' + blab(b) + '</th>';
+    cols.forEach(c => {
+      const L = cells.filter(x => x.r.r + '|' + x.r.b === c.k && band(x.r.p) === b).sort((a, b2) => b2.r.p - a.r.p);
+      h += '<td>' + L.map(x => { const r = x.r, up = x.d > 0, dn = x.d < 0;
+        return '<span class="tc' + (x.hi ? ' dhi' : x.lo ? ' dlo' : '') + '" data-id="' + esc(r.id) + '"><span class="n">' + esc(r.n) + '</span>' + (r.a && S.views.length > 1 ? '<span class="y">' + r.a + '</span>' : '') +
+          '<br><span class="p num"><b>' + eok(r.p) + '</b>' + (x.d === null ? '' : ' <span class="' + (up ? 'u' : dn ? 'dn' : '') + '">' + (up ? '▲' : dn ? '▼' : '–') + (x.d ? eok(Math.abs(x.d)) : '') + '</span>') +
+          '<span class="mt">' + r.c.slice(5).replace('-', '/') + ' · ' + x.n + '건</span></span></span>'; }).join('') + '</td>';
+    });
+    h += '</tr>';
+  });
+  return h + '</tbody></table></div><div class="dlg"><span><i style="background:#FAEEDA"></i>3달 신고가</span><span><i style="background:#E6F1FB"></i>3달 신저가</span><span>▲▼ 직전 거래 대비 · 계약일 · 3달 건수</span></div>';
+}
+
 function dealFlow(list, c, r0){                          // 이 단지·평형의 최근 3달 거래 흐름 (작은 그래프 + 목록)
   const from = new Date(new Date(c).getTime() - 92 * 864e5).toISOString().slice(0, 10);
   const L = list.filter(x => x.c >= from).sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : 0);
@@ -1086,6 +1130,9 @@ function bindDeals(){
   M.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { S.dPer = b.dataset.per; saveUI(); render(); });
   const rl = M.querySelector('[data-dl]'); if (rl) rl.onclick = () => loadDeals(true);
   const df = M.querySelector('[data-df]'); if (df) df.onclick = dealFilterSheet;
+  M.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { S.dView = b.dataset.dv; saveUI(); render(); window.scrollTo(0, 0); });
+  M.querySelectorAll('[data-dst]').forEach(b => b.onclick = () => { S.dStep = b.dataset.dst; saveUI(); render(); });
+  if (S.dView === 'table'){ if ($('#tbw')) bindTable(); return; }
   M.querySelectorAll('.dcx').forEach(el => el.onclick = e => {
     const nv = e.target.closest('[data-nv]'), ed = e.target.closest('[data-ed]');
     if (nv){ e.stopPropagation(); openNaver(byId[nv.dataset.nv]); return; }
@@ -1096,6 +1143,7 @@ function bindDeals(){
 }
 
 /* ── 표 한판: 세로 금액대 × 가로 지역·생활권 (시트 한판처럼) — 손가락 두 개로 확대·축소 ── */
+function tbKey(){ return S.tab === 'deal' ? 'hp_tbpos_d' : 'hp_tbpos'; }
 function tableOn(){ return S.hpView === 'table'; }
 function tableScope(){ return mixOn() ? D.regions.filter(R => S.mix.some(k => k === 'R|' + R.name || k.indexOf('B|' + R.name + '|') === 0)) : regs(); }
 /* 표 묶음 금액: '1'·'2'·'5'(억 단위) 또는 직접 '10,12,15'(경계) — 매매·투자금 따로 기억 */
@@ -1166,9 +1214,9 @@ function tbFit(){ const w = $('#tbw'); if (!w) return; const top = w.getBounding
 function bindTable(){
   const w = $('#tbw'); if (!w) return;
   window.scrollTo(0, 0); tbFit();
-  const tp0 = LS.get('hp_tbpos', null);                       // 네이버 다녀와서 다시 그려도 보던 자리 그대로
+  const tp0 = LS.get(tbKey(), null);                       // 네이버 다녀와서 다시 그려도 보던 자리 그대로
   if (tp0){ w.scrollLeft = tp0.l || 0; w.scrollTop = tp0.t || 0; }
-  const keep = () => LS.set('hp_tbpos', { l: w.scrollLeft, t: w.scrollTop });
+  const keep = () => LS.set(tbKey(), { l: w.scrollLeft, t: w.scrollTop });
   w.addEventListener('scroll', () => { clearTimeout(keep.t); keep.t = setTimeout(keep, 120); }, { passive: true });
   w.addEventListener('click', e => { if (e.target.closest('.tc')) keep(); });
   const mg = document.querySelector('.tbbar [data-mg]'); if (mg) mg.onclick = () => { S.tbMerge = !S.tbMerge; tbHl = null; saveUI(); render(); };
@@ -1207,8 +1255,8 @@ function bindTable(){
   w.addEventListener('touchend', e => { if (e.touches.length < 2) p0 = null; }, { passive: true });
   w.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = w.getBoundingClientRect(); setZ(S.tz * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 }
-window.addEventListener('resize', () => { if (S.tab === 'hanpan' && tableOn()) tbFit(); });
-document.addEventListener('visibilitychange', () => { const w = $('#tbw'); if (document.visibilityState === 'hidden' && w) LS.set('hp_tbpos', { l: w.scrollLeft, t: w.scrollTop }); });
+window.addEventListener('resize', () => { if ((S.tab === 'hanpan' && tableOn()) || (S.tab === 'deal' && S.dView === 'table')) tbFit(); });
+document.addEventListener('visibilitychange', () => { const w = $('#tbw'); if (document.visibilityState === 'hidden' && w) LS.set(tbKey(), { l: w.scrollLeft, t: w.scrollTop }); });
 
 function openNaver(it){ const u = naverUrl(it); if (!u){ toast('네이버 링크가 없어요 — 시트 메뉴 “네이버 링크 채우기”'); return; }
   window.open(u, '_blank', 'noopener'); }
@@ -1270,7 +1318,7 @@ function linkPop(el, it){
   let x = Math.min(Math.max(8, r.left), innerWidth - w - 8), y = r.bottom + 6;
   if (y + h > innerHeight - 70) y = Math.max(8, r.top - h - 6);                      // 아래 탭바에 가리면 위로
   L.style.left = x + 'px'; L.style.top = y + 'px';
-  L.querySelector('a').onclick = () => { const w = $('#tbw'); if (w) LS.set('hp_tbpos', { l: w.scrollLeft, t: w.scrollTop }); setTimeout(linkOff, 50); };
+  L.querySelector('a').onclick = () => { const w = $('#tbw'); if (w) LS.set(tbKey(), { l: w.scrollLeft, t: w.scrollTop }); setTimeout(linkOff, 50); };
   L.querySelector('[data-l="e"]').onclick = () => { linkOff(); openEdit(it.id); };
   L.querySelector('[data-l="x"]').onclick = linkOff;
 }
