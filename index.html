@@ -395,7 +395,7 @@ const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
-  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'1m', dSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
+  bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'1m', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
 
@@ -567,7 +567,7 @@ function render(){
   $('#hHanpan').style.display = S.tab === 'hanpan' ? '' : 'none';
   $('#hPick').style.display = S.tab === 'pick' ? '' : 'none';
   $('#hTitle').style.display = S.tab === 'hanpan' || S.tab === 'pick' ? 'none' : '';
-  $('#bFilter').style.display = S.tab === 'hanpan' ? '' : 'none';
+  $('#bFilter').style.display = S.tab === 'hanpan' || S.tab === 'fav' ? '' : 'none';
   $('#bTable').style.display = S.tab === 'hanpan' ? '' : 'none';
   $('#bTable').classList.toggle('on', tableOn());
   $('#zbar') && $('#zbar').remove(); linkOff();
@@ -581,14 +581,15 @@ function render(){
   $('#mbText').textContent = S.navWith ? '입력 모드 — 누르면 네이버와 입력판이 같이 열려요' : '입력 모드 — 누르면 입력판이 열려요';
   $('#upd2').textContent = '';
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.b === S.basis));
-  const fc = filterCount(); $('#fLab').textContent = fc ? '필터 ' + fc : '필터'; $('#bFilter').classList.toggle('on', !!fc);
+  if (S.tab === 'fav'){ const n = (S.fSel || []).length; $('#fLab').textContent = n ? dSelLabel(true) : '필터'; $('#bFilter').classList.toggle('on', !!n); }
+  else { const fc = filterCount(); $('#fLab').textContent = fc ? '필터 ' + fc : '필터'; $('#bFilter').classList.toggle('on', !!fc); }
   renderChips();
   order = [];
   const M = $('#main');
   if (S.tab === 'pick'){ renderPickHead(); M.innerHTML = renderPick(); bindPickSearch(); return; }
   if (S.tab === 'hanpan' && tableOn()){ M.innerHTML = renderTable(); bindTable(); return; }
   if (S.tab === 'hanpan') M.innerHTML = renderHanpan();
-  else if (S.tab === 'fav') M.innerHTML = renderGroup(D.items.filter(it => it.f && pass(it)), '관심 단지(★)가 없어요.<br>단지를 길게 눌러 입력판에서 ★를 켤 수 있어요.');
+  else if (S.tab === 'fav'){ const fs = new Set(S.fSel || []); M.innerHTML = renderGroup(D.items.filter(it => it.f && pass(it) && (!fs.size || fs.has(it.r + '|' + it.b))), (fs.size ? '고른 지역·생활권에 관심 단지가 없어요.<br>☰ 필터에서 바꿔 보세요.' : '관심 단지(★)가 없어요.<br>단지를 길게 눌러 입력판에서 ★를 켤 수 있어요.')); }
   else if (S.tab === 'search') renderSearch();
   else if (S.tab === 'deal'){ M.innerHTML = renderDeals(); bindDeals(); }
   else M.innerHTML = renderMore();
@@ -600,7 +601,7 @@ function renderChips(){
   tl('[data-c="fav"]', hp, S.fav);
   tl('[data-c="cmp"]', true, S.cmp); $('#cmpLab').textContent = cm ? mLabel(cm) + ' 대비' : '대비';
   tl('[data-c="mix"]', hp && S.mix.length > 0, mixOn());
-  $('#bTable').hidden = !hp; $('#bFilter').hidden = !hp;
+  $('#bTable').hidden = !hp; $('#bFilter').hidden = !(hp || S.tab === 'fav');
 }
 function renderMix(){
   const list = D.items.filter(it => inMix(it) && pass(it, true));
@@ -1147,21 +1148,27 @@ function dealFlow(list, c, r0){                          // 이 단지·평형�
   return h;
 }
 /* 실거래 필터: 급지 · 지역 · 생활권 체크 (비우면 전체) — 키 '지역|생활권' */
-function dGroups(){
+function favRows(){       // 관심 단지를 실거래 필터와 같은 모양으로 (r 지역 · b 생활권 · t 급지 · o 순서)
+  const ord = {}; D.regions.forEach((R, i) => R.blocks.forEach((B, j) => ord[R.name + '|' + B.b] = i * 1000 + j));
+  return D.items.filter(it => it.f && S.views.indexOf(it.v) >= 0).map(it => ({ r: it.r, b: it.b, t: tierOf(it.r), o: ord[it.r + '|' + it.b] == null ? 1e6 : ord[it.r + '|' + it.b] }));
+}
+function fGroups(){ return dGroups(favRows()); }
+function dGroups(rows){
   const R = {};
-  (DL ? DL.rows : []).forEach(r => { if (!r.r) return; const g = R[r.r] = R[r.r] || { r: r.r, t: r.t || 0, o: r.o, bl: {} }; g.o = Math.min(g.o, r.o); const b = g.bl[r.b] = g.bl[r.b] || { b: r.b, o: r.o, n: 0 }; b.n++; });
+  (rows || (DL ? DL.rows : [])).forEach(r => { if (!r.r) return; const g = R[r.r] = R[r.r] || { r: r.r, t: r.t || 0, o: r.o, bl: {} }; g.o = Math.min(g.o, r.o); const b = g.bl[r.b] = g.bl[r.b] || { b: r.b, o: r.o, n: 0 }; b.n++; });
   return Object.values(R).sort((a, b) => ((a.t || 9) - (b.t || 9)) || (a.o - b.o)).map(g => ({ r: g.r, t: g.t, bl: Object.values(g.bl).sort((a, b) => a.o - b.o) }));
 }
-function dSelLabel(){
-  const G = dGroups(), sel = new Set(S.dSel || []), full = [], part = [];
+function dSelLabel(fav){
+  const G = fav ? fGroups() : dGroups(), sel = new Set((fav ? S.fSel : S.dSel) || []), full = [], part = [];
   G.forEach(g => { const k = g.bl.filter(b => sel.has(g.r + '|' + b.b)).length; if (k === g.bl.length) full.push(g); else if (k) part.push(g); });
   const tiers = [1, 2, 3, 4, 5, 0].filter(t => { const gs = G.filter(g => g.t === t); return gs.length && gs.every(g => full.indexOf(g) >= 0); });
   const n = full.length + part.length;
   if (tiers.length && !part.length && full.every(g => tiers.indexOf(g.t) >= 0)) return tiers.map(t => t ? t + '급지' : '미정').join('·');
   return n === 1 ? shortR((full[0] || part[0]).r) + (part.length ? ' 일부' : '') : n + '곳';
 }
-function dealFilterSheet(){
-  const G = dGroups(); let sel = new Set(S.dSel || []);
+function dealFilterSheet(fav){
+  fav = fav === true;
+  const G = fav ? fGroups() : dGroups(), rows = fav ? favRows() : DL.rows, sk = fav ? 'fSel' : 'dSel'; let sel = new Set(S[sk] || []);
   const all = () => G.reduce((a, g) => a.concat(g.bl.map(b => g.r + '|' + b.b)), []);
   const draw = () => {
     const tierChips = [1, 2, 3, 4, 5, 0].filter(t => G.some(g => g.t === t)).map(t => {
@@ -1173,12 +1180,12 @@ function dealFilterSheet(){
       return '<div style="margin:8px 0 2px"><button class="chip' + (on ? ' on' : some ? ' part' : '') + '" data-dr="' + esc(g.r) + '">' + (on ? '☑ ' : '☐ ') + esc(g.r) + ' <small style="color:var(--faint)">' + (g.t ? g.t + '급지' : '미정') + '</small></button></div>' +
         '<div class="optrow" style="padding-left:14px">' + g.bl.map(b => { const k = g.r + '|' + b.b, o = sel.has(k); return '<button class="chip sm' + (o ? ' on' : '') + '" data-db="' + esc(k) + '">' + (o ? '☑ ' : '☐ ') + esc(b.b || '생활권 없음') + ' <small>' + b.n + '</small></button>'; }).join('') + '</div>';
     }).join('');
-    const cnt = DL.rows.filter(r => !sel.size || sel.has(r.r + '|' + r.b)).length;
+    const cnt = rows.filter(r => !sel.size || sel.has(r.r + '|' + r.b)).length;
     $('#dfBody').innerHTML = '<div class="optrow"><button class="chip" data-da="1">☑ 전체 선택</button><button class="chip" data-da="0">☐ 전체 해제</button></div>' +
       '<div class="opt">급지</div><div class="optrow">' + tierChips + '</div><div class="opt">지역 · 생활권</div>' + regs;
-    $('#dfOk').textContent = (sel.size ? '적용 · ' + cnt + '건 (3달)' : '적용 · 전체');
+    $('#dfOk').textContent = (sel.size ? '적용 · ' + cnt + (fav ? '장' : '건 (3달)') : '적용 · 전체');
   };
-  openSheet('<h3>실거래 필터</h3><div class="hs">아무것도 안 고르면 전체예요. 급지·지역을 누르면 그 안 생활권이 한꺼번에 골라져요.</div><div id="dfBody"></div><div class="shfoot row"><button class="btn pri" id="dfOk">적용</button></div>');
+  openSheet('<h3>' + (fav ? '관심 단지 필터' : '실거래 필터') + '</h3><div class="hs">아무것도 안 고르면 전체예요. 급지·지역을 누르면 그 안 생활권이 한꺼번에 골라져요.</div><div id="dfBody"></div><div class="shfoot row"><button class="btn pri" id="dfOk">적용</button></div>');
   const tog = (ks, on) => ks.forEach(k => on ? sel.add(k) : sel.delete(k));
   $('#dfBody').onclick = e => {
     const a = e.target.closest('[data-da]'), t = e.target.closest('[data-dt]'), r = e.target.closest('[data-dr]'), b = e.target.closest('[data-db]');
@@ -1190,14 +1197,14 @@ function dealFilterSheet(){
     if (sel.size === all().length) sel = new Set();      // 다 고르면 = 전체
     draw();
   };
-  $('#dfOk').onclick = () => { S.dSel = [...sel]; saveUI(); closeSheet(); render(); };
+  $('#dfOk').onclick = () => { S[sk] = [...sel]; saveUI(); closeSheet(); render(); };
   draw();
 }
 function bindDeals(){
   const M = $('#main');
   M.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { S.dPer = b.dataset.per; saveUI(); render(); });
   const rl = M.querySelector('[data-dl]'); if (rl) rl.onclick = () => loadDeals(true);
-  const df = M.querySelector('[data-df]'); if (df) df.onclick = dealFilterSheet;
+  const df = M.querySelector('[data-df]'); if (df) df.onclick = () => dealFilterSheet();
   M.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { S.dView = b.dataset.dv; saveUI(); render(); window.scrollTo(0, 0); });
   M.querySelectorAll('[data-dst]').forEach(b => b.onclick = () => { S.dStep = b.dataset.dst; saveUI(); render(); });
   M.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => { S.dGrp = b.dataset.dg; saveUI(); render(); });
@@ -1437,7 +1444,7 @@ $('#prev').onclick = () => go(-1);
 $('#next').onclick = () => { if (mixOn()){ S.mixOn = false; saveUI(); render(); window.scrollTo(0, 0); toast('지역별 보기로 돌아왔어요'); } else go(1); };
 $('#rPick').onclick = () => { if (!D) return; if (mixOn()) filterSheet(); else regionSheet(); };
 $('#bTable').onclick = () => { S.hpView = tableOn() ? 'card' : 'table'; saveUI(); render(); window.scrollTo(0, 0); if (tableOn() && !LS.get('hp_tbtip', 0)){ LS.set('hp_tbtip', 1); toast('손가락 두 개로 확대·축소 · 좌우로 밀어서 보기', 3200); } };
-$('#bFilter').onclick = () => D && filterSheet();
+$('#bFilter').onclick = () => D && (S.tab === 'fav' ? dealFilterSheet(true) : filterSheet());
 $('#basis').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) chipAct(b); });
 $('#chips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) chipAct(b); };
 function chipAct(b){
