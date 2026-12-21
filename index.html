@@ -969,7 +969,7 @@ function scrollToCard(id){ const el = document.querySelector('.card[data-id="' +
    평형 번호는 입력판 '네이버 평형'에서 네이버 주소를 붙여 넣으면 시트에 저장돼요 (D.pyn = {단지번호|평형: '5-6-7'}) */
 function naverNo(it){
   const n = D && D.nv && D.nv[it.id]; if (n) return Number(n);
-  const m = it.u && it.u.match(/new\.land\.naver\.com\/complexes\/(\d+)/); return m ? Number(m[1]) : 0;
+  const m = typeof it.u === 'string' && it.u.match(/new\.land\.naver\.com\/complexes\/(\d+)/); return m ? Number(m[1]) : 0;
 }
 function pynOf(it){ const no = naverNo(it); return no && D && D.pyn ? D.pyn[no + '|' + it.v] || '' : ''; }
 function naverUrl(it){            // 12/16 폰에서 확인한 형식: 매매만 · 평형 · 낮은 가격순이 다 적용됨
@@ -978,7 +978,7 @@ function naverUrl(it){            // 12/16 폰에서 확인한 형식: 매매만
     const pn = pynOf(it);
     return 'https://fin.land.naver.com/complexes/' + no + '?tab=article&articleTradeTypes=A1' + (/\d/.test(pn) ? '&articlePyeongTypeNumbers=' + pn : '') + '&articleSortingType=PRICE_ASC';
   }
-  return it.u || '';
+  return typeof it.u === 'string' ? it.u : '';
 }
 /* 네이버에서 평형을 고른 주소 → {complexId, nums} */
 function parseNaverUrl(t){
@@ -1115,7 +1115,7 @@ function turnRank(list){
     const m = DL.turn && DL.turn.m && DL.turn.m[sid], as = asilOf(r.k);
     seen[sid] = { n: r.n, rg: /^서울 /.test(r.r || '') ? shortR(r.r) : (r.r || ''), b: r.b || '', h: m ? m[0] : 0, n3: m ? m[1] : 0, n12: m ? m[2] : 0, n6: m && m[3] != null ? m[3] : null, as, L: [r] }; C.push(seen[sid]); });
   C.forEach(x => { const c = dealCnt(x.L); x.da = c.a; x.db = c.b; x.ln = x.as && x.as.s && x.as.s.n != null ? x.as.s.n : null; x.lo = x.as && x.as.s ? x.as.s[lsK()] : null; });
-  const use = C.filter(x => met === 't' ? x.h > 0 : met === 'l' ? x.ln != null && x.lo != null && x.lo > 0 : (x.da + x.db) > 0);
+  const use = C.filter(x => met === 't' ? x.h > 0 : met === 'l' ? x.ln != null && x.lo != null && x.lo >= 10 :   /* 예전 매물이 10개 미만(입주 전 등)이면 %가 튀어서 뺌 */ (x.da + x.db) > 0);
   if (use.length < 2 && met === 't' && C.length < 2) return '';
   let L;
   const RD = DL.hist && DL.hist.rd, RA = DL.asil && DL.asil.rg, regionAll = md === 'rg' && (met === 'l' ? !!RA : !!RD);
