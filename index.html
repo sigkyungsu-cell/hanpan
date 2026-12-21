@@ -221,6 +221,8 @@ nav.tb button .ic{font-family:inherit}
 .seg.big{border-radius:10px}.seg.big button{height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:700}
 .row1 .sync{flex:1;text-align:right;font-size:12px;color:var(--faint)}
 .tools{display:flex;gap:6px;margin-top:8px}
+.hqbar{margin-top:8px}.hqbar .dqw{display:block}.hqbar .dqw input{height:36px;border-radius:10px}.hqbar .dqw button{top:6px}
+.hqo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.hqo button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);font-size:13.5px;font-weight:700;color:var(--acc)}
 .tools .tool{flex:1 1 0;min-width:0;height:46px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden}
 .tools .tool i{font-style:normal;font-size:15px;line-height:1;color:var(--ink)}
 .tools .tool.on{background:var(--acc);border-color:var(--acc);color:#fff}.tools .tool.on i{color:#fff}
@@ -417,6 +419,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
       <button class="tool" id="bFilter"><i>☰</i><span id="fLab">필터</span></button>
       <button class="tool" id="bInput"><i>✎</i>입력</button>
     </div>
+    <div class="hqbar" id="hqbar"><span class="dqw"><input id="hq" type="search" placeholder="단지 검색 (이 화면에서 찾기)" autocomplete="off"><button id="hqx" aria-label="지우기" hidden>✕</button></span></div>
     <div class="modebar" id="modebar"><span id="mbText">입력 모드 — 단지를 누르면 입력판이 열려요</span><button id="mbOff">끝내기</button></div>
   </header>
   <main id="main"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
@@ -530,6 +533,7 @@ function mixNames(list){
 function pass(it, useBand){
   if (S.views.indexOf(it.v) < 0) return false;
   if (S.fav && !it.f && S.tab === 'hanpan') return false;
+  if (S.tab === 'hanpan' && hqN && it.n.replace(/\s+/g, '').toLowerCase().indexOf(hqN) < 0) return false;
   if (useBand){
     const off = !mixOn() && S.off[it.r]; if (off && off.indexOf(it.b) >= 0) return false;
     const b = bandOf(it);
@@ -619,6 +623,7 @@ function render(){
   $('#bFilter').style.display = S.tab === 'hanpan' || S.tab === 'fav' ? '' : 'none';
   $('#bTable').style.display = S.tab === 'hanpan' ? '' : 'none';
   $('#bTable').classList.toggle('on', tableOn());
+  $('#hqbar').style.display = S.tab === 'hanpan' ? '' : 'none';
   $('#zbar') && $('#zbar').remove(); linkOff();
   $('#ttl').textContent = { hanpan:'한판', fav:'관심 단지', deal:'실거래', search:'검색', more:'더보기' }[S.tab];
   const showCtl = S.tab !== 'more' && S.tab !== 'pick';
@@ -662,7 +667,7 @@ function renderMix(){
   sub += ' · ' + esc(all ? '전 지역' : names.join(' · '));
   $('#rSub').innerHTML = sub;
   $('#prev').style.visibility = 'hidden'; $('#next').disabled = false; $('#next').textContent = '✕'; $('#next').setAttribute('aria-label', '같이 보기 끝내기');
-  if (!list.length) return '<div class="empty">고른 지역·생활권에 조건에 맞는 단지가 없어요.<br>필터에서 지역·생활권이나 평형을 바꿔 보세요.</div>';
+  if (!list.length) return hqElse() || '<div class="empty">고른 지역·생활권에 조건에 맞는 단지가 없어요.<br>필터에서 지역·생활권이나 평형을 바꿔 보세요.</div>';
   return '<div class="grid">' + bandsHTML(list, true) + '</div>';
 }
 function renderHanpan(){
@@ -678,9 +683,30 @@ function renderHanpan(){
   if (last) sub += ' · 확인 ' + esc(last.slice(5).replace('-', '/'));
   $('#rSub').innerHTML = sub;
   $('#prev').disabled = S.ri === 0; $('#next').disabled = S.ri === rs.length - 1;
-  if (!list.length) return '<div class="empty">조건에 맞는 단지가 없어요.<br>위의 평형 칩이나 필터를 바꿔 보세요.</div>';
+  if (!list.length) return hqElse(R.name) || '<div class="empty">조건에 맞는 단지가 없어요.<br>위의 평형 칩이나 필터를 바꿔 보세요.</div>';
   return '<div class="grid">' + bandsHTML(list) + '</div>';
 }
+/* 한판 검색: 이 화면에서 단지 이름으로 좁히기 · 없으면 다른 지역으로 이동 */
+let hqN = '';
+function hqElse(cur){
+  if (!hqN) return '';
+  const c = {}; D.items.forEach(it => { if (it.r !== cur && S.views.indexOf(it.v) >= 0 && it.n.replace(/\s+/g, '').toLowerCase().indexOf(hqN) >= 0) c[it.r] = (c[it.r] || 0) + 1; });
+  const rs = D.regions.filter(R => c[R.name]);
+  if (!rs.length) return '<div class="empty">“' + esc($('#hq').value) + '” 단지가 없어요.</div>';
+  return '<div class="empty">이 화면에는 “' + esc($('#hq').value) + '”가 없어요. 다른 지역에 있어요.<div class="hqo">' +
+    rs.slice(0, 12).map(R => '<button data-hqr="' + esc(R.name) + '">' + esc(R.name) + ' ' + c[R.name] + '</button>').join('') + '</div></div>';
+}
+(function(){
+  let t = 0; const inp = $('#hq'), x = $('#hqx');
+  const go = () => { hqN = inp.value.replace(/\s+/g, '').toLowerCase(); x.hidden = !inp.value; render(); };
+  inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(go, 200); });
+  x.onclick = () => { inp.value = ''; go(); };
+  $('#main').addEventListener('click', e => {
+    const b = e.target.closest('[data-hqr]'); if (!b) return;
+    const nm = b.dataset.hqr, i = S.hideR.indexOf(nm); if (i >= 0) S.hideR.splice(i, 1);
+    S.mixOn = false; S.hpView = 'card'; S.ri = Math.max(0, regs().findIndex(R => R.name === nm)); saveUI(); render(); window.scrollTo(0, 0);
+  });
+})();
 function renderGroup(list, emptyMsg){
   let last = ''; list.forEach(it => { if (it.chk > last) last = it.chk; });
   $('#upd2').textContent = list.length ? list.length + '곳' + (last ? ' · 확인 ' + last.slice(5).replace('-', '/') : '') : '';
@@ -1682,7 +1708,7 @@ function renderTable(){
   let sub = rs.length + '곳 · ' + list.length + '장';
   if (S.cmp){ const c = chgCount(list); if (c.u || c.d) sub += ' · ' + (c.u ? '<span class="up">▲' + c.u + '</span> ' : '') + (c.d ? '<span class="down">▼' + c.d + '</span>' : ''); }
   $('#rSub').innerHTML = sub;
-  if (!list.length) return '<div class="empty">조건에 맞는 단지가 없어요.<br>평형 칩이나 필터를 바꿔 보세요.</div>';
+  if (!list.length) return hqElse() || '<div class="empty">조건에 맞는 단지가 없어요.<br>평형 칩이나 필터를 바꿔 보세요.</div>';
   const cols = [];      // 단지가 있는 생활권만
   if (S.tbMerge) rs.forEach(R => { if (list.some(it => it.r === R.name)) cols.push({ r: R.name, b: '*', label: '전체 · 생활권 ' + R.blocks.length + '곳' }); });   // 생활권 합치기: 지역마다 한 칸
   else rs.forEach(R => R.blocks.forEach(B => { if (list.some(it => it.r === R.name && it.b === B.b)) cols.push({ r: R.name, b: B.b, label: String(B.label).replace(/\s+/g, ' ') }); }));
