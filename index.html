@@ -1472,6 +1472,17 @@ function taWin(per){
   const lb = a => { const f = Y[a[a.length - 1]] || '', t = Y[a[0]] || ''; return f ? f + '~' + (f.slice(0, 2) === t.slice(0, 2) ? Number(t.slice(3)) : t) + '월' : ''; };
   return { cur, prev, lab: lb(cur) + ' vs ' + lb(prev) };
 }
+/* 거래 증감 (지역별만): 시세랩 시군구 전체 단지 월별 매매 건수(모든 평형) — 직전 기간 vs 그 전 기간 */
+function taDealRegion(per){
+  const RD = (TA && TA.rd) || {}, Y = TA.yms || [], W = taWin(per), T = S.taT || [], sr = r => /^서울 /.test(r) ? shortR(r) : r;
+  const mk = i => Y[i] ? '20' + Y[i].slice(0, 2) + '-' + Y[i].slice(3, 5) : '';
+  const sum = (o, idx) => idx.reduce((a, i) => { const k = mk(i); return a + Object.keys(o.c || {}).reduce((b, c) => b + ((o.c[c] || {})[k] || 0), 0); }, 0);
+  const hh = v => v >= 10000 ? (Math.round(v / 1000) / 10) + '만세대' : v.toLocaleString() + '세대';
+  const L = (TA.R || []).filter(r => RD[r] && (!T.length || T.indexOf(tierOf(r) || 0) >= 0) && (!dq || dqHit(r)))
+    .map(r => { const o = RD[r], a = sum(o, W.cur), b = sum(o, W.prev); return { r, o, a, b, y: b ? (a - b) / b * 100 : 0 }; }).filter(x => x.a + x.b > 0).sort((x, z) => z.y - x.y);
+  const rows = L.map((x, i) => '<div class="tar"><span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + esc(sr(x.r)) + '</b><span>' + (tierOf(x.r) ? tierOf(x.r) + '급지 · ' : '') + x.o.n.toLocaleString() + '단지 · ' + hh(x.o.h) + '</span></span><span class="tv ' + (x.y > 0 ? 'up' : x.y < 0 ? 'down' : '') + '">' + (x.y > 0 ? '+' : '') + Math.round(x.y) + '%<small>' + x.b.toLocaleString() + '→' + x.a.toLocaleString() + '건</small></span></div>').join('');
+  return '<div class="tal"><div class="tacap">' + W.lab + ' · 시군구 전체 단지 · 모든 평형 · 시세랩</div>' + (rows || '<div class="empty" style="padding:18px 0">거래 자료가 없어요. ↻를 눌러 주세요.</div>') + '</div>';
+}
 /* 매물 증감 (지역별만): 아실 시군구 전체 매매 매물, 지금 vs 3·6·12달 전 */
 function taListing(per){
   const RG = (TA && TA.rg) || {}, k = per === 3 ? 'q' : per === 6 ? 'h' : 'y', T = S.taT || [], sr = r => /^서울 /.test(r) ? shortR(r) : r;
@@ -1484,7 +1495,7 @@ function taListing(per){
 function taCondLab(){
   const T = (S.taT || []).slice().sort(), p = [];
   if (T.length) p.push(T.map(t => t || '미정').join('·') + (T.every(t => t) ? '급지' : ''));
-  if (S.taU === 'bl') p.push('생활권별'); else if (S.taU === 'rg') p.push('지역별');
+  if (S.taM === 'd' || S.taM === 'l') p.push('지역별'); else if (S.taU === 'bl') p.push('생활권별'); else if (S.taU === 'rg') p.push('지역별');
   if (S.taNF) p.push('★ 빼고');
   return p.join(' · ');
 }
@@ -1498,6 +1509,7 @@ function renderAll(){
   h += '<div class="tamt">' + [['t', '회전율'], ['d', '거래 증감'], ['l', '매물 증감']].map(x => '<button data-tam="' + x[0] + '" class="' + (MT === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
   if (!TA) return h + '<div class="empty">' + (taBusy ? '전체 단지 거래 불러오는 중… (처음 몇 초)' : '전체 거래를 못 불러왔어요. ↻를 눌러 주세요.') + '</div>';
   if (MT === 'l') return h + taListing(per);
+  if (MT === 'd') return h + taDealRegion(per);
   const U = MT === 'l' ? 'rg' : (S.taU || 'cx'), T = S.taT || [], yr = new Date().getFullYear(), sv = S.views.map(v => TAV[v]).filter(Boolean), vl = sv.length === 1 ? sv[0] + ' ' : '';
   const favK = {}, itK = {}; D && D.items.forEach(it => { if (it.k){ if (!itK[it.k]) itK[it.k] = it; if (it.f) favK[it.k] = 1; } });
   const C = [];
