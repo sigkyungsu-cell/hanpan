@@ -368,7 +368,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .dmbar{display:flex;align-items:center;gap:8px;padding:8px 12px 0}.dmbar .seg button{padding:4px 14px}
 .ta .rw{cursor:pointer}.ta .rw .v{min-width:62px}.ta .rw .v small{display:block;font-size:10.5px;font-weight:500;color:var(--sub);line-height:1.1}
 .ta .stb{border:0;background:transparent;font-size:15px;line-height:1;padding:0 2px;color:#B5BAC2;cursor:pointer;font-family:inherit}.ta .stb.on{color:#E0A100}
-.ta .ex{background:#F5F6F8;border-radius:8px;padding:6px 9px;margin:2px 0 6px 24px;font-size:12px;color:var(--sub)}.ta .ex div{display:flex;gap:8px;padding:1px 0}.ta .ex b{width:30px;color:var(--ink);font-weight:700;flex:none}.ta .ex .on b,.ta .ex .on span{color:var(--ink)}.ta .ex .rr{margin-left:auto;white-space:nowrap}.ta .ex .f{border-top:1px dashed #DDE0E5;margin-top:3px;padding-top:3px;display:block}
+.ta .ex{background:#F5F6F8;border-radius:8px;padding:6px 9px;margin:2px 0 6px 24px;font-size:12px;color:var(--sub)}.ta .ex div{display:flex;gap:8px;padding:1px 0}.ta .ex b{width:30px;color:var(--ink);font-weight:700;flex:none}.ta .ex .on b,.ta .ex .on span{color:var(--ink)}.ta .ex .rr{margin-left:auto;white-space:nowrap}.ta .ex .nw{white-space:nowrap;min-width:0}.ta .ex .nw i{display:block;font-style:normal;font-size:11px;color:var(--faint,#999)}.ta .ex .f{border-top:1px dashed #DDE0E5;margin-top:3px;padding-top:3px;display:block}
 .tach{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 6px}.tach .chip{height:28px;padding:0 10px;font-size:12px}
 </style>
 </head>
@@ -1448,8 +1448,8 @@ function renderAll(){
       (x.g ? '' : ' <button class="stb' + (x.f ? ' on' : '') + '" data-taf="' + esc(x.k) + '" aria-label="관심">' + (x.f ? '★' : '☆') + '</button>') + '</b><span>' + esc(x.s) + '</span></span>' +
       '<span class="bar"><i style="width:' + Math.max(2, x.y / mx * 100).toFixed(0) + '%;background:' + col(x.y) + '"></i></span><span class="v">' + x.y.toFixed(1) + '%' + (x.ar ? '<small style="display:inline">' + x.ar + '</small>' : '') + '<small>' + (vl ? vl + ' ' : '') + moTxt(x.mo) + '</small></span></div>';
     if (!x.g && taOpen[x.k]){
-      r += '<div class="ex">' + TACL.filter(c => x.cl[c]).map(c => { const a = x.cl[c];
-        return '<div class="' + (sv.indexOf(c) >= 0 ? 'on' : '') + '"><b>' + c + '</b><span>' + PLAB[S.dPer] + ' ' + a[ni] + '건 · ' + moTxt(a[ni] / per) + '</span><span class="rr">' + (a[li] ? '<span class="down">' + eo(a[li]) + '</span>~<span class="up">' + eo(a[li + 1]) + '</span>' : '') + (a[9] ? ' · 최근 ' + eo(a[9]) + ' (' + Number(a[10].slice(2, 4)) + '/' + Number(a[10].slice(4, 6)) + ')' : '') + '</span></div>'; }).join('') +
+      r += '<div class="ex"><div style="font-size:11px;padding-bottom:2px">' + PLAB[S.dPer] + ' 거래 · 오른쪽 = 기간 최저~최고(억)</div>' + TACL.filter(c => x.cl[c]).map(c => { const a = x.cl[c];
+        return '<div class="' + (sv.indexOf(c) >= 0 ? 'on' : '') + '"><b>' + c + '</b><span class="nw">' + a[ni] + '건 · ' + moTxt(a[ni] / per) + (a[9] ? '<i>최근 ' + eo(a[9]) + ' (' + Number(a[10].slice(2, 4)) + '/' + Number(a[10].slice(4, 6)) + ')</i>' : '') + '</span><span class="rr">' + (a[li] ? '<span class="down">' + eo(a[li]) + '</span>~<span class="up">' + eo(a[li + 1]) + '</span>' : '–') + '</span></div>'; }).join('') +
         '<span class="f">모든 평형 ' + (per === 12 ? x.n12 : per === 6 ? x.n6 : x.n3) + '건 ÷ ' + x.h.toLocaleString() + '세대' + (per < 12 ? ' × ' + (12 / per) : '') + ' = ' + x.y.toFixed(1) + '% · 1년 ' + (x.n12 / x.h * 100).toFixed(1) + '%</span></div>';
     }
     return r;
