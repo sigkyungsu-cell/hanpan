@@ -502,6 +502,7 @@ function api(name, extra){
     .then(j => { if (!j.ok){ const e = new Error(j.error || '실패'); e.badKey = !!j.badKey; throw e; } if (j.v && j.data && !j.data.same) j.data._v = j.v; return j.data; });
 }
 function load(manual, retry){
+  load.last = Date.now();
   if (manual) toast('시트에서 새로 불러오는 중…');
   const fresh = !manual && D && D._v && Date.now() - (D._at || 0) < 6 * 3600e3;      // 6시간 안이면 버전만 물어봄 (같으면 안 받음)
   api('data', fresh ? { v: D._v } : null).then(d => { if (d.same) return; d._at = Date.now(); setData(d); if (manual || retry) toast('최신 데이터로 바꿨어요'); })
@@ -997,6 +998,7 @@ function commit(goNext){
   if (nextId){ setTimeout(() => { openEdit(nextId); scrollToCard(nextId); }, 180); }
   else if (!Object.keys(p).length) toast('바뀐 값이 없어요');
 }
+function saveCache(){ clearTimeout(saveCache.t); saveCache.t = setTimeout(() => { saveCache.t = 0; LS.set('hp_cache', D); }, 1500); }   // 연달아 저장할 때 1.9MB 쓰기를 한 번으로
 function send(id, p, before){
   pending++; syncMark();
   saveQ = saveQ.then(() => new Promise(done => {
@@ -1004,7 +1006,8 @@ function send(id, p, before){
       const it = byId[id];
       if (it){ it.s = r.s; it.j = r.j; it.chk = r.chk; it.mm = r.mm; }
       if ('f' in p && it) D.items.forEach(x => { if (x.k && x.k === it.k) x.f = r.f; });
-      LS.set('hp_cache', D); pending--; syncMark(); render();
+      if (r._v && D._v) D._v = r._v;                      // 내가 고친 건 이미 반영됨 → 다음에 전체를 다시 받지 않게
+      saveCache(); pending--; syncMark(); render();
       toast(r.changed || 'f' in p ? '저장했어요 · ' + (it ? it.n : '') : '시트 값과 같아서 그대로 뒀어요', 1500); done();
     }).catch(e => {
       const it = byId[id]; if (it) Object.assign(it, before);
@@ -1848,7 +1851,7 @@ function bindTable(){
   w.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = w.getBoundingClientRect(); setZ(S.tz * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 }
 window.addEventListener('resize', () => { if ((S.tab === 'hanpan' && tableOn()) || (S.tab === 'deal' && S.dView === 'table')) tbFit(); });
-document.addEventListener('visibilitychange', () => { const w = $('#tbw'); if (document.visibilityState === 'hidden' && w) LS.set(tbKey(), { l: w.scrollLeft, t: w.scrollTop }); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveCache.t){ clearTimeout(saveCache.t); saveCache.t = 0; LS.set('hp_cache', D); } const w = $('#tbw'); if (document.visibilityState === 'hidden' && w) LS.set(tbKey(), { l: w.scrollLeft, t: w.scrollTop }); });
 
 function openNaver(it){ const u = naverUrl(it); if (!u){ toast('네이버 링크가 없어요 — 시트 메뉴 “네이버 링크 채우기”'); return; }
   window.open(u, '_blank', 'noopener'); }
@@ -2285,7 +2288,7 @@ function showInstall(){
   if (c && c.items) setData(c, true);
   load(false);
   document.addEventListener('visibilitychange', () => {          // 네이버 보고 돌아오거나 다시 열면 오래된 데이터 새로 받기
-    if (document.visibilityState === 'visible' && D && Date.now() - (D.at || 0) > 60 * 1000 && !pending) load(false);
+    if (document.visibilityState === 'visible' && D && Date.now() - (load.last || 0) > 60 * 1000 && !pending) load(false);
   });
 })();
 </script>
