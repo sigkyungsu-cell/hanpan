@@ -384,6 +384,8 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .gxd{padding:2px 0 10px 28px;border-bottom:1px solid #EEF0F3}.gxd table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}.gxd th{font-weight:500;color:var(--faint,#9AA0A8);text-align:right;padding:3px 0}.gxd td{text-align:right;padding:4px 0;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gxd th:first-child,.gxd td:first-child{text-align:left;width:46%}.gxd td:first-child{color:var(--ink)}.gxd td em{font-style:normal;color:#E0A100}.gxd tr[data-gm]{cursor:pointer}.gxd tr.sum td{border-top:1px solid #D5D9E0;color:var(--ink);font-weight:700;padding-top:6px}.gxd td.up{color:var(--up);font-weight:700}
 .gxf{background:#F5F6F8;border-radius:8px;padding:6px 9px;margin-top:6px;font-size:12px;color:var(--sub)}.gxf b{color:var(--ink)}
+.tamt{display:flex;margin:6px 12px 0;border-bottom:1px solid #E3E6EB}.tamt button{flex:1;border:0;background:transparent;padding:8px 0;font-size:13.5px;color:var(--sub);font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-1px}.tamt button.on{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.tacap{font-size:11.5px;color:var(--faint,#9AA0A8);padding:8px 0 2px}.tar .tv small{display:block;font-size:11px;font-weight:500;color:var(--sub);text-align:right}.tar .tv.up{color:var(--up)}.tar .tv.down{color:var(--down)}
 </style>
 </head>
 <body>
@@ -1107,7 +1109,7 @@ function dealCnt(list){
   return { a, b };
 }
 function turnRank(list){
-  const met = S.trMet || 't', md = S.trMode || 'cx', W = monWin();
+  const met = S.trMet || 't', md = 'cx', W = monWin();
   const seen = {}, C = [];
   list.forEach(r => { const sid = String(r.k).split('|')[0]; if (seen[sid]) { seen[sid].L.push(r); return; }
     const m = DL.turn && DL.turn.m && DL.turn.m[sid], as = asilOf(r.k);
@@ -1154,7 +1156,7 @@ function turnRank(list){
     : '매매 거래 건수(고른 평형) ' + W.lab + ' · 이번 달은 신고가 덜 돼서 뺌';
   const ft2 = regionAll ? ' · 지역 = 시군구 전체 단지 기준(관심 단지만 아님)' + (met === 'd' && W.n > 6 ? ', 지역 거래는 최근 6달 vs 그 전 6달' : '') : md === 'rg' || md === 'bl' ? ' · 관심 단지 합계' : '';
   return '<div class="trc"><div class="hd"><span class="sg">' + [['t', '회전율'], ['l', '매물 증감'], ['d', '거래 증감']].map(x => '<button data-trt="' + x[0] + '" class="' + (met === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span></div>' +
-    '<div class="hd"><span class="sg">' + [['cx', '단지'], ['bl', '생활권'], ['rg', '지역']].map(x => '<button data-trm="' + x[0] + '" class="' + (md === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span>' +
+    '<div class="hd">' +
     (met === 'l' ? '<span class="sg">' + ['w', 'm', 'p'].map(k => '<button data-lsp="' + k + '" class="' + ((k === 'p' ? ['w', 'm'].indexOf(S.lsPer) < 0 : S.lsPer === k) ? 'on' : '') + '">' + (k === 'p' ? '기간(' + PLAB[S.dPer] + ')' : LSP[k]) + '</button>').join('') + '</span>' : '') +
     '<span class="c">' + L.length + unit + '</span></div>' +
     (L.length ? rows : '<div class="ft" style="padding:6px 0">' + (met === 'l' ? '아실 매물 자료가 없어요 (↻ 새로)' : '비교할 거래가 없어요') + '</div>') +
@@ -1463,6 +1465,22 @@ function cxDetail(x, per, ni){
   return h + cxStar(x) + '</div>';
 }
 function cxStar(x){ return '<button class="cxs' + (x.f ? ' on' : '') + '" data-taf="' + esc(x.k) + '">' + (x.f ? '★ 관심 단지 (누르면 빼기)' : '☆ 관심 단지로 추가') + '</button>'; }
+/* 거래 증감 비교 달: 3개월 = 직전 3달 vs 그 전 3달, 6·12개월 = 직전 5달 vs 그 전 5달 (시세랩 자료가 이번 달 포함 12달뿐) */
+function taWin(per){
+  const Y = (TA && TA.yms) || [], n = Y.length, k = per === 3 ? 3 : 5, cur = [], prev = [];
+  for (let i = 1; i <= k; i++){ cur.push(n - 1 - i); prev.push(n - 1 - k - i); }
+  const lb = a => { const f = Y[a[a.length - 1]] || '', t = Y[a[0]] || ''; return f ? f + '~' + (f.slice(0, 2) === t.slice(0, 2) ? Number(t.slice(3)) : t) + '월' : ''; };
+  return { cur, prev, lab: lb(cur) + ' vs ' + lb(prev) };
+}
+/* 매물 증감 (지역별만): 아실 시군구 전체 매매 매물, 지금 vs 3·6·12달 전 */
+function taListing(per){
+  const RG = (TA && TA.rg) || {}, k = per === 3 ? 'q' : per === 6 ? 'h' : 'y', T = S.taT || [], sr = r => /^서울 /.test(r) ? shortR(r) : r;
+  const L = (TA.R || []).filter(r => RG[r] && RG[r].n != null && RG[r][k] && (!T.length || T.indexOf(tierOf(r) || 0) >= 0) && (!dq || dqHit(r)))
+    .map(r => ({ r, n: RG[r].n, o: RG[r][k], y: (RG[r].n - RG[r][k]) / RG[r][k] * 100 })).sort((a, b) => b.y - a.y);
+  const d = TA.dt && TA.dt[k] ? Number(TA.dt[k].slice(4, 6)) + '/' + Number(TA.dt[k].slice(6)) : '';
+  const rows = L.map((x, i) => '<div class="tar"><span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + esc(sr(x.r)) + '</b><span>' + (tierOf(x.r) ? tierOf(x.r) + '급지 · ' : '') + '시군구 전체 매매 매물</span></span><span class="tv ' + (x.y > 0 ? 'up' : x.y < 0 ? 'down' : '') + '">' + (x.y > 0 ? '+' : '') + Math.round(x.y) + '%<small>' + x.o.toLocaleString() + '→' + x.n.toLocaleString() + '</small></span></div>').join('');
+  return '<div class="tal"><div class="tacap">지금 vs ' + PLAB[S.dPer] + ' 전' + (d ? ' (' + d + ')' : '') + ' · 아실 · 지역별만 (단지 매물은 관심 탭·단지 눌러서)</div>' + (rows || '<div class="empty" style="padding:18px 0">매물 자료가 없어요. ↻를 눌러 주세요.</div>') + '</div>';
+}
 function taCondLab(){
   const T = (S.taT || []).slice().sort(), p = [];
   if (T.length) p.push(T.map(t => t || '미정').join('·') + (T.every(t => t) ? '급지' : ''));
@@ -1476,8 +1494,11 @@ function renderAll(){
   const cl = taCondLab();
   let h = dmBar() + '<div class="dbar dstk"><span class="seg">' + [['3m', '3개월'], ['6m', '6개월'], ['12m', '12개월']].map(x => '<button data-per="' + x[0] + '" class="' + (S.dPer === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span>' +
     '<button class="chip' + (cl ? ' on' : '') + '" data-tacond="1">조건' + (cl ? ' · ' + esc(cl) : '') + '</button><span class="sync"><button class="chip" data-tal="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
+  const MT = S.taM || 't';
+  h += '<div class="tamt">' + [['t', '회전율'], ['d', '거래 증감'], ['l', '매물 증감']].map(x => '<button data-tam="' + x[0] + '" class="' + (MT === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
   if (!TA) return h + '<div class="empty">' + (taBusy ? '전체 단지 거래 불러오는 중… (처음 몇 초)' : '전체 거래를 못 불러왔어요. ↻를 눌러 주세요.') + '</div>';
-  const U = S.taU || 'cx', T = S.taT || [], yr = new Date().getFullYear(), sv = S.views.map(v => TAV[v]).filter(Boolean), vl = sv.length === 1 ? sv[0] + ' ' : '';
+  if (MT === 'l') return h + taListing(per);
+  const U = MT === 'l' ? 'rg' : (S.taU || 'cx'), T = S.taT || [], yr = new Date().getFullYear(), sv = S.views.map(v => TAV[v]).filter(Boolean), vl = sv.length === 1 ? sv[0] + ' ' : '';
   const favK = {}, itK = {}; D && D.items.forEach(it => { if (it.k){ if (!itK[it.k]) itK[it.k] = it; if (it.f) favK[it.k] = 1; } });
   const C = [];
   TA.L.forEach(e => {
@@ -1491,19 +1512,21 @@ function renderAll(){
     }
     let n3 = 0, n6 = 0, n12 = 0, sel = 0; Object.keys(cls).forEach(c => { n3 += cls[c][0]; n6 += cls[c][1]; n12 += cls[c][2]; if (sv.indexOf(c) >= 0) sel += cls[c][ni]; });
     if (!sel && !dq) return;
-    C.push({ k, s: e[0], n: e[1], r, b: TA.B[e[3]], t, h: hh, f, n3, n6, n12, sel });
+    C.push({ k, s: e[0], n: e[1], r, b: TA.B[e[3]], t, h: hh, f, n3, n6, n12, sel, mt: e[8] || [] });
   });
   const sr = r => /^서울 /.test(r) ? shortR(r) : r;
   let L;
   if (U === 'cx' || dq) L = C.map(x => Object.assign(x, { sub: sr(x.r) + ' · ' + x.h.toLocaleString() + '세대' }));
   let cut = 0;
   const hhTxt = v => v >= 10000 ? (Math.round(v / 1000) / 10) + '만세대' : v.toLocaleString() + '세대';
-  if (!(U === 'cx' || dq)){ const g = {}; C.forEach(x => { const gk = U === 'bl' ? x.r + '|' + x.b : x.r, o = g[gk] = g[gk] || { k: gk, n: U === 'bl' ? x.b : sr(x.r), r: x.r, g: 1, h: 0, n3: 0, n6: 0, n12: 0, sel: 0, c: 0, m: [] };
-      ['h', 'n3', 'n6', 'n12', 'sel'].forEach(f => o[f] += x[f]); o.c++; o.m.push(x); });
+  const W = taWin(per); C.forEach(x => { x.dc = W.cur.reduce((a, i) => a + (x.mt[i] || 0), 0); x.dp = W.prev.reduce((a, i) => a + (x.mt[i] || 0), 0); });
+  if (!(U === 'cx' || dq)){ const g = {}; C.forEach(x => { const gk = U === 'bl' ? x.r + '|' + x.b : x.r, o = g[gk] = g[gk] || { k: gk, n: U === 'bl' ? x.b : sr(x.r), r: x.r, g: 1, h: 0, n3: 0, n6: 0, n12: 0, sel: 0, c: 0, dc: 0, dp: 0, m: [] };
+      ['h', 'n3', 'n6', 'n12', 'sel', 'dc', 'dp'].forEach(f => o[f] += x[f]); o.c++; o.m.push(x); });
     L = Object.values(g).filter(o => { if (S.taG !== false && o.h < 1000){ cut++; return false; } return true; })      // 1,000세대 미만 생활권·지역은 기본으로 뺌
       .map(o => Object.assign(o, { sub: (U === 'bl' ? sr(o.r) + ' · ' : '') + o.c + '단지 · ' + hhTxt(o.h) })); }
   L.forEach(x => { const c = tCalc(x.h, x.n3, x.n12, x.n6); x.y = x.h ? c.y : 0; x.mo = x.sel / per; });
-  L.sort((a, b) => b.y - a.y);
+  if (MT === 'd'){ const grp = !(U === 'cx' || dq); L = L.filter(x => x.dc + x.dp > 0); L.forEach(x => { x.dy = grp ? (x.dp ? (x.dc - x.dp) / x.dp * 100 : 100) : x.dc - x.dp; }); L.sort((a, b) => b.dy - a.dy || b.dc - a.dc); }
+  else L.sort((a, b) => b.y - a.y);
   const mx = L.length ? L[0].y || 1 : 1, mn = L.length ? L[Math.min(L.length, 50) - 1].y : 0;
   const col = y => { const q = mx === mn ? 0.5 : Math.max(0, Math.min(1, (y - mn) / (mx - mn))), a = [150, 150, 150], b = [200, 50, 45]; return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * q)).join(',') + ')'; };
   const nOf = x => per === 3 ? x.n3 : per === 6 ? x.n6 : x.n12;
@@ -1512,7 +1535,8 @@ function renderAll(){
       return '<tr data-gm="' + esc(x.k) + '" data-n="' + esc(x.n) + '" data-r="' + esc(x.r) + '" data-s="' + esc(x.s) + '"><td>' + esc(x.n) + (x.f ? ' <em>★</em>' : '') + '</td><td>' + nOf(x) + '</td><td>' + x.h.toLocaleString() + '</td><td class="' + (y > o.y * 1.5 && y - o.y >= 1 ? 'up' : '') + '">' + y.toFixed(1) + '%</td></tr>'; }).join('') +
       '<tr class="sum"><td>합계</td><td>' + nOf(o) + '</td><td>' + o.h.toLocaleString() + '</td><td>' + o.y.toFixed(1) + '%</td></tr></table>' +
       '<div class="gxf">' + nOf(o) + '건' + (per < 12 ? ' × ' + (12 / per) : '') + ' ÷ ' + o.h.toLocaleString() + '세대 = <b>' + o.y.toFixed(1) + '%</b> · 단지를 누르면 그 단지로</div></div>'; };
-  let rows = L.slice(0, taShow).map((x, i) => '<div class="tar' + ((x.g ? taOpen['g|' + x.k] : taOpen[x.k]) ? ' op' : '') + '" data-tar="' + esc(x.k) + '"' + (x.g ? ' data-tag="1"' : ' data-r="' + esc(x.r) + '" data-s="' + esc(x.s) + '"') + '><span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + esc(x.n) + (x.f ? ' <em>★</em>' : '') + '</b><span>' + esc(x.sub) + ' · ' + vl + moTxt(x.mo) + '</span></span><span class="tv" style="color:' + col(x.y) + '">' + x.y.toFixed(1) + '%</span></div>' +
+  const val = x => MT === 'd' ? '<span class="tv ' + (x.dy > 0 ? 'up' : x.dy < 0 ? 'down' : '') + '">' + (x.dy > 0 ? '+' : '') + (x.g ? Math.round(x.dy) + '%' : x.dy + '건') + '<small>' + x.dp + '→' + x.dc + '건</small></span>' : '<span class="tv" style="color:' + col(x.y) + '">' + x.y.toFixed(1) + '%</span>';
+  let rows = (MT === 'd' ? '<div class="tacap">' + W.lab + ' · 모든 평형</div>' : '') + L.slice(0, taShow).map((x, i) => '<div class="tar' + ((x.g ? taOpen['g|' + x.k] : taOpen[x.k]) ? ' op' : '') + '" data-tar="' + esc(x.k) + '"' + (x.g ? (MT === 't' ? ' data-tag="1"' : '') : ' data-r="' + esc(x.r) + '" data-s="' + esc(x.s) + '"') + '><span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + esc(x.n) + (x.f ? ' <em>★</em>' : '') + '</b><span>' + esc(x.sub) + (MT === 't' ? ' · ' + vl + moTxt(x.mo) : '') + '</span></span>' + val(x) + '</div>' +
     (!x.g && taOpen[x.k] ? cxDetail(x, per, ni) : x.g && taOpen['g|' + x.k] ? grpDetail(x) : '')).join('');
   if (!L.length) rows = '<div class="empty" style="padding:18px 0">' + (dq ? '시트에 "' + esc(dq) + '" 단지가 없어요.' : '조건에 맞는 단지가 없어요.') + '</div>';
   const more = L.length > taShow ? '<div class="tamore" data-tamore="1">더 보기 · ' + L.length.toLocaleString() + (U === 'cx' || dq ? '단지' : '곳') + '</div>' : '';
@@ -1538,6 +1562,7 @@ function taCondSheet(){
 }
 function bindAll(M){
   const cb = M.querySelector('[data-tacond]'); if (cb) cb.onclick = taCondSheet;
+  M.querySelectorAll('[data-tam]').forEach(b => b.onclick = () => { S.taM = b.dataset.tam; taShow = 20; saveUI(); render(); });
   const mo = M.querySelector('[data-tamore]'); if (mo) mo.onclick = () => { taShow += 30; keepView(render); };
   const rl = M.querySelector('[data-tal]'); if (rl) rl.onclick = () => { CX = {}; loadTA(true); };
   M.querySelectorAll('[data-cxc]').forEach(b => b.onclick = e => { e.stopPropagation(); const p = b.dataset.cxc.split('|'), c = p.pop(); cxCls[p.join('|')] = c; keepView(render); });
