@@ -1044,11 +1044,20 @@ function loadDeals(force){
     .catch(e => { dlBusy = false; toast('실거래 불러오기 실패: ' + e.message, 4000); if (S.tab === 'deal' && !DL) render(); });
 }
 /* 실거래 줄: 서버가 준 시세랩 12달 거래(hist)를 펼쳐 씀, 없으면 '실거래 알림' 탭 기록 */
+/* 실거래 급지·순서는 앱에서 다시 계산: 급지 = 앱 TIER, 순서 = 설정 탭 지역·생활권 순서 (서버 캐시가 옛 급지여도 바로 맞음) */
+function dOrd(r, b){
+  if (!D) return null;
+  const i = D.regions.findIndex(R => R.name === r); if (i < 0) return { t: tierOf(r), o: 9e6 };
+  const R = D.regions[i], cl = x => String(x || '').replace(/^\d+위\s*/, '').replace(/\s+/g, ' ').trim();
+  let j = R.blocks.findIndex(B => B.b === b || cl(B.label) === cl(b)); if (j < 0) j = 999;
+  return { t: tierOf(r), o: i * 1000 + j };
+}
+let hrFor = null, hrD = null;
 function dRows(){
   if (!DL) return [];
   if (DL.hist && DL.hist.h){
-    if (!DL._hr){ const out = []; Object.keys(DL.hist.h).forEach(k => { const o = DL.hist.h[k];
-        o.d.forEach(x => out.push({ c: x[0], p: x[1], f: x[2], n: o.n, a: o.a, id: o.id, v: o.v, r: o.r, b: o.b, t: o.t, o: o.o, k })); });
+    if (!DL._hr || hrFor !== DL || hrD !== D){ hrFor = DL; hrD = D; const out = []; Object.keys(DL.hist.h).forEach(k => { const o = DL.hist.h[k];
+        const q = dOrd(o.r, o.b) || { t: o.t, o: o.o }; o.d.forEach(x => out.push({ c: x[0], p: x[1], f: x[2], n: o.n, a: o.a, id: o.id, v: o.v, r: o.r, b: o.b, t: q.t, o: q.o, k })); });
       out.sort((a, b) => a.c < b.c ? 1 : a.c > b.c ? -1 : b.p - a.p); Object.defineProperty(DL, '_hr', { value: out, enumerable: false, writable: true }); }
     return DL._hr;
   }
@@ -1154,7 +1163,7 @@ function renderDeals(){
   h += '<div class="dbar"><span class="seg" id="dgSeg"><button data-dg="date" class="' + (gm === 'date' ? 'on' : '') + '">날짜별</button><button data-dg="cx" class="' + (gm === 'cx' ? 'on' : '') + '">단지별</button></span>' + syncH + '</div>';
   const nk = {}; rows.forEach(r => nk[r.k] = 1);
   const noneL = Object.keys(all).filter(k => !nk[k] && vw(all[k][0]) && inSel(all[k][0])).map(k => all[k][0])
-    .concat(((DL.hist && DL.hist.none) || []).filter(x => vw(x) && inSel(x)).map(x => Object.assign({ z: 1 }, x)));
+    .concat(((DL.hist && DL.hist.none) || []).map(x => Object.assign({ z: 1 }, x, dOrd(x.r, x.b) || {})).filter(x => vw(x) && inSel(x)));
   const noneH = noneL.length ? '<div class="dnone"><b onclick="this.parentNode.classList.toggle(\'op\')">이 기간 거래 없는 관심 단지 ' + noneL.length + '<em>펼치기 ▾</em></b>' + noneL.sort((a, b) => (a.o || 0) - (b.o || 0)).map(x => '<span>' + esc(x.n) + ' ' + Math.round(x.a || 0) + (x.z ? ' <i>12달 없음</i>' : '') + '</span>').join('') + '</div>' : '';
   if (gm === 'cx' && rows.length) return h + dealByCx(rows) + noneH;
   if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>' + noneH;
