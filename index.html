@@ -365,6 +365,11 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .prow.hit{box-shadow:0 0 0 2px var(--acc)}
 .pcard.flash,.cchip.flash{animation:fl 1.4s}
 .dnone{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--card,#fff);font-size:12.5px;color:var(--faint,#888);line-height:1.9}.dnone b{display:block;color:inherit;font-weight:600;margin-bottom:2px}.dnone b{cursor:pointer}.dnone em{float:right;font-style:normal;font-weight:400;color:var(--faint,#999)}.dnone.op em{display:none}.dnone span{display:none;}.dnone.op span{display:inline-block;margin-right:10px;color:var(--ink,#333)}.dnone i{font-style:normal;font-size:11px;color:var(--faint,#999)}
+.dmbar{display:flex;align-items:center;gap:8px;padding:8px 12px 0}.dmbar .seg button{padding:4px 14px}
+.ta .rw{cursor:pointer}.ta .rw .v{min-width:62px}.ta .rw .v small{display:block;font-size:10.5px;font-weight:500;color:var(--sub);line-height:1.1}
+.ta .stb{border:0;background:transparent;font-size:15px;line-height:1;padding:0 2px;color:#B5BAC2;cursor:pointer;font-family:inherit}.ta .stb.on{color:#E0A100}
+.ta .ex{background:#F5F6F8;border-radius:8px;padding:6px 9px;margin:2px 0 6px 24px;font-size:12px;color:var(--sub)}.ta .ex div{display:flex;gap:8px;padding:1px 0}.ta .ex b{width:30px;color:var(--ink);font-weight:700;flex:none}.ta .ex .on b,.ta .ex .on span{color:var(--ink)}.ta .ex .rr{margin-left:auto;white-space:nowrap}.ta .ex .f{border-top:1px dashed #DDE0E5;margin-top:3px;padding-top:3px;display:block}
+.tach{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 6px}.tach .chip{height:28px;padding:0 10px;font-size:12px}
 </style>
 </head>
 <body>
@@ -1147,6 +1152,7 @@ function renderDeals(){
   loadDeals(false);
   if (!DL) return '<div class="empty">' + (dlBusy ? '실거래 불러오는 중…' : '실거래 기록이 없어요.<br>시트 메뉴 한판 → 실거래 알림 켜기') + '</div>';
   if (['3m', '6m', '12m'].indexOf(S.dPer) < 0) S.dPer = '3m';                // 예전 1주·1달 설정이면 3개월로
+  if (S.dMode === 'all') return renderAll();
   const per = { '3m': 92, '6m': 183, '12m': 366 }[S.dPer], cut = new Date(Date.now() - per * 864e5), cutS = cut.getFullYear() + '-' + String(cut.getMonth() + 1).padStart(2, '0') + '-' + String(cut.getDate()).padStart(2, '0');
   const vw = r => !r.v || S.views.indexOf(r.v) >= 0;
   const sel = selSet(false), inSel = r => !sel.size || sel.has(r.r + '|' + r.b);
@@ -1154,7 +1160,7 @@ function renderDeals(){
   const all = {}; AR.forEach(r => (all[r.k] = all[r.k] || []).push(r)); dAllK = all;             // 단지·평형별 전체(흐름용)
   const t0 = new Date(DL.at), up = (t0.getMonth() + 1) + '/' + t0.getDate() + ' ' + String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
   const syncH = '<span class="sync" title="' + up + ' 불러옴">' + rows.length + '건 <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span>';
-  let h = '<div class="dbar dstk"><span class="seg" id="dvSeg"><button data-dv="list" class="' + (S.dView !== 'table' ? 'on' : '') + '">목록</button><button data-dv="table" class="' + (S.dView === 'table' ? 'on' : '') + '">표</button></span>' + [['3m', '3개월'], ['6m', '6개월'], ['12m', '12개월']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
+  let h = dmBar() + '<div class="dbar dstk"><span class="seg" id="dvSeg"><button data-dv="list" class="' + (S.dView !== 'table' ? 'on' : '') + '">목록</button><button data-dv="table" class="' + (S.dView === 'table' ? 'on' : '') + '">표</button></span>' + [['3m', '3개월'], ['6m', '6개월'], ['12m', '12개월']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
     '<button class="chip' + (sel.size ? ' on' : '') + '" data-df="1" aria-label="필터">☰' + (sel.size ? ' ' + dSelLabel() : '') + '</button>' +
     (S.dView === 'table' ? syncH : '') + '</div>';
   if (S.dView === 'table') return h + (rows.length ? dealTable(rows, all) : '<div class="empty">이 기간·조건에 실거래가 없어요.</div>');
@@ -1393,9 +1399,87 @@ function keepView(fn, anchor){
   if (!el && vis && vis.classList.contains('cx2')) el = document.querySelector('#main .cx2[data-k^="' + CSS.escape(String(vis.dataset.k).split('|')[0]) + '|"]');   // 평형을 빼서 그 카드가 없어지면 같은 단지 다른 평형 카드
   if (el) window.scrollBy(0, el.getBoundingClientRect().top - off); else window.scrollTo(0, y0);
 }
+/* ───── 실거래 [관심 ★ | 전체] — 전체 = 시트의 모든 단지(시세랩) 거래회전율 순위 ───── */
+let TA = null, taBusy = false, taOpen = {}, taShow = 20;
+function dmBar(){ return '<div class="dmbar"><span class="seg"><button data-dm="fav" class="' + (S.dMode !== 'all' ? 'on' : '') + '">관심 ★</button><button data-dm="all" class="' + (S.dMode === 'all' ? 'on' : '') + '">전체</button></span></div>'; }
+function loadTA(force){
+  if (taBusy) return; if (!force && TA && Date.now() - TA.at < 6 * 3600e3) return;
+  taBusy = true; if (S.tab === 'deal' && S.dMode === 'all') render();
+  api('turnAll', force ? { force: 1 } : {}).then(d => { taBusy = false; TA = d; if (S.tab === 'deal' && S.dMode === 'all') render(); if (force) toast('전체 단지 거래를 새로 받았어요'); })
+    .catch(e => { taBusy = false; if (S.tab === 'deal' && S.dMode === 'all') render(); toast('전체 거래를 못 받았어요: ' + e.message, 3500); });
+}
+const TACL = ['59', '낀', '84', '대형'], TAV = { '전용59': '59', '낀평형': '낀', '전용84': '84' };
+function renderAll(){
+  loadTA(false);
+  const per = tPer(), ni = per === 3 ? 0 : per === 6 ? 1 : 2, li = per === 3 ? 3 : per === 6 ? 5 : 7;
+  let h = dmBar() + '<div class="dbar dstk">' + [['3m', '3개월'], ['6m', '6개월'], ['12m', '12개월']].map(x => '<button class="chip' + (S.dPer === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>').join('') +
+    '<span class="sync">' + (TA ? TA.L.length.toLocaleString() + '단지 ' : '') + '<button class="chip" data-tal="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
+  if (!TA) return h + '<div class="empty">' + (taBusy ? '전체 단지 거래 불러오는 중… (처음 몇 초)' : '전체 거래를 못 불러왔어요. ↻를 눌러 주세요.') + '</div>';
+  const U = S.taU || 'cx', T = S.taT || [], yr = new Date().getFullYear(), sv = S.views.map(v => TAV[v]).filter(Boolean);
+  const vl = sv.length === 1 ? sv[0] : sv.length === 3 ? '' : sv.join('·');
+  const favK = {}, itK = {}; D && D.items.forEach(it => { if (it.k){ if (!itK[it.k]) itK[it.k] = it; if (it.f) favK[it.k] = 1; } });
+  const chip = (attr, on, txt) => '<button class="chip' + (on ? ' on' : '') + '" ' + attr + '>' + txt + '</button>';
+  h += '<div class="tach">' + [['cx', '단지'], ['bl', '생활권'], ['rg', '지역']].map(x => chip('data-tau="' + x[0] + '"', U === x[0], x[1])).join('') + '<span style="width:6px"></span>' +
+    [1, 2, 3, 4, 5, 0].map(t => chip('data-tat="' + t + '"', T.indexOf(t) >= 0, t ? t + '급지' : '미정·지방')).join('') + '</div>' +
+    '<div class="tach">' + chip('data-tah="1"', S.taH !== false, '300세대 이상') + chip('data-tay="1"', S.taY !== false, '입주 2년 지난 단지') + chip('data-tanf="1"', !!S.taNF, '★ 빼고 보기') + '</div>';
+  const C = [];
+  TA.L.forEach(e => {
+    const r = TA.R[e[2]], t = tierOf(r), k = r + '|' + e[0], hh = e[5], cl = e[7] || {}, f = favK[k] ? 1 : (itK[k] ? 0 : e[6]);
+    if (T.length && T.indexOf(t || 0) < 0) return;
+    if (!hh || (S.taH !== false && hh < 300)) return;
+    if (S.taY !== false && e[4] && e[4] > yr - 2) return;
+    if (S.taNF && f) return;
+    let n3 = 0, n6 = 0, n12 = 0, sel = 0; Object.keys(cl).forEach(c => { n3 += cl[c][0]; n6 += cl[c][1]; n12 += cl[c][2]; if (sv.indexOf(c) >= 0) sel += cl[c][ni]; });
+    if (!sel) return;
+    C.push({ k, n: e[1], r, b: TA.B[e[3]], t, h: hh, y: e[4], f, n3, n6, n12, sel, cl });
+  });
+  let L;
+  if (U === 'cx') L = C.map(x => Object.assign(x, { s: (/^서울 /.test(x.r) ? shortR(x.r) : x.r) + ' · ' + x.h.toLocaleString() + '세대' }));
+  else { const g = {}; C.forEach(x => { const gk = U === 'bl' ? x.r + '|' + x.b : x.r, o = g[gk] = g[gk] || { k: gk, n: U === 'bl' ? x.b : (/^서울 /.test(x.r) ? shortR(x.r) : x.r), r: x.r, g: 1, h: 0, n3: 0, n6: 0, n12: 0, sel: 0, c: 0 };
+      ['h', 'n3', 'n6', 'n12', 'sel'].forEach(f => o[f] += x[f]); o.c++; });
+    L = Object.values(g).map(o => Object.assign(o, { s: (U === 'bl' ? (/^서울 /.test(o.r) ? shortR(o.r) : o.r) + ' · ' : '') + o.c + '단지 · ' + o.h.toLocaleString() + '세대' })); }
+  L.forEach(x => { const c = tCalc(x.h, x.n3, x.n12, x.n6); x.y = c.y; x.ar = c.ar; x.mo = x.sel / per; });
+  L.sort((a, b) => b.y - a.y);
+  const mx = L.length ? L[0].y || 1 : 1, mn = L.length ? L[Math.min(L.length, 50) - 1].y : 0;
+  const col = y => { const q = mx === mn ? 0.5 : Math.max(0, Math.min(1, (y - mn) / (mx - mn))), a = [179, 179, 179], b = [226, 75, 74]; return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * q)).join(',') + ')'; };
+  const eo = v => eok(v / 100), show = L.slice(0, taShow);
+  let rows = show.map((x, i) => {
+    let r = '<div class="rw" data-tar="' + esc(x.k) + '"><span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + esc(x.n) +
+      (x.g ? '' : ' <button class="stb' + (x.f ? ' on' : '') + '" data-taf="' + esc(x.k) + '" aria-label="관심">' + (x.f ? '★' : '☆') + '</button>') + '</b><span>' + esc(x.s) + '</span></span>' +
+      '<span class="bar"><i style="width:' + Math.max(2, x.y / mx * 100).toFixed(0) + '%;background:' + col(x.y) + '"></i></span><span class="v">' + x.y.toFixed(1) + '%' + (x.ar ? '<small style="display:inline">' + x.ar + '</small>' : '') + '<small>' + (vl ? vl + ' ' : '') + moTxt(x.mo) + '</small></span></div>';
+    if (!x.g && taOpen[x.k]){
+      r += '<div class="ex">' + TACL.filter(c => x.cl[c]).map(c => { const a = x.cl[c];
+        return '<div class="' + (sv.indexOf(c) >= 0 ? 'on' : '') + '"><b>' + c + '</b><span>' + PLAB[S.dPer] + ' ' + a[ni] + '건 · ' + moTxt(a[ni] / per) + '</span><span class="rr">' + (a[li] ? '<span class="down">' + eo(a[li]) + '</span>~<span class="up">' + eo(a[li + 1]) + '</span>' : '') + (a[9] ? ' · 최근 ' + eo(a[9]) + ' (' + Number(a[10].slice(2, 4)) + '/' + Number(a[10].slice(4, 6)) + ')' : '') + '</span></div>'; }).join('') +
+        '<span class="f">모든 평형 ' + (per === 12 ? x.n12 : per === 6 ? x.n6 : x.n3) + '건 ÷ ' + x.h.toLocaleString() + '세대' + (per < 12 ? ' × ' + (12 / per) : '') + ' = ' + x.y.toFixed(1) + '% · 1년 ' + (x.n12 / x.h * 100).toFixed(1) + '%</span></div>';
+    }
+    return r;
+  }).join('');
+  if (!L.length) rows = '<div class="empty" style="padding:18px 0">조건에 맞는 단지가 없어요.</div>';
+  const more = L.length > taShow ? '<div class="more" data-tamore="1">' + Math.min(L.length - taShow, 30) + '개 더 보기 · 전체 ' + L.length.toLocaleString() + (U === 'cx' ? '단지' : '곳') + '</div>' : '';
+  return h + '<div class="trc ta"><div class="hd"><b>거래회전율 순위</b><span class="c">' + L.length.toLocaleString() + (U === 'cx' ? '단지' : U === 'bl' ? '생활권' : '지역') + '</span></div>' + rows + more +
+    '<div class="ft">회전율 = ' + (per === 12 ? '최근 1년' : '직전 ' + per + '달(이번 달 제외) 1년 환산') + ' 모든 평형 매매 ÷ 세대수 · 오른쪽 월 = ' + (vl || '고른 평형') + ' 월평균 건수 · 고른 평형 거래 없는 단지는 뺌 · 시세랩 ' + TA.ym + ' · ↑↓ ' + (per === 12 ? '직전 3달이 1년보다' : '1년 평균보다') + ' 활발·뜸함</div></div>';
+}
+function bindAll(M){
+  M.querySelectorAll('[data-tau]').forEach(b => b.onclick = () => { S.taU = b.dataset.tau; taShow = 20; saveUI(); render(); });
+  M.querySelectorAll('[data-tat]').forEach(b => b.onclick = () => { const t = Number(b.dataset.tat), T = (S.taT || []).slice(), i = T.indexOf(t); i >= 0 ? T.splice(i, 1) : T.push(t); S.taT = T; taShow = 20; saveUI(); keepView(render); });
+  const tg = (a, f) => { const b = M.querySelector('[' + a + ']'); if (b) b.onclick = () => { f(); taShow = 20; saveUI(); keepView(render); }; };
+  tg('data-tah', () => S.taH = S.taH === false); tg('data-tay', () => S.taY = S.taY === false); tg('data-tanf', () => S.taNF = !S.taNF);
+  const mo = M.querySelector('[data-tamore]'); if (mo) mo.onclick = () => { taShow += 30; keepView(render); };
+  const rl = M.querySelector('[data-tal]'); if (rl) rl.onclick = () => loadTA(true);
+  M.querySelectorAll('[data-tar]').forEach(el => el.onclick = e => {
+    const sb = e.target.closest('[data-taf]');
+    if (sb){ e.stopPropagation(); const k = sb.dataset.taf, it = D && D.items.find(x => x.k === k);
+      if (!it){ toast('시트에서 이 단지 줄을 못 찾았어요'); return; }
+      const nf = !it.f; send(it.id, { f: nf }, { f: it.f }); D.items.forEach(x => { if (x.k === k) x.f = nf; }); render(); return; }
+    if (S.taU && S.taU !== 'cx') return;
+    const k = el.dataset.tar; taOpen[k] = !taOpen[k]; keepView(render);
+  });
+}
 function bindDeals(){
   const M = $('#main');
   const ds = M.querySelector('.dstk'); document.documentElement.style.setProperty('--dsh', (ds ? ds.offsetHeight : 0) + 'px');   // 날짜 머리가 필터 줄 아래에 붙도록
+  M.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => { S.dMode = b.dataset.dm; saveUI(); render(); window.scrollTo(0, 0); });
+  if (S.dMode === 'all'){ bindAll(M); M.querySelectorAll('[data-per]').forEach(b => b.onclick = () => keepView(() => { S.dPer = b.dataset.per; saveUI(); render(); })); return; }
   M.querySelectorAll('[data-trm]').forEach(b => b.onclick = () => keepView(() => { S.trMode = b.dataset.trm; trOpen = false; saveUI(); render(); }));
   M.querySelectorAll('[data-trt]').forEach(b => b.onclick = () => keepView(() => { S.trMet = b.dataset.trt; trOpen = false; saveUI(); render(); }));
   M.querySelectorAll('[data-lsp]').forEach(b => b.onclick = () => keepView(() => { S.lsPer = b.dataset.lsp; saveUI(); render(); }));
