@@ -1423,7 +1423,7 @@ function dqHit(n){ return !dq || dqN(n).indexOf(dqN(dq)) >= 0; }
 function dmBar(){ return '<div class="dmbar"><span class="seg"><button data-dm="fav" class="' + (S.dMode !== 'all' ? 'on' : '') + '">관심 ★</button><button data-dm="all" class="' + (S.dMode === 'all' ? 'on' : '') + '">전체</button></span>' +
   '<span class="dqw"><input id="dqIn" type="search" placeholder="단지 검색" value="' + esc(dq) + '" autocomplete="off">' + (dq ? '<button data-dqx="1" aria-label="지우기">✕</button>' : '') + '</span></div>'; }
 function loadTA(force){
-  if (taBusy) return; if (!force && TA && Date.now() - TA.at < 6 * 3600e3) return;
+  if (taBusy) return; if (!force && TA && TA.R && TA.rd && Date.now() - TA.at < 6 * 3600e3) return;   // 옛 형식(지역 목록 없음)이면 새로
   taBusy = true; if (S.tab === 'deal' && S.dMode === 'all') render();
   api('turnAll', force ? { force: 1 } : {}).then(d => { taBusy = false; TA = d; if (S.tab === 'deal' && S.dMode === 'all') render(); if (force) toast('전체 단지 거래를 새로 받았어요'); })
     .catch(e => { taBusy = false; if (S.tab === 'deal' && S.dMode === 'all') render(); toast('전체 거래를 못 받았어요: ' + e.message, 3500); });
