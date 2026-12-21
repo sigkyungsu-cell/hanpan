@@ -221,7 +221,17 @@ nav.tb button .ic{font-family:inherit}
 .seg.big{border-radius:10px}.seg.big button{height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:700}
 .row1 .sync{flex:1;text-align:right;font-size:12px;color:var(--faint)}
 .tools{display:flex;gap:6px;margin-top:8px}
-.tag.pkl{background:#F3F4F6;color:#4B5563}.tag.pkl b{font-weight:700}
+.tag.pkl{background:#F3F4F6;color:#4B5563}
+.ht.det td{min-width:0;padding:.22em .4em;white-space:nowrap;vertical-align:middle;border-bottom-color:#F3F4F6}
+.ht.det tr.last td{border-bottom-color:#D5D9E0}.ht.det .bd{vertical-align:middle;border-bottom-color:#D5D9E0}
+.ht.det td.v{text-align:right;font-variant-numeric:tabular-nums;color:#374151}.ht.det td.v b{font-weight:700;color:var(--ink)}
+.ht.det td.nm{max-width:8.5em;overflow:hidden;text-overflow:ellipsis}.ht.det td.nm .tc{display:inline;padding:0}
+.ht.det .c0{border-left:1px solid #D5D9E0}
+.ht.det .dn{color:var(--down);font-weight:700}.ht.det .u{color:var(--up);font-weight:700}
+.ht.det tbody tr td{background:#fff}.ht.det tbody tr.ev td,.ht.det tbody tr.ev .bd{background:#F7F8FA}
+.ht.det tbody tr.hl td,.ht.det tbody tr.hl .bd{background:#E3ECFA}.ht.det tbody td.fv{background:#FFF6D6}
+.ht.det thead tr.b th span{position:sticky;left:calc(var(--bdw,5em) + .6em);display:inline-block}
+.ht.det thead tr.f th{top:3.9em;height:1.8em;line-height:1.8em;padding:0 .4em;font-size:.82em;color:var(--sub);font-weight:600}.ht.det thead tr.f th.v{text-align:right}.tag.pkl b{font-weight:700}
 .hqbar{margin-top:8px}.hqbar .dqw{display:block}.hqbar .dqw input{height:36px;border-radius:10px}.hqbar .dqw button{top:6px}
 .hqo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.hqo button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);font-size:13.5px;font-weight:700;color:var(--acc)}
 .tools .tool{flex:1 1 0;min-width:0;height:46px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden}
@@ -447,7 +457,7 @@ const YC = y => y >= 2016 ? '#E5484D' : y >= 2010 ? '#3B6FD8' : y >= 2003 ? '#2E
 const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
-const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagPk:false, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
+const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagPk:false, tbDet:false, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
   bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'3m', trMode:'cx', trMet:'t', lsPer:'p', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
@@ -1693,7 +1703,8 @@ function tbBar(){
   return '<div class="tbbar"><span class="lb">' + (S.basis === 'i' ? '투자금' : '매매가') + ' 묶음</span>' +
     ['1', '2', '5'].map(n => '<button class="chip' + (st === n ? ' on' : '') + '" data-st="' + n + '">' + n + '억</button>').join('') +
     '<button class="chip' + (E ? ' on' : '') + '" data-st="c">' + (E ? '직접 ' + esc(E.map(x => eok(x)).join('·')) : '직접 정하기') + '</button>' +
-    '<span class="chip sep"></span><button class="chip' + (S.tbMerge ? ' on' : '') + '" data-mg="1">' + (S.tbMerge ? '☑' : '☐') + ' 생활권 합치기</button></div>';
+    '<span class="chip sep"></span><button class="chip' + (S.tbMerge ? ' on' : '') + '" data-mg="1">' + (S.tbMerge ? '☑' : '☐') + ' 생활권 합치기</button>' +
+    '<button class="chip' + (S.tbDet ? ' on' : '') + '" data-det="1">' + (S.tbDet ? '☑' : '☐') + ' 자세히</button></div>';
 }
 function tbStepSheet(){
   const cur = tbEdges(tbStepCur()), ph = S.basis === 'i' ? '1,1.5,2,2.5,3,4,5' : '6,8,10,12,15,20,25,30';
@@ -1720,6 +1731,7 @@ function renderTable(){
   const g = {}, keys = [], labs = {};
   list.forEach(it => { const v = valOf(it), t = v == null ? null : tbBand(v), k = t ? t.k : 'x'; if (t) labs[k] = t.lab; if (!g[k]){ g[k] = []; keys.push(k); } g[k].push(it); });
   keys.sort((a, b) => a === 'x' ? 1 : b === 'x' ? -1 : S.sort === 'desc' ? b - a : a - b);
+  if (S.tbDet) return tbDetail(cols, keys, g, labs, inCol);
   let h = tbBar() + '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht"><thead><tr class="r"><th class="bd" rowspan="2">' + (S.basis === 'i' ? '투자금' : '매매가') + '</th>';
   const spans = []; cols.forEach(c => { const l = spans[spans.length - 1]; if (l && l.r === c.r) l.n++; else spans.push({ r: c.r, n: 1 }); });
   spans.forEach(sp => h += '<th colspan="' + sp.n + '"><span>' + esc(sp.r) + '</span></th>');
@@ -1738,6 +1750,34 @@ function renderTable(){
   keys.forEach(k => cols.forEach(c => g[k].filter(it => inCol(it, c)).sort(sorter).forEach(it => order.push(it.id))));
   return h + '</tbody></table></div>';
 }
+/* 표 · 자세히: 시트 한판처럼 단지마다 매매·전세·투자·전고·전저·하락 칸 */
+function tbDetail(cols, keys, g, labs, inCol){
+  const F = ['단지', '매매', '전세', '투자', '전고', '전저', '하락'], NF = F.length, num = x => x == null || x === '' ? '' : eok(x);
+  let h = tbBar() + '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht det"><thead><tr class="r"><th class="bd" rowspan="3">' + (S.basis === 'i' ? '투자금' : '매매가') + '</th>';
+  const spans = []; cols.forEach(c => { const l = spans[spans.length - 1]; if (l && l.r === c.r) l.n++; else spans.push({ r: c.r, n: 1 }); });
+  spans.forEach(sp => h += '<th colspan="' + sp.n * NF + '"><span>' + esc(sp.r) + '</span></th>');
+  h += '</tr><tr class="b">' + cols.map(c => '<th colspan="' + NF + '" class="c0"><span>' + esc(c.label) + '</span></th>').join('') + '</tr>';
+  h += '<tr class="f">' + cols.map(() => F.map((f, i) => '<th class="' + (i ? 'v' : 'c0') + '">' + f + '</th>').join('')).join('') + '</tr></thead><tbody>';
+  keys.forEach((k, ki) => {
+    const lab = k === 'x' ? (S.basis === 's' ? '매매 없음' : '전세 없음') : labs[k];
+    const per = cols.map(c => g[k].filter(it => inCol(it, c)).sort(sorter)), n = Math.max(1, ...per.map(a => a.length));
+    for (let r = 0; r < n; r++){
+      h += '<tr class="' + (ki % 2 ? 'ev' : '') + (String(k) === String(tbHl) ? ' hl' : '') + (r === n - 1 ? ' last' : '') + '" data-k="' + esc(k) + '">' + (r ? '' : '<th class="bd" rowspan="' + n + '">' + esc(lab) + '</th>');
+      per.forEach(a => {
+        const it = a[r];
+        if (!it){ h += '<td class="c0"></td>' + '<td></td>'.repeat(NF - 1); return; }
+        const fv = it.f ? ' fv' : '', inv = it.s != null && it.j != null ? it.s - it.j : null, dr = it.pk && it.s != null ? Math.round((it.s - it.pk) / it.pk * 100) : null;
+        h += '<td class="c0 nm' + fv + '"><span class="tc" data-id="' + esc(it.id) + '">' + (it.f ? '★ ' : '') + esc(it.n) + '</span></td>' +
+          '<td class="v' + fv + '"><b>' + num(it.s) + '</b></td><td class="v' + fv + '">' + num(it.j) + '</td><td class="v' + fv + '">' + num(inv) + '</td>' +
+          '<td class="v' + fv + '">' + num(it.pk) + '</td><td class="v' + fv + '">' + num(it.lo) + '</td>' +
+          '<td class="v' + fv + '">' + (dr == null ? '' : '<span class="' + (dr < 0 ? 'dn' : 'u') + '">' + (dr > 0 ? '+' : '') + dr + '%</span>') + '</td>';
+      });
+      h += '</tr>';
+    }
+  });
+  keys.forEach(k => cols.forEach(c => g[k].filter(it => inCol(it, c)).sort(sorter).forEach(it => order.push(it.id))));
+  return h + '</tbody></table></div>';
+}
 function tbFit(){ const w = $('#tbw'); if (!w) return; const top = w.getBoundingClientRect().top + window.scrollY; w.style.height = Math.max(240, innerHeight - (top - window.scrollY) - 66 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0)) + 'px'; }
 function bindTable(){
   const w = $('#tbw'); if (!w) return;
@@ -1748,6 +1788,7 @@ function bindTable(){
   w.addEventListener('scroll', () => { clearTimeout(keep.t); keep.t = setTimeout(keep, 120); }, { passive: true });
   w.addEventListener('click', e => { if (e.target.closest('.tc')) keep(); });
   const mg = document.querySelector('.tbbar [data-mg]'); if (mg) mg.onclick = () => { S.tbMerge = !S.tbMerge; tbHl = null; saveUI(); render(); };
+  const dt = document.querySelector('.tbbar [data-det]'); if (dt) dt.onclick = () => { S.tbDet = !S.tbDet; saveUI(); render(); };
   document.querySelectorAll('.tbbar [data-st]').forEach(b => b.onclick = () => {
     if (b.dataset.st === 'c') return tbStepSheet();
     S.tbStep = Object.assign({ s: '1', i: '1' }, S.tbStep); S.tbStep[S.basis] = b.dataset.st; tbHl = null; saveUI(); render(); });
