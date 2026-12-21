@@ -601,8 +601,8 @@ function card(it, showRegion){
   if (showRegion) tags.push('<span class="tag rg">' + esc(shortR(it.r)) + (S.tagBlock ? ' · ' + esc(String(blockLabel(it)).replace(/\s+/g, ' ')) : '') + '</span>');
   else if (S.tagBlock) tags.push('<span class="tag">' + esc(blockLabel(it)) + '</span>');
   if (it.mm) tags.push('<span class="tag man">손입력' + (it.chk ? ' ' + esc(it.chk.slice(5).replace('-', '/')) : '') + '</span>');
-  if (S.tagPk && (it.pk || it.lo)){ const dr = it.pk && it.s != null ? Math.round((it.s - it.pk) / it.pk * 100) : null;
-    tags.push('<span class="tag pkl">' + [it.pk ? '전고 ' + eok(it.pk) : '', it.lo ? '전저 ' + eok(it.lo) : '', dr == null ? '' : '<b class="' + (dr < 0 ? 'down' : 'up') + '">' + (dr > 0 ? '+' : '') + dr + '%</b>'].filter(Boolean).join(' · ') + '</span>'); }
+  if (S.tagPk && (it.pk || it.lo)){ const dr = it.pk && it.s != null ? Math.round((it.s - it.pk) / it.pk * 100) : null, ur = it.lo && it.s != null ? Math.round((it.s - it.lo) / it.lo * 100) : null;
+    tags.push('<span class="tag pkl">' + [it.pk ? '전고 ' + eok(it.pk) : '', it.lo ? '전저 ' + eok(it.lo) : '', dr == null ? '' : '하락 <b class="' + (dr < 0 ? 'down' : 'up') + '">' + (dr > 0 ? '+' : '') + dr + '%</b>', ur == null ? '' : '상승 <b class="' + (ur < 0 ? 'down' : 'up') + '">' + (ur > 0 ? '+' : '') + ur + '%</b>'].filter(Boolean).join(' · ') + '</span>'); }
   else if (S.tagDrop && it.pk && it.s != null){ const dr = Math.round((it.s - it.pk) / it.pk * 100); if (dr < 0) tags.push('<span class="tag dn">전고 ' + dr + '%</span>'); }
   if (!it.u) tags.push('<span class="tag nolink">링크 없음</span>');
   return '<div class="card" data-id="' + esc(it.id) + '">' +
@@ -903,7 +903,7 @@ function optSheet(){
   const h = '<h3>카드 표시 설정</h3><div class="opt">꼬리표</div><div class="optrow">' +
     '<button class="chip' + (S.tagBlock ? ' on' : '') + '" data-o="tagBlock">생활권</button>' +
     '<button class="chip' + (S.tagDrop ? ' on' : '') + '" data-o="tagDrop">전고점 대비 하락률</button>' +
-    '<button class="chip' + (S.tagPk ? ' on' : '') + '" data-o="tagPk">전고·전저·하락률</button></div>' +
+    '<button class="chip' + (S.tagPk ? ' on' : '') + '" data-o="tagPk">전고·전저·하락·상승</button></div>' +
     '<div class="opt">금액대 묶음</div><div class="optrow">' +
     '<button class="chip' + (S.bandMode === 'auto' ? ' on' : '') + '" data-bm="auto">자동 (10억↑ 2억 · 20억↑ 5억 · 40억↑ 10억)</button>' +
     '<button class="chip' + (S.bandMode === '1' ? ' on' : '') + '" data-bm="1">1억 단위 (시트 한판과 같게)</button></div>' +
@@ -1761,7 +1761,7 @@ function renderTable(){
   return h + '</tbody></table></div>';
 }
 /* 표 · 자세히: 단지마다 고른 칸(매매·전세·투자·전고·전저·하락)만, 선 적게 */
-const TBF = [['s', '매매'], ['j', '전세'], ['i', '투자'], ['pk', '전고'], ['lo', '전저'], ['dr', '하락']];
+const TBF = [['s', '매매'], ['j', '전세'], ['i', '투자'], ['pk', '전고'], ['lo', '전저'], ['dr', '하락'], ['ur', '상승']];
 let tbPickOpen = false;
 function tbPick(){
   if (!S.tbDet || !tbPickOpen) return '';
@@ -1775,6 +1775,7 @@ function tbDetail(cols, keys, g, labs, inCol){
     if (k === 'i') return it.s != null && it.j != null ? num(it.s - it.j) : '';
     if (k === 'pk') return num(it.pk);
     if (k === 'lo') return num(it.lo);
+    if (k === 'ur'){ if (!it.lo || it.s == null) return ''; const u = Math.round((it.s - it.lo) / it.lo * 100); return '<span class="' + (u < 0 ? 'dn' : 'u') + '">' + (u > 0 ? '+' : '') + u + '%</span>'; }
     if (!it.pk || it.s == null) return '';
     const d = Math.round((it.s - it.pk) / it.pk * 100); return '<span class="' + (d < 0 ? 'dn' : 'u') + '">' + (d > 0 ? '+' : '') + d + '%</span>';
   };
