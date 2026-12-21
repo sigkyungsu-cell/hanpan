@@ -221,6 +221,7 @@ nav.tb button .ic{font-family:inherit}
 .seg.big{border-radius:10px}.seg.big button{height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:700}
 .row1 .sync{flex:1;text-align:right;font-size:12px;color:var(--faint)}
 .tools{display:flex;gap:6px;margin-top:8px}
+.tag.pkl{background:#F3F4F6;color:#4B5563}.tag.pkl b{font-weight:700}
 .hqbar{margin-top:8px}.hqbar .dqw{display:block}.hqbar .dqw input{height:36px;border-radius:10px}.hqbar .dqw button{top:6px}
 .hqo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.hqo button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);font-size:13.5px;font-weight:700;color:var(--acc)}
 .tools .tool{flex:1 1 0;min-width:0;height:46px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden}
@@ -446,7 +447,7 @@ const YC = y => y >= 2016 ? '#E5484D' : y >= 2010 ? '#3B6FD8' : y >= 2003 ? '#2E
 const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
-const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
+const UI0 = { ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagPk:false, tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
   bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'3m', trMode:'cx', trMet:'t', lsPer:'p', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
@@ -581,7 +582,9 @@ function card(it, showRegion){
   if (showRegion) tags.push('<span class="tag rg">' + esc(shortR(it.r)) + (S.tagBlock ? ' · ' + esc(String(blockLabel(it)).replace(/\s+/g, ' ')) : '') + '</span>');
   else if (S.tagBlock) tags.push('<span class="tag">' + esc(blockLabel(it)) + '</span>');
   if (it.mm) tags.push('<span class="tag man">손입력' + (it.chk ? ' ' + esc(it.chk.slice(5).replace('-', '/')) : '') + '</span>');
-  if (S.tagDrop && it.pk && it.s != null){ const dr = Math.round((it.s - it.pk) / it.pk * 100); if (dr < 0) tags.push('<span class="tag dn">전고 ' + dr + '%</span>'); }
+  if (S.tagPk && (it.pk || it.lo)){ const dr = it.pk && it.s != null ? Math.round((it.s - it.pk) / it.pk * 100) : null;
+    tags.push('<span class="tag pkl">' + [it.pk ? '전고 ' + eok(it.pk) : '', it.lo ? '전저 ' + eok(it.lo) : '', dr == null ? '' : '<b class="' + (dr < 0 ? 'down' : 'up') + '">' + (dr > 0 ? '+' : '') + dr + '%</b>'].filter(Boolean).join(' · ') + '</span>'); }
+  else if (S.tagDrop && it.pk && it.s != null){ const dr = Math.round((it.s - it.pk) / it.pk * 100); if (dr < 0) tags.push('<span class="tag dn">전고 ' + dr + '%</span>'); }
   if (!it.u) tags.push('<span class="tag nolink">링크 없음</span>');
   return '<div class="card" data-id="' + esc(it.id) + '">' +
     '<div class="l"><div class="nm">' + (it.f ? '<span class="st">★</span>' : '') + '<span class="t">' + esc(it.n) + '</span>' +
@@ -880,7 +883,8 @@ function filterSheet(){
 function optSheet(){
   const h = '<h3>카드 표시 설정</h3><div class="opt">꼬리표</div><div class="optrow">' +
     '<button class="chip' + (S.tagBlock ? ' on' : '') + '" data-o="tagBlock">생활권</button>' +
-    '<button class="chip' + (S.tagDrop ? ' on' : '') + '" data-o="tagDrop">전고점 대비 하락률</button></div>' +
+    '<button class="chip' + (S.tagDrop ? ' on' : '') + '" data-o="tagDrop">전고점 대비 하락률</button>' +
+    '<button class="chip' + (S.tagPk ? ' on' : '') + '" data-o="tagPk">전고·전저·하락률</button></div>' +
     '<div class="opt">금액대 묶음</div><div class="optrow">' +
     '<button class="chip' + (S.bandMode === 'auto' ? ' on' : '') + '" data-bm="auto">자동 (10억↑ 2억 · 20억↑ 5억 · 40억↑ 10억)</button>' +
     '<button class="chip' + (S.bandMode === '1' ? ' on' : '') + '" data-bm="1">1억 단위 (시트 한판과 같게)</button></div>' +
