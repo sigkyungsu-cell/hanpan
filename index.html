@@ -693,7 +693,7 @@ function hqElse(cur){
   const c = {}; D.items.forEach(it => { if (it.r !== cur && S.views.indexOf(it.v) >= 0 && it.n.replace(/\s+/g, '').toLowerCase().indexOf(hqN) >= 0) c[it.r] = (c[it.r] || 0) + 1; });
   const rs = D.regions.filter(R => c[R.name]);
   if (!rs.length) return '<div class="empty">“' + esc($('#hq').value) + '” 단지가 없어요.</div>';
-  return '<div class="empty">이 화면에는 “' + esc($('#hq').value) + '”가 없어요. 다른 지역에 있어요.<div class="hqo">' +
+  return '<div class="empty">이 화면에는 “' + esc($('#hq').value) + '” 단지가 없어요. 다른 지역에 있어요.<div class="hqo">' +
     rs.slice(0, 12).map(R => '<button data-hqr="' + esc(R.name) + '">' + esc(R.name) + ' ' + c[R.name] + '</button>').join('') + '</div></div>';
 }
 (function(){
