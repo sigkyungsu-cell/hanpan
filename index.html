@@ -364,7 +364,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .pkr .none{padding:12px;font-size:13px;color:var(--sub)}
 .prow.hit{box-shadow:0 0 0 2px var(--acc)}
 .pcard.flash,.cchip.flash{animation:fl 1.4s}
-.dnone{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--card,#fff);font-size:12.5px;color:var(--faint,#888);line-height:1.9}.dnone b{display:block;color:inherit;font-weight:600;margin-bottom:2px}.dnone span{display:inline-block;margin-right:10px;color:var(--ink,#333)}.dnone i{font-style:normal;font-size:11px;color:var(--faint,#999)}
+.dnone{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--card,#fff);font-size:12.5px;color:var(--faint,#888);line-height:1.9}.dnone b{display:block;color:inherit;font-weight:600;margin-bottom:2px}.dnone b{cursor:pointer}.dnone em{float:right;font-style:normal;font-weight:400;color:var(--faint,#999)}.dnone.op em{display:none}.dnone span{display:none;}.dnone.op span{display:inline-block;margin-right:10px;color:var(--ink,#333)}.dnone i{font-style:normal;font-size:11px;color:var(--faint,#999)}
 </style>
 </head>
 <body>
@@ -1156,7 +1156,7 @@ function renderDeals(){
   const nk = {}; rows.forEach(r => nk[r.k] = 1);
   const noneL = Object.keys(all).filter(k => !nk[k] && vw(all[k][0]) && inSel(all[k][0])).map(k => all[k][0])
     .concat(((DL.hist && DL.hist.none) || []).filter(x => vw(x) && inSel(x)).map(x => Object.assign({ z: 1 }, x)));
-  const noneH = noneL.length ? '<div class="dnone"><b>이 기간 거래 없는 관심 단지 ' + noneL.length + '</b>' + noneL.sort((a, b) => (a.o || 0) - (b.o || 0)).map(x => '<span>' + esc(x.n) + ' ' + Math.round(x.a || 0) + (x.z ? ' <i>12달 없음</i>' : '') + '</span>').join('') + '</div>' : '';
+  const noneH = noneL.length ? '<div class="dnone"><b onclick="this.parentNode.classList.toggle(\'op\')">이 기간 거래 없는 관심 단지 ' + noneL.length + '<em>펼치기 ▾</em></b>' + noneL.sort((a, b) => (a.o || 0) - (b.o || 0)).map(x => '<span>' + esc(x.n) + ' ' + Math.round(x.a || 0) + (x.z ? ' <i>12달 없음</i>' : '') + '</span>').join('') + '</div>' : '';
   if (gm === 'cx' && rows.length) return h + dealByCx(rows) + noneH;
   if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>' + noneH;
   const days = {}; rows.forEach(r => (days[r.c] = days[r.c] || []).push(r));
