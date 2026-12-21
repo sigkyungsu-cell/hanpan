@@ -222,6 +222,7 @@ nav.tb button .ic{font-family:inherit}
 .row1 .sync{flex:1;text-align:right;font-size:12px;color:var(--faint)}
 .tools{display:flex;gap:6px;margin-top:8px}
 .tag.pkl{background:#F3F4F6;color:#4B5563}
+.grid > .card{content-visibility:auto;contain-intrinsic-size:auto 78px}
 .tbpick{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px}
 .ht.det{--bdw:0px}
 .ht.det th,.ht.det td{border-right:0;border-bottom:0;background:#fff}.ht.det tbody tr td{background:#fff}
@@ -1787,7 +1788,7 @@ function tbDetail(cols, keys, g, labs, inCol){
       h += '<tr>';
       per.forEach(a => {
         const it = a[r];
-        if (!it){ h += '<td class="c0"></td>' + '<td></td>'.repeat(NF - 1); return; }
+        if (!it){ h += '<td class="c0" colspan="' + NF + '"></td>'; return; }
         h += '<td class="c0 nm"><span class="tc" data-id="' + esc(it.id) + '">' + (it.f ? '<i class="st">★</i>' : '') + esc(it.n) + '</span></td>' + ks.map(f => '<td class="v">' + val(f[0], it) + '</td>').join('');
       });
       h += '</tr>';
