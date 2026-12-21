@@ -221,6 +221,10 @@ nav.tb button .ic{font-family:inherit}
 .seg.big{border-radius:10px}.seg.big button{height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:700}
 .row1 .sync{flex:1;text-align:right;font-size:12px;color:var(--faint)}
 .tools{display:flex;gap:6px;margin-top:8px}
+.pm{color:var(--acc)}.pm.off{color:#C2410C}
+.pmw{display:inline-block;background:#FFF1E6;color:#C2410C;border-radius:6px;padding:0 6px;font-weight:700;margin-right:2px}
+.rnav .arr small{display:block;font-size:10.5px;line-height:1;margin-top:-2px;color:var(--faint);font-weight:600}
+.chip.pmgo{background:#FFF1E6;border-color:#F5C9A8;color:#C2410C;font-weight:700}
 .tag.pkl{background:#F3F4F6;color:#4B5563}
 .grid > .card{content-visibility:auto;contain-intrinsic-size:auto 78px}
 .tbpick{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px}
@@ -2054,13 +2058,16 @@ function renderPick(){
 }
 function renderPickHead(){
   const P = PKD;
-  $('#pName').textContent = P ? (P.bname || '범위 묶음 없음') : '5분위';
+  const now = thisMonth(), off = P && P.m !== now, ml = m => { const [y, mo] = m.split('-'); return (y === now.slice(0, 4) ? '' : y.slice(2) + '년 ') + Number(mo) + '월'; };
+  $('#pName').innerHTML = P ? '<b class="pm' + (off ? ' off' : '') + '">' + esc(ml(P.m)) + '</b> ' + esc(P.bname || '범위 묶음 없음') : '5분위';
   const cnt = k => P ? P.cur.filter(r => r.k === k).length : 0;
-  $('#pSub').innerHTML = P ? esc(P.m + ' · 매' + cnt('매매') + ' 투' + cnt('투자') + ' 최' + cnt('최종') + (P.regions.length ? ' · ' + P.regions.map(shortR).join(' · ') : '')) : (pkBusy ? '불러오는 중…' : '');
+  $('#pSub').innerHTML = P ? (off ? '<span class="pmw">' + (P.m > now ? '다음 달 기록' : '지난 달 기록') + '</span> ' : '') + esc('매' + cnt('매매') + ' 투' + cnt('투자') + ' 최' + cnt('최종') + (P.regions.length ? ' · ' + P.regions.map(shortR).join(' · ') : '')) : (pkBusy ? '불러오는 중…' : '');
+  $('#pPrev').innerHTML = '‹' + (P ? '<small>' + esc(ml(mAdd(P.m, -1))) + '</small>' : '');
+  $('#pNext').innerHTML = '›' + (P ? '<small>' + esc(ml(mAdd(P.m, 1))) + '</small>' : '');
   document.querySelectorAll('#pSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.pkKind));
   $('#pViews').innerHTML = (pkF() ? '<span class="chip" style="border:0;background:none;padding:0 4px;color:var(--sub)">평형 섞음</span>' : PKV.map(v => '<button class="chip' + (S.pkView === v[0] ? ' on' : '') + '" data-pv="' + v[0] + '">' + v[1] + '</button>').join('')) +
     '<span class="chip sep"></span><button class="chip' + (S.pkOnly ? ' on' : '') + '" data-po="1">고른 줄만</button><button class="chip' + (S.pkS ? ' on' : '') + '" data-ps="1">⌕ 찾기</button>' +
-    '<span class="sync num" id="pSync" style="align-self:center">' + (pkBusy ? '불러오는 중…' : (P && P.prevM ? '지난 기록 ' + P.prevM : '')) + '</span>';
+    '<span class="sync num" id="pSync" style="align-self:center">' + (pkBusy ? '불러오는 중…' : (P && P.prevM ? '이어받은 달 ' + ml(P.prevM) : '')) + '</span>' + (off && !pkBusy ? '<button class="chip pmgo" data-pnow="1">이번 달(' + esc(ml(now)) + ')로</button>' : '');
   $('#pNext').disabled = !P || P.m >= mAdd(thisMonth(), 1);
 }
 /* 5분위 찾기: 결과를 누르면 그 금액대 줄로 이동, ＋ 넣기로 바로 순위에 */
@@ -2240,7 +2247,7 @@ $('#main').addEventListener('click', e => {
 });
 $('#main').addEventListener('contextmenu', e => { if (e.target.closest('.pcard, .cchip')) e.preventDefault(); });
 $('#pSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.pkKind = b.dataset.k; saveUI(); render(); window.scrollTo(0, 0); };
-$('#pViews').onclick = e => { const q = e.target.closest('[data-ps]'); if (q){ S.pkS = !S.pkS; if (!S.pkS) S.pkQ = ''; render(); if (S.pkS) setTimeout(() => $('#pkQ') && $('#pkQ').focus(), 60); return; } const o = e.target.closest('[data-po]'); if (o){ S.pkOnly = !S.pkOnly; saveUI(); render(); return; } const b = e.target.closest('[data-pv]'); if (!b) return; S.pkView = b.dataset.pv; saveUI(); render(); };
+$('#pViews').onclick = e => { if (e.target.closest('[data-pnow]')){ PKD && pkLoad(thisMonth(), PKD.bid); return; } const q = e.target.closest('[data-ps]'); if (q){ S.pkS = !S.pkS; if (!S.pkS) S.pkQ = ''; render(); if (S.pkS) setTimeout(() => $('#pkQ') && $('#pkQ').focus(), 60); return; } const o = e.target.closest('[data-po]'); if (o){ S.pkOnly = !S.pkOnly; saveUI(); render(); return; } const b = e.target.closest('[data-pv]'); if (!b) return; S.pkView = b.dataset.pv; saveUI(); render(); };
 $('#pPrev').onclick = () => PKD && pkLoad(mAdd(PKD.m, -1), PKD.bid);
 $('#pNext').onclick = () => PKD && pkLoad(mAdd(PKD.m, 1), PKD.bid);
 $('#pPickB').onclick = () => { if (!PKD) return; if (!PKD.bundles.length) bundleEdit(); else bundleSheet(); };
