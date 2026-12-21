@@ -69,9 +69,9 @@ main{padding:4px 16px 24px}
 .band span{font-size:13px;color:var(--sub)}
 .band:after{content:"";flex:1;height:1px;background:var(--line);align-self:center}
 .rhead{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--acc);margin:20px 2px 2px}
-.grid{display:grid;grid-template-columns:1fr;gap:8px}
-@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
-@media(min-width:1100px){.grid{grid-template-columns:1fr 1fr 1fr}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media(min-width:700px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:1100px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}}
 .card{background:var(--card);border-radius:var(--r);padding:12px 14px;display:flex;gap:10px;align-items:center;min-height:68px;
   border:1px solid transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
 .card:active{background:#F7F8FA}
@@ -79,7 +79,7 @@ main{padding:4px 16px 24px}
 @keyframes fl{0%{border-color:var(--acc);background:var(--acc-soft)}100%{border-color:transparent}}
 .card .l{flex:1;min-width:0}
 .card .nm{font-size:16px;font-weight:700;letter-spacing:-.3px;display:flex;align-items:center;gap:6px;min-width:0}
-.card .nm .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .nm .t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .nm .st{color:var(--star);font-size:14px}
 .card .yr{font-size:12.5px;font-weight:500;color:var(--faint);white-space:nowrap}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px;vertical-align:1px}
