@@ -221,6 +221,11 @@ nav.tb button .ic{font-family:inherit}
 .seg.big{border-radius:10px}.seg.big button{height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:700}
 .row1 .sync{flex:1;text-align:right;font-size:12px;color:var(--faint)}
 .tools{display:flex;gap:6px;margin-top:8px}
+.pnow{font-size:.82em;color:var(--faint);font-weight:500}
+.capb{position:fixed;left:12px;bottom:calc(74px + var(--safe-b));z-index:30;width:40px;height:40px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.12);color:var(--sub);display:flex;align-items:center;justify-content:center}
+.capb[hidden]{display:none}
+.cap .grid > .card{content-visibility:visible}
+.caphd{padding:10px 4px 8px;font-size:15px;font-weight:800;color:var(--ink)}.caphd small{display:block;font-size:12px;font-weight:600;color:var(--sub);margin-top:2px}
 .pm{color:var(--acc)}.pm.off{color:#C2410C}
 .pmw{display:inline-block;background:#FFF1E6;color:#C2410C;border-radius:6px;padding:0 6px;font-weight:700;margin-right:2px}
 .rnav .arr small{display:block;font-size:10.5px;line-height:1;margin-top:-2px;color:var(--faint);font-weight:600}
@@ -456,6 +461,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
     <button data-t="more"><span class="ic">≡</span>더보기</button>
   </div></nav>
 </div>
+<button class="capb" id="bCap" aria-label="화면 캡처"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
 <div class="ov" id="ov"></div>
 <div class="sh" id="sh"></div>
 <div id="toast"></div>
@@ -651,6 +657,7 @@ function render(){
   $('#bFilter').style.display = S.tab === 'hanpan' || S.tab === 'fav' ? '' : 'none';
   $('#bTable').style.display = S.tab === 'hanpan' ? '' : 'none';
   $('#bTable').classList.toggle('on', tableOn());
+  $('#bCap').hidden = ['hanpan', 'pick', 'fav', 'deal'].indexOf(S.tab) < 0;
   $('#hqbar').style.display = S.tab === 'hanpan' ? '' : 'none';
   $('#zbar') && $('#zbar').remove(); linkOff();
   $('#ttl').textContent = { hanpan:'한판', fav:'관심 단지', deal:'실거래', search:'검색', more:'더보기' }[S.tab];
@@ -1002,6 +1009,33 @@ function commit(goNext){
   if (nextId){ setTimeout(() => { openEdit(nextId); scrollToCard(nextId); }, 180); }
   else if (!Object.keys(p).length) toast('바뀐 값이 없어요');
 }
+/* 화면 캡처: 지금 보는 내용 전체(스크롤 아래·표 옆까지)를 그림으로 → 공유(카톡 등) 또는 저장. 그리는 도구는 처음 누를 때만 받음 */
+let capBusy = false;
+function capLib(){ return window.html2canvas ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('캡처 도구를 못 받았어요')); document.head.appendChild(sc); }); }
+async function capture(){
+  if (capBusy) return; capBusy = true; toast('캡처 중…', 1500);
+  const M = $('#main'), w = $('#tbw'), d = new Date(), p2 = n => String(n).padStart(2, '0');
+  const t1 = S.tab === 'pick' ? $('#pName').innerText : S.tab === 'hanpan' ? $('#rName').innerText : ($('#ttl').innerText || '');
+  const t2 = S.tab === 'pick' ? $('#pSub').innerText : S.tab === 'hanpan' ? $('#rSub').innerText : '';
+  const hd = document.createElement('div'); hd.className = 'caphd'; hd.innerHTML = esc(t1.replace(/\s*▾\s*/, '')) + '<small>' + esc((t2 ? t2 + ' · ' : '') + d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate())) + '</small>';
+  const ws = w ? { h: w.style.height, o: w.style.overflow } : null;
+  try {
+    await capLib();
+    document.body.classList.add('cap'); M.prepend(hd);
+    if (w){ w.style.height = 'auto'; w.style.overflow = 'visible'; }
+    const W = Math.max(M.scrollWidth, w ? w.scrollWidth + 32 : 0), H = M.scrollHeight;
+    const sc = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(14e6 / (W * H)));
+    if (sc < 0.45) throw new Error('너무 커서 못 찍어요 — 지역·평형을 줄여서 다시 해 주세요');
+    const cv = await html2canvas(M, { scale: sc, width: W, height: H, windowWidth: W, backgroundColor: '#F3F4F6', logging: false });
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    const name = '한판-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.png';
+    const f = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })){ try { await navigator.share({ files: [f] }); } catch (e) {} }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('그림으로 저장했어요', 2000); }
+  } catch (e){ toast('캡처 실패: ' + e.message, 3500); }
+  finally { hd.remove(); document.body.classList.remove('cap'); if (w && ws){ w.style.height = ws.h; w.style.overflow = ws.o; } capBusy = false; }
+}
+$('#bCap').onclick = capture;
 function saveCache(){ clearTimeout(saveCache.t); saveCache.t = setTimeout(() => { saveCache.t = 0; LS.set('hp_cache', D); }, 1500); }   // 연달아 저장할 때 1.9MB 쓰기를 한 번으로
 function send(id, p, before){
   pending++; syncMark();
@@ -1986,17 +2020,22 @@ const PKV = [['전용84', '84'], ['낀평형', '낀평형'], ['전용59', '59']]
 const PKVS = { '전용84': '84', '낀평형': '낀', '전용59': '59' };
 function mAdd(m, d){ const p = m.split('-').map(Number), t = new Date(p[0], p[1] - 1 + d, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); }
 function thisMonth(){ const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); }
+const PKC = LS.get('hp_pkc', {});                          // 5분위: 본 달은 기기에 저장 → 넘기면 바로 보이고, 뒤에서 새로 받음
 function pkLoad(m, bid){
-  pkBusy = true; if (S.tab === 'pick') render();
-  api('pick', { m: m || (PKD && PKD.m) || thisMonth(), bid: bid !== undefined ? bid : S.pkBid })
-    .then(p => { pkBusy = false; setPick(p); if (p.carried) toast('지난달(' + p.prevM + ') 픽 ' + p.carried + '개를 이어받았어요. 바뀐 것만 고치면 돼요', 4000); })
+  const mm = m || (PKD && PKD.m) || thisMonth(), bb = bid !== undefined ? bid : S.pkBid, c = PKC[mm + '|' + bb];
+  if (c){ pkBusy = false; setPick(c); } else { pkBusy = true; if (S.tab === 'pick') render(); }
+  api('pick', { m: mm, bid: bb })
+    .then(p => { pkBusy = false; if (c && JSON.stringify(c) === JSON.stringify(p)){ if (S.tab === 'pick') renderPickHead(); return; } setPick(p); if (p.carried) toast('지난달(' + p.prevM + ') 픽 ' + p.carried + '개를 이어받았어요. 바뀐 것만 고치면 돼요', 4000); })
     .catch(e => { pkBusy = false; toast('5분위 불러오기 실패: ' + e.message, 4000); if (S.tab === 'pick') render(); });
 }
-function setPick(p){ if (pkPend) return; PKD = p; S.pkBid = p.bid; saveUI(); LS.set('hp_pick', p); if (S.tab === 'pick' && !(pd && pd.on)) render(); }
+function setPick(p){ if (pkPend) return; PKD = p; S.pkBid = p.bid; saveUI(); LS.set('hp_pick', p);
+  PKC[p.m + '|' + p.bid] = p; const ks = Object.keys(PKC); if (ks.length > 24) delete PKC[ks[0]]; LS.set('hp_pkc', PKC); if (S.tab === 'pick' && !(pd && pd.on)) render(); }
 function pkInv(x){ return x.s != null && x.j != null ? r2(x.s - x.j) : null; }
 function pkBinOf(bins, v){ if (v == null) return ''; for (const b of bins) if (v >= b.lo - 1e-9 && v < b.hi - 1e-9) return b.label; return ''; }
 function pkItem(id, row){
   const it = byId[id];
+  if (it && row && (row.s != null || row.j != null))           // 고른 줄 = 고를 때 본 값 그대로 (지금 값은 now로 따로)
+    return { id: String(it.id), name: it.n, v: it.v, s: row.s, j: row.j, i: row.i != null ? row.i : (row.s != null && row.j != null ? r2(row.s - row.j) : null), u: it.u, now: { s: it.s, j: it.j, i: pkInv(it) } };
   if (it) return { id: String(it.id), name: it.n, v: it.v, s: it.s, j: it.j, i: pkInv(it), u: it.u };
   return row ? { id: String(row.id), name: row.name, v: row.v, s: row.s, j: row.j, i: row.i, ghost: true } : null;
 }
@@ -2021,7 +2060,7 @@ function pkRows(){
   return out;
 }
 function pkMarks(x, R){
-  const m = [], F = pkF(), cb = pkBinOf(R.bins, F ? x.i : x[R.key]);
+  const m = [], F = pkF(), cx = x.now || x, cb = pkBinOf(R.bins, F ? cx.i : cx[R.key]);
   if (!x.ghost && cb !== R.lab) m.push('<span class="pw">⚠ 지금 ' + esc(cb || (R.key === 'i' ? '전세 없음' : '구간 밖')) + '</span>');
   if (F && R.sMap[x.id]) m.push('<span class="pst">★ 매 ' + esc(R.sMap[x.id].b) + ' ' + R.sMap[x.id].n + '위</span>');
   if (PKD.prevM){
@@ -2033,7 +2072,8 @@ function pkMarks(x, R){
   }
   return m.join(' ');
 }
-function pkPrice(x){ return (x.s == null ? '–' : eok(x.s)) + '/' + (x.j == null ? '–' : eok(x.j)) + ' (' + (x.i == null ? '–' : eok(x.i)) + ')'; }
+function pkPrice(x){ const n = x.now, ch = n && (r2(n.s || 0) !== r2(x.s || 0) || r2(n.j || 0) !== r2(x.j || 0));
+  return (x.s == null ? '–' : eok(x.s)) + '/' + (x.j == null ? '–' : eok(x.j)) + ' (' + (x.i == null ? '–' : eok(x.i)) + ')' + (ch ? ' <small class="pnow">지금 ' + (n.s == null ? '–' : eok(n.s)) + '/' + (n.j == null ? '–' : eok(n.j)) + '</small>' : ''); }
 function renderPick(){
   if (!window.pkOnce && !pkBusy){ window.pkOnce = true; pkLoad(thisMonth()); }      // 처음 열 때 한 번 최신으로 (그전엔 저장해 둔 화면)
   const P = PKD;
