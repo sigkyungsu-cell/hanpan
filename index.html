@@ -821,7 +821,7 @@ function filterSheet(){
   function preview(){
     const ok = $('#fOk'); if (!ok) return;
     if (!T.length){ ok.textContent = '적용'; ok.disabled = true; return; }
-    const one = T.length === 1 && T[0].indexOf('R|') === 0;
+    const one = T.length === 1 && T[0].indexOf('R|') === 0 && !tableOn();
     const n = D.items.filter(it => (T.indexOf('R|' + it.r) >= 0 || T.indexOf('B|' + it.r + '|' + it.b) >= 0) && S.views.indexOf(it.v) >= 0 && (!S.fav || it.f) &&
       (() => { const b = bandOf(it); return b == null || ((S.minB == null || b >= S.minB) && (S.maxB == null || b <= S.maxB)); })()).length;
     ok.disabled = false; ok.textContent = '적용 · ' + (one ? '' : nRegions() + '곳 ') + n + '장';
@@ -842,7 +842,7 @@ function filterSheet(){
     if (!T.length){ toast('지역이나 생활권을 하나 이상 골라 주세요'); return; }
     S.off = {};
     const one = T.length === 1 && T[0].indexOf('R|') === 0;
-    if (one){                                                   // 지역 하나 전체 = 보통 지역별 보기로 (그 지역으로 이동)
+    if (one && !tableOn()){                                     // 지역 하나 전체 = 보통 지역별 보기로 (그 지역으로 이동) — 표에서는 그 지역만 보이게 아래로
       S.mix = []; S.mixOn = false;
       const ri = regs().findIndex(z => 'R|' + z.name === T[0]); if (ri >= 0) S.ri = ri;
     } else { S.mix = T; S.mixOn = true; }
