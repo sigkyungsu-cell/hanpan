@@ -365,7 +365,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .prow.hit{box-shadow:0 0 0 2px var(--acc)}
 .pcard.flash,.cchip.flash{animation:fl 1.4s}
 .dnone{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--card,#fff);font-size:12.5px;color:var(--faint,#888);line-height:1.9}.dnone b{display:block;color:inherit;font-weight:600;margin-bottom:2px}.dnone b{cursor:pointer}.dnone em{float:right;font-style:normal;font-weight:400;color:var(--faint,#999)}.dnone.op em{display:none}.dnone span{display:none;}.dnone.op span{display:inline-block;margin-right:10px;color:var(--ink,#333)}.dnone i{font-style:normal;font-size:11px;color:var(--faint,#999)}
-.dmbar{display:flex;align-items:center;gap:8px;padding:8px 12px 0}.dmbar .seg button{padding:4px 14px}
+.dmbar{display:flex;align-items:center;gap:8px;padding:8px 12px 0}.dqw{flex:1;min-width:0;position:relative}.dqw input{width:100%;height:32px;border:1px solid #D5D9E0;border-radius:9px;padding:0 28px 0 10px;font-size:14px;font-family:inherit;background:#fff;box-sizing:border-box}.dqw button{position:absolute;right:4px;top:4px;border:0;background:transparent;font-size:13px;color:var(--sub);width:24px;height:24px}.dmbar .seg button{padding:4px 14px}
 .ta .rw{cursor:pointer}.ta .rw .v{min-width:62px}.ta .rw .v small{display:block;font-size:10.5px;font-weight:500;color:var(--sub);line-height:1.1}
 .ta .stb{border:0;background:transparent;font-size:15px;line-height:1;padding:0 2px;color:#B5BAC2;cursor:pointer;font-family:inherit}.ta .stb.on{color:#E0A100}
 .ta .ex{background:#F5F6F8;border-radius:8px;padding:6px 9px;margin:2px 0 6px 24px;font-size:12px;color:var(--sub)}.ta .ex div{display:flex;gap:8px;padding:1px 0}.ta .ex b{width:30px;color:var(--ink);font-weight:700;flex:none}.ta .ex .on b,.ta .ex .on span{color:var(--ink)}.ta .ex .rr{margin-left:auto;white-space:nowrap}.ta .ex .nw{white-space:nowrap;min-width:0}.ta .ex .nw i{display:block;font-style:normal;font-size:11px;color:var(--faint,#999)}.ta .ex .f{border-top:1px dashed #DDE0E5;margin-top:3px;padding-top:3px;display:block}
@@ -1156,7 +1156,7 @@ function renderDeals(){
   const per = { '3m': 92, '6m': 183, '12m': 366 }[S.dPer], cut = new Date(Date.now() - per * 864e5), cutS = cut.getFullYear() + '-' + String(cut.getMonth() + 1).padStart(2, '0') + '-' + String(cut.getDate()).padStart(2, '0');
   const vw = r => !r.v || S.views.indexOf(r.v) >= 0;
   const sel = selSet(false), inSel = r => !sel.size || sel.has(r.r + '|' + r.b);
-  const AR = dRows(), rows = AR.filter(r => r.c >= cutS && vw(r) && inSel(r));
+  const AR = dRows().filter(r => dqHit(r.n)), rows = AR.filter(r => r.c >= cutS && vw(r) && inSel(r));
   const all = {}; AR.forEach(r => (all[r.k] = all[r.k] || []).push(r)); dAllK = all;             // 단지·평형별 전체(흐름용)
   const t0 = new Date(DL.at), up = (t0.getMonth() + 1) + '/' + t0.getDate() + ' ' + String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
   const syncH = '<span class="sync" title="' + up + ' 불러옴">' + rows.length + '건 <button class="chip" data-dl="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span>';
@@ -1169,7 +1169,7 @@ function renderDeals(){
   h += '<div class="dbar"><span class="seg" id="dgSeg"><button data-dg="date" class="' + (gm === 'date' ? 'on' : '') + '">날짜별</button><button data-dg="cx" class="' + (gm === 'cx' ? 'on' : '') + '">단지별</button></span>' + syncH + '</div>';
   const nk = {}; rows.forEach(r => nk[r.k] = 1);
   const noneL = Object.keys(all).filter(k => !nk[k] && vw(all[k][0]) && inSel(all[k][0])).map(k => all[k][0])
-    .concat(((DL.hist && DL.hist.none) || []).map(x => Object.assign({ z: 1 }, x, dOrd(x.r, x.b) || {})).filter(x => vw(x) && inSel(x)));
+    .concat(((DL.hist && DL.hist.none) || []).map(x => Object.assign({ z: 1 }, x, dOrd(x.r, x.b) || {})).filter(x => vw(x) && inSel(x) && dqHit(x.n)));
   const noneH = noneL.length ? '<div class="dnone"><b onclick="this.parentNode.classList.toggle(\'op\')">이 기간 거래 없는 관심 단지 ' + noneL.length + '<em>펼치기 ▾</em></b>' + noneL.sort((a, b) => (a.o || 0) - (b.o || 0)).map(x => '<span>' + esc(x.n) + ' ' + Math.round(x.a || 0) + (x.z ? ' <i>12달 없음</i>' : '') + '</span>').join('') + '</div>' : '';
   if (gm === 'cx' && rows.length) return h + dealByCx(rows) + noneH;
   if (!rows.length) return h + '<div class="empty">' + (sel.size ? '고른 지역·생활권에 이 기간 실거래가 없어요.' : '이 기간에 관심 단지 실거래가 없어요.') + '</div>' + noneH;
@@ -1401,7 +1401,11 @@ function keepView(fn, anchor){
 }
 /* ───── 실거래 [관심 ★ | 전체] — 전체 = 시트의 모든 단지(시세랩) 거래회전율 순위 ───── */
 let TA = null, taBusy = false, taOpen = {}, taShow = 20;
-function dmBar(){ return '<div class="dmbar"><span class="seg"><button data-dm="fav" class="' + (S.dMode !== 'all' ? 'on' : '') + '">관심 ★</button><button data-dm="all" class="' + (S.dMode === 'all' ? 'on' : '') + '">전체</button></span></div>'; }
+let dq = '';                                            // 실거래 단지 검색어 (관심·전체 공통)
+const dqN = x => String(x || '').replace(/\s+/g, '').toLowerCase();
+function dqHit(n){ return !dq || dqN(n).indexOf(dqN(dq)) >= 0; }
+function dmBar(){ return '<div class="dmbar"><span class="seg"><button data-dm="fav" class="' + (S.dMode !== 'all' ? 'on' : '') + '">관심 ★</button><button data-dm="all" class="' + (S.dMode === 'all' ? 'on' : '') + '">전체</button></span>' +
+  '<span class="dqw"><input id="dqIn" type="search" placeholder="단지 검색" value="' + esc(dq) + '" autocomplete="off">' + (dq ? '<button data-dqx="1" aria-label="지우기">✕</button>' : '') + '</span></div>'; }
 function loadTA(force){
   if (taBusy) return; if (!force && TA && Date.now() - TA.at < 6 * 3600e3) return;
   taBusy = true; if (S.tab === 'deal' && S.dMode === 'all') render();
@@ -1425,12 +1429,15 @@ function renderAll(){
   const C = [];
   TA.L.forEach(e => {
     const r = TA.R[e[2]], t = tierOf(r), k = r + '|' + e[0], hh = e[5], cl = e[7] || {}, f = favK[k] ? 1 : (itK[k] ? 0 : e[6]);
-    if (T.length && T.indexOf(t || 0) < 0) return;
-    if (!hh || (S.taH !== false && hh < 300)) return;
-    if (S.taY !== false && e[4] && e[4] > yr - 2) return;
-    if (S.taNF && f) return;
+    if (dq){ if (!dqHit(e[1])) return; }                 // 검색 중엔 급지·세대수·입주·평형 거름 없이 이름만
+    else {
+      if (T.length && T.indexOf(t || 0) < 0) return;
+      if (!hh || (S.taH !== false && hh < 300)) return;
+      if (S.taY !== false && e[4] && e[4] > yr - 2) return;
+      if (S.taNF && f) return;
+    }
     let n3 = 0, n6 = 0, n12 = 0, sel = 0; Object.keys(cl).forEach(c => { n3 += cl[c][0]; n6 += cl[c][1]; n12 += cl[c][2]; if (sv.indexOf(c) >= 0) sel += cl[c][ni]; });
-    if (!sel) return;
+    if (!sel && !dq) return;
     C.push({ k, n: e[1], r, b: TA.B[e[3]], t, h: hh, y: e[4], f, n3, n6, n12, sel, cl });
   });
   let L;
@@ -1438,7 +1445,7 @@ function renderAll(){
   else { const g = {}; C.forEach(x => { const gk = U === 'bl' ? x.r + '|' + x.b : x.r, o = g[gk] = g[gk] || { k: gk, n: U === 'bl' ? x.b : (/^서울 /.test(x.r) ? shortR(x.r) : x.r), r: x.r, g: 1, h: 0, n3: 0, n6: 0, n12: 0, sel: 0, c: 0 };
       ['h', 'n3', 'n6', 'n12', 'sel'].forEach(f => o[f] += x[f]); o.c++; });
     L = Object.values(g).map(o => Object.assign(o, { s: (U === 'bl' ? (/^서울 /.test(o.r) ? shortR(o.r) : o.r) + ' · ' : '') + o.c + '단지 · ' + o.h.toLocaleString() + '세대' })); }
-  L.forEach(x => { const c = tCalc(x.h, x.n3, x.n12, x.n6); x.y = c.y; x.ar = c.ar; x.mo = x.sel / per; });
+  L.forEach(x => { const c = tCalc(x.h, x.n3, x.n12, x.n6); x.y = x.h ? c.y : 0; x.ar = x.h ? c.ar : ''; x.mo = x.sel / per; });
   L.sort((a, b) => b.y - a.y);
   const mx = L.length ? L[0].y || 1 : 1, mn = L.length ? L[Math.min(L.length, 50) - 1].y : 0;
   const col = y => { const q = mx === mn ? 0.5 : Math.max(0, Math.min(1, (y - mn) / (mx - mn))), a = [179, 179, 179], b = [226, 75, 74]; return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * q)).join(',') + ')'; };
@@ -1454,9 +1461,9 @@ function renderAll(){
     }
     return r;
   }).join('');
-  if (!L.length) rows = '<div class="empty" style="padding:18px 0">조건에 맞는 단지가 없어요.</div>';
+  if (!L.length) rows = '<div class="empty" style="padding:18px 0">' + (dq ? '시트에 "' + esc(dq) + '" 단지가 없어요.' : '조건에 맞는 단지가 없어요.') + '</div>';
   const more = L.length > taShow ? '<div class="more" data-tamore="1">' + Math.min(L.length - taShow, 30) + '개 더 보기 · 전체 ' + L.length.toLocaleString() + (U === 'cx' ? '단지' : '곳') + '</div>' : '';
-  return h + '<div class="trc ta"><div class="hd"><b>거래회전율 순위</b><span class="c">' + L.length.toLocaleString() + (U === 'cx' ? '단지' : U === 'bl' ? '생활권' : '지역') + '</span></div>' + rows + more +
+  return h + '<div class="trc ta"><div class="hd"><b>' + (dq ? '"' + esc(dq) + '" 검색 · 회전율 순' : '거래회전율 순위') + '</b><span class="c">' + L.length.toLocaleString() + (U === 'cx' ? '단지' : U === 'bl' ? '생활권' : '지역') + '</span></div>' + rows + more +
     '<div class="ft">회전율 = ' + (per === 12 ? '최근 1년' : '직전 ' + per + '달(이번 달 제외) 1년 환산') + ' 모든 평형 매매 ÷ 세대수 · 오른쪽 월 = ' + (vl || '고른 평형') + ' 월평균 건수 · 고른 평형 거래 없는 단지는 뺌 · 시세랩 ' + TA.ym + ' · ↑↓ ' + (per === 12 ? '직전 3달이 1년보다' : '1년 평균보다') + ' 활발·뜸함</div></div>';
 }
 function bindAll(M){
@@ -1479,6 +1486,10 @@ function bindDeals(){
   const M = $('#main');
   const ds = M.querySelector('.dstk'); document.documentElement.style.setProperty('--dsh', (ds ? ds.offsetHeight : 0) + 'px');   // 날짜 머리가 필터 줄 아래에 붙도록
   M.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => { S.dMode = b.dataset.dm; saveUI(); render(); window.scrollTo(0, 0); });
+  const qi = M.querySelector('#dqIn'); let qt = null;
+  if (qi){ qi.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { dq = qi.value.trim(); taShow = 20; render(); const n = $('#dqIn'); if (n){ n.focus(); const L = n.value.length; n.setSelectionRange(L, L); } }, 300); };
+    qi.onkeydown = e => { if (e.key === 'Enter') qi.blur(); }; }
+  const qx = M.querySelector('[data-dqx]'); if (qx) qx.onclick = () => { dq = ''; render(); };
   if (S.dMode === 'all'){ bindAll(M); M.querySelectorAll('[data-per]').forEach(b => b.onclick = () => keepView(() => { S.dPer = b.dataset.per; saveUI(); render(); })); return; }
   M.querySelectorAll('[data-trm]').forEach(b => b.onclick = () => keepView(() => { S.trMode = b.dataset.trm; trOpen = false; saveUI(); render(); }));
   M.querySelectorAll('[data-trt]').forEach(b => b.onclick = () => keepView(() => { S.trMet = b.dataset.trt; trOpen = false; saveUI(); render(); }));
