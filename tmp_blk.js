@@ -22,8 +22,10 @@ function tmpBlk(apply) {
     '천안 동남구': [['신부', ['신부동', '원성동', '안서동']], ['청수·청당', ['청수동', '청당동', '삼룡동', '구성동']], ['봉명', ['봉명동']], ['용곡·신방', ['용곡동', '신방동']]],
     '청주 서원구': [['산남·수곡', ['산남동', '수곡동']], ['개신·성화', ['개신동', '성화동']], ['사직·모충', ['사직동', '모충동', '사창동']], ['분평', ['분평동']]],
     '청주 청원구': [['율량·사천', ['율량동', '사천동']], ['오창', ['오창읍']], ['내덕·우암', ['내덕동', '우암동']]],
-    '청주 상당구': [['방서', ['방서동']], ['용암', ['용암동']]]
+    '청주 상당구': [['방서', ['방서동']], ['용암', ['용암동']]],
+    '창원 의창구': [['유니시티', ['중동']], ['팔용', ['팔용동']], ['북면', ['북면']]]
   };
+  var TG = Object.keys(PDF).concat(['안양 동안구', '안양 만안구', '용인 수지구', '서울 동대문구', '서울 마포구', '서울 성동구', '대구 중구', '울산 북구', '창원 성산구', '창원 마산회원구', '천안 서북구', '청주 흥덕구', '울산 중구', '부산 동래구', '대구 달서구']);
   var NONE = '생활권 미지정';
   var ss = SpreadsheetApp.getActive(), ds = ss.getSheetByName(CFG.DATA), n = ds.getLastRow() - 1, d = ds.getRange(2, 1, n, 17).getValues();
   var st = ss.getSheetByName(CFG.SET), sn = st.getLastRow(), sv = st.getRange(1, 6, sn, 5).getValues();
@@ -37,7 +39,7 @@ function tmpBlk(apply) {
   var pdf = function (rg, g) { var P = PDF[rg] || []; for (var i = 0; i < P.length; i++) if (P[i][1].indexOf(g) >= 0) return P[i][0]; return ''; };
   var col = d.map(function (r) { return [r[2]]; }), ch = 0, byL = 0, byP = 0, left = {}, newB = {};
   d.forEach(function (r, i) {
-    if (String(r[2]) !== NONE) return;
+    if (String(r[2]) !== NONE || TG.indexOf(r[1]) < 0) return;
     var g = dongOf(r), b = g ? (learned(r[1], g) || '') : '';
     if (b) byL++; else if (g) { b = pdf(r[1], g); if (b) { byP++; (newB[r[1]] = newB[r[1]] || {})[b] = 1; } }
     if (b) { col[i][0] = b; ch++; } else { var k = r[1] + ' ' + (g || '동 모름'); left[k] = (left[k] || 0) + 1; }
