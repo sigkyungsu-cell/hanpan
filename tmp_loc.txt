@@ -1,0 +1,119 @@
+
+/* ── 입지: 단지마다 한 번 계산해 드라이브 loc.json 에 저장 (90일 지나면 다시) ──
+ * 카카오(REST): 단지 좌표, 지하철역, 초·중학교, 학원 수(500m), 대형마트, 종합병원, 공원
+ * 공공데이터(공동주택): 세대수, 동 수, 최고층, 사용승인일, 시공사, 주차 (신청 안 됐으면 빈칸)
+ * 거리는 직선거리. 도보 분 = 직선 × 1.3 ÷ 67m(분당) 어림
+ */
+var LOCV = 1;
+function kkReq_(path, prm){
+  var k = PropertiesService.getScriptProperties().getProperty('kk_rest') || '';
+  var q = Object.keys(prm).map(function(n){ return n + '=' + encodeURIComponent(prm[n]); }).join('&');
+  return { url: 'https://dapi.kakao.com' + path + '?' + q, headers: { Authorization: 'KakaoAK ' + k }, muteHttpExceptions: true };
+}
+function kkAll_(reqs){
+  if (!reqs.length) return [];
+  return UrlFetchApp.fetchAll(reqs).map(function(r){ try { var j = JSON.parse(r.getContentText() || '{}'); return r.getResponseCode() === 200 ? j : { err: (j.message || j.msg || r.getResponseCode()) }; } catch (e){ return { err: String(e) }; } });
+}
+function locFile_(){
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('loc_file');
+  if (id){ try { return DriveApp.getFileById(id); } catch (e){} }
+  var f = trFolder_().createFile('loc.json', '{}', 'application/json'); p.setProperty('loc_file', f.getId()); return f;
+}
+function locLoad_(){ try { return JSON.parse(locFile_().getBlob().getDataAsString() || '{}'); } catch (e){ return {}; } }
+function locX_(a, b){ var o = {}; Object.keys(a).forEach(function(k){ o[k] = a[k]; }); Object.keys(b).forEach(function(k){ o[k] = b[k]; }); return o; }
+function locWalk_(m){ return Math.max(1, Math.round(m * 1.3 / 67)); }
+function locPick_(docs, nm, rg){                                         // 카카오 결과 중 이 단지
+  var nn = trNorm_(nm), gu = String(rg).split(' ').pop().replace(/(시|구|군)$/, ''), best = null, bs = -1;
+  (docs || []).forEach(function(d){
+    var pn = trNorm_(String(d.place_name || '').replace(/아파트$/, '')), s = 0;
+    if (/아파트|주거시설/.test(d.category_name || '')) s += 3;
+    if (gu && String(d.address_name || '').indexOf(gu) >= 0) s += 2;
+    if (pn === nn) s += 4; else if (pn.indexOf(nn) >= 0 || nn.indexOf(pn) >= 0) s += 2; else s += trDice_(pn, nn) * 2;
+    if (/상가|관리사무소|주차장|정문|후문|\d+동$/.test(d.place_name || '')) s -= 2;
+    if (s > bs){ bs = s; best = d; }
+  });
+  return bs >= 4 ? best : null;
+}
+function locD_(d){ return d ? [String(d.place_name), +d.distance || 0, +d.x, +d.y] : null; }
+function dgJson_(url){
+  try { var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), t = r.getContentText();
+    if (t.trim().charAt(0) !== '{') return { err: (t.match(/<(?:returnAuthMsg|resultMsg|errMsg)>([^<]*)</) || [])[1] || ('응답 ' + r.getResponseCode()) };
+    return JSON.parse(t);
+  } catch (e){ return { err: String(e.message || e) }; }
+}
+function dgItems_(j){                                                    // 공공데이터 JSON에서 item 들 꺼내기
+  var b = j && j.response && j.response.body || j && j.body || {}, it = b.items;
+  if (it && it.item) it = it.item; if (!it && b.item) it = b.item;
+  return Array.isArray(it) ? it : it ? [it] : [];
+}
+function locApt_(bcode, nm, y){                                          // 공동주택 단지코드 → 기본·상세
+  var key = trKeyEnc_(); if (!key || !bcode) return null;
+  var list = null, eps = ['AptListService3/getLegaldongAptList3', 'AptListService2/getLegaldongAptList'];
+  for (var i = 0; i < eps.length && !list; i++){ var j = dgJson_('https://apis.data.go.kr/1613000/' + eps[i] + '?serviceKey=' + key + '&bjdCode=' + bcode + '&pageNo=1&numOfRows=300&_type=json'); if (!j.err) list = dgItems_(j); else if (i === eps.length - 1) return { err: '단지 목록: ' + j.err }; }
+  var nn = trNorm_(nm), best = null, bs = 0;
+  (list || []).forEach(function(a){ var an = trNorm_(a.kaptName || ''), s = an === nn ? 3 : (an.indexOf(nn) >= 0 || nn.indexOf(an) >= 0) && an.length >= 2 ? 2 : trDice_(an, nn) >= 0.6 ? 1 : 0; if (s > bs){ bs = s; best = a; } });
+  if (!best) return { err: '공동주택 목록에서 못 찾음' };
+  var o = { code: best.kaptCode, n: best.kaptName };
+  var b = dgItems_(dgJson_('https://apis.data.go.kr/1613000/AptBasisInfoServiceV5/getAphusBassInfoV5?serviceKey=' + key + '&kaptCode=' + best.kaptCode + '&_type=json'))[0] || {};
+  var d = dgItems_(dgJson_('https://apis.data.go.kr/1613000/AptBasisInfoServiceV5/getAphusDtlInfoV5?serviceKey=' + key + '&kaptCode=' + best.kaptCode + '&_type=json'))[0] || {};
+  o.hh = +b.kaptdaCnt || +b.hoCnt || null; o.dong = +b.kaptDongCnt || null; o.top = +b.kaptTopFloor || null;
+  o.use = String(b.kaptUsedate || '').slice(0, 6) || null; o.bc = b.kaptBcompany || null; o.heat = b.codeHeatNm || null;
+  var pk = (+d.kaptdPcnt || 0) + (+d.kaptdPcntu || 0); o.pk = pk || null; o.pkh = pk && o.hh ? Math.round(pk / o.hh * 100) / 100 : null;
+  o.sub = d.subwayStation ? [d.subwayLine || '', d.subwayStation, d.kaptdWtimesub || ''] : null;
+  return o;
+}
+function locCalc_(rows){                                                 // rows: [{key, rg, nm, y}]
+  var out = {}, geo = kkAll_(rows.map(function(r){ return kkReq_('/v2/local/search/keyword.json', { query: r.rg + ' ' + r.nm + ' 아파트', size: 15 }); }));
+  var miss = [];
+  rows.forEach(function(r, i){ var g = geo[i]; if (g.err){ out[r.key] = { err: '카카오: ' + g.err }; return; } var d = locPick_(g.documents, r.nm, r.rg); if (!d) miss.push(i); else r.d = d; });
+  if (miss.length){                                                      // '아파트' 빼고 한 번 더
+    var g2 = kkAll_(miss.map(function(i){ return kkReq_('/v2/local/search/keyword.json', { query: rows[i].rg + ' ' + rows[i].nm, size: 15 }); }));
+    miss.forEach(function(i, k){ var d = g2[k].err ? null : locPick_(g2[k].documents, rows[i].nm, rows[i].rg); if (d) rows[i].d = d; else if (!out[rows[i].key]) out[rows[i].key] = { err: '카카오에서 단지 위치를 못 찾았어요' }; });
+  }
+  var ok = rows.filter(function(r){ return r.d; }), reqs = [];
+  ok.forEach(function(r){
+    var x = r.d.x, y = r.d.y, base = { x: x, y: y, sort: 'distance' };
+    reqs.push(kkReq_('/v2/local/search/category.json', locX_({ category_group_code: 'SW8', radius: 2000, size: 5 }, base)));
+    reqs.push(kkReq_('/v2/local/search/category.json', locX_({ category_group_code: 'SC4', radius: 2000, size: 15 }, base)));
+    reqs.push(kkReq_('/v2/local/search/category.json', locX_({ category_group_code: 'AC5', radius: 500, size: 1 }, base)));
+    reqs.push(kkReq_('/v2/local/search/category.json', locX_({ category_group_code: 'MT1', radius: 3000, size: 3 }, base)));
+    reqs.push(kkReq_('/v2/local/search/keyword.json', locX_({ query: '종합병원', radius: 5000, size: 3 }, base)));
+    reqs.push(kkReq_('/v2/local/search/keyword.json', locX_({ query: '공원', radius: 1500, size: 10 }, base)));
+    reqs.push(kkReq_('/v2/local/geo/coord2regioncode.json', { x: x, y: y }));
+  });
+  var res = kkAll_(reqs);
+  ok.forEach(function(r, i){
+    var R = res.slice(i * 7, i * 7 + 7), st = (R[0].documents || []), sc = (R[1].documents || []);
+    var seen = {}, sts = [];
+    st.forEach(function(d){ var n = String(d.place_name).replace(/\s.*$/, ''); if (seen[n]) return; seen[n] = 1; sts.push([String(d.place_name), +d.distance, +d.x, +d.y]); });
+    var el = sc.filter(function(d){ return /초등학교$/.test(d.place_name); }), mi = sc.filter(function(d){ return /중학교$/.test(d.place_name); });
+    var mt = (R[3].documents || []).filter(function(d){ return /대형마트|이마트|홈플러스|롯데마트|코스트코|트레이더스/.test(d.category_name + d.place_name); })[0] || (R[3].documents || [])[0];
+    var hp = (R[4].documents || []).filter(function(d){ return /병원/.test(d.category_name || '') && !/동물|한방|요양|치과|의원$/.test(d.place_name); })[0];
+    var pk = (R[5].documents || []).filter(function(d){ return /공원/.test(d.category_name || '') && !/주차장|어린이공원/.test(d.place_name); })[0];
+    var bc = ((R[6].documents || []).filter(function(d){ return d.region_type === 'B'; })[0] || {}).code;
+    var o = { v: LOCV, at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd'), nm: String(r.d.place_name), addr: r.d.road_address_name || r.d.address_name, x: +r.d.x, y: +r.d.y,
+      st: sts.slice(0, 2), el: el.slice(0, 2).map(locD_), mi: mi.slice(0, 2).map(locD_), ac: R[2].meta ? R[2].meta.total_count : null, mt: locD_(mt), hp: locD_(hp), pk: locD_(pk) };
+    try { o.apt = locApt_(bc, r.nm, r.y); } catch (e){ o.apt = { err: String(e.message || e) }; }
+    out[r.key] = o;
+  });
+  return out;
+}
+/* 앱 요청: {api:'loc', ids:[…], force:true면 다시 계산} */
+function locApi_(b){
+  var P = PropertiesService.getScriptProperties(), out = { js: P.getProperty('kk_js') || '', items: {}, status: '' };
+  if (!P.getProperty('kk_rest')){ out.status = '카카오 키가 아직 없어요 (시트 메뉴 입지 → 카카오 키 넣기)'; return out; }
+  var ids = (b.ids || []).slice(0, 4).map(String); if (!ids.length) return out;
+  var v = SpreadsheetApp.getActive().getSheetByName('단지 데이터').getDataRange().getValues(), row = {};
+  for (var i = 1; i < v.length; i++){ var id = String(v[i][0]); if (ids.indexOf(id) >= 0 && !row[id]) row[id] = v[i]; }
+  var lock = LockService.getDocumentLock(); lock.waitLock(25000);
+  try {
+    var S = locLoad_(), need = [], now = +Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd'), dirty = false;
+    ids.forEach(function(id){ var r = row[id]; if (!r) return; var k = r[1] + '|' + r[4] + '|' + r[6], c = S[k];
+      var old = !c || c.v !== LOCV || c.err || (now - (+c.at || 0)) > 300 || b.force;
+      if (old && need.every(function(n){ return n.key !== k; })) need.push({ key: k, rg: String(r[1]), nm: String(r[4]), y: r[6] }); });
+    if (need.length){ var C = locCalc_(need); Object.keys(C).forEach(function(k){ S[k] = C[k]; }); dirty = true; }
+    if (dirty) locFile_().setContent(JSON.stringify(S));
+    ids.forEach(function(id){ var r = row[id]; out.items[id] = r ? (S[r[1] + '|' + r[4] + '|' + r[6]] || { err: '계산 실패' }) : { err: '단지 없음' }; });
+  } finally { lock.releaseLock(); }
+  return out;
+}
