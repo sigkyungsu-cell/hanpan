@@ -1020,7 +1020,7 @@ function openEdit(id, via){                                              // via:
   const was = (k) => cv && cv[k === 's' ? 0 : 1] != null ? mLabel(cmpMonth()) + ' ' + eok(cv[k === 's' ? 0 : 1]) + '억' : '';
   let idx = order.indexOf(E.oid);
   if (idx < 0 && it.k) D.items.some(x => { if (x.k !== it.k) return false; const i = order.indexOf(x.id); if (i >= 0){ idx = i; E.oid = x.id; return true; } return false; });   // 평형을 오가도 목록 속 같은 단지 기준
-  const hasNext = idx >= 0 && idx < order.length - 1;
+  const hasNext = edNext(E.oid) != null;
   const h = '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3>' + esc(it.n) + '</h3>' +
       '<div class="hs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc([it.r, blockLabel(it), it.a ? Math.round(it.a) + '㎡' : it.v, it.chk ? '확인 ' + it.chk.slice(2).replace(/-/g, '.') + '.' : ''].filter(Boolean).join(' · ')) + '</div></div>' +
       '<button class="pill" id="eStar" style="flex:none">' + (it.f ? '★ 관심' : '☆ 관심') + '</button></div>' +
@@ -1050,6 +1050,12 @@ function openEdit(id, via){                                              // via:
   });
   if ($('#eNext') && hasNext) $('#eNext').onclick = () => commit(true);
   drawEdit();
+}
+/* 저장·다음: 목록에서 다음 단지 — 같은 지역 안에서만 (같이 보기로 여러 지역이 섞여도 지역을 넘어가지 않음) */
+function edNext(oid){
+  const i = order.indexOf(oid), a = byId[oid]; if (i < 0 || !a) return null;
+  for (let j = i + 1; j < order.length; j++){ const b = byId[order[j]]; if (b && b.r === a.r) return order[j]; }
+  return null;
 }
 /* 같은 단지(k가 같은 줄)의 59 · 낀 · 84 — 입력판 위에서 바로 바꿔 입력 */
 function edSibs(it){
@@ -1097,7 +1103,7 @@ function commit(goNext, quiet){
     if (na !== no) p[k] = na;
   });
   if (E.star !== E.orig.star) p.f = E.star;
-  const id = E.id, idx = order.indexOf(E.oid), nextId = goNext && idx >= 0 ? order[idx + 1] : null;
+  const id = E.id, nextId = goNext ? edNext(E.oid) : null;
   if (Object.keys(p).length){
     it.mm = it.mm || '';                                                  // 서버가 빈 값은 안 보냄 → 없으면 저장이 멈췄음
     const before = { s: it.s, j: it.j, mm: it.mm, chk: it.chk, f: it.f };
