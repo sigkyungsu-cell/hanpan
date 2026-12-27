@@ -471,6 +471,11 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .tgov .lb.on{cursor:grabbing;box-shadow:0 4px 14px rgba(0,0,0,.28)}
 .tgov .lb b{display:block;font-size:12.5px}.tgov .lb span{display:block;font-size:11.5px;color:#374151}.tgov .lb .s{color:var(--faint);font-size:11px}
 .tgst{background:#374151;color:#fff;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.lct th.gp{width:30px;min-width:30px;text-align:center;vertical-align:middle;background:#F4F5F7;color:var(--sub);font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;position:sticky;left:0;z-index:1}
+.lct tr.gs>th,.lct tr.gs>td{border-top:2px solid #D1D5DB}
+.lct td.bst,.lct td.bst b{background:#FFF;color:#D92D20;font-weight:700}
+.lct tbody th:not(.gp){position:static;min-width:58px}
+.lct td .lk{padding:0 2px;font-size:13px}
 </style>
 </head>
 <body>
@@ -831,7 +836,7 @@ function renderMore(){
     '<a href="' + esc(D.sheet) + '" target="_blank" rel="noopener">구글 시트 열기<span class="c">↗</span></a>' +
     '<button onclick="tgOpen([])">단지 비교 (실거래·입지·지도)<span class="c">›</span></button>' +
     '<button onclick="optSheet()">카드 표시 설정<span class="c">›</span></button>' +
-    '<button onclick="kkKeySheet()">카카오 키 넣기 (입지·지도)<span class="c">›</span></button>' +
+    '<button onclick="kkKeySheet()">입지 키 넣기 (카카오·ODsay)<span class="c">›</span></button>' +
     '<button onclick="if(confirm(\'이 기기의 열쇠를 지우고 다시 넣을까요?\')){LS.set(\'hp_key\',\'\');keyScreen(\'\');S.tab=\'hanpan\';}">열쇠 다시 넣기<span class="c">›</span></button>' +
     '</div><div class="menu"><div class="note"><b>홈 화면에 앱처럼 추가하기</b><br>' +
     '· 안드로이드(크롬·삼성인터넷·웨일): 메뉴 → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b> → 주소창 없이 앱으로 열려요<br>· 아이폰·아이패드(사파리): 공유 버튼 → <b>홈 화면에 추가</b><br>' +
@@ -2084,56 +2089,110 @@ function tgLocFetch(force){
   TGS.lbusy = true; TGS.v === 'l' ? tgLoc() : tgMap();
   api('loc', { ids: need, force: !!force }).then(d => {
     if (!TGS) return; TGS.lbusy = false; TGS.lst = d.status || '';
-    if (d.js) TGLjs = d.js;
+    if (d.js) TGLjs = d.js; if (d.od) TGOd = d.od;
     Object.keys(d.items || {}).forEach(id => { TGL[id] = d.items[id]; });
     TGS.v === 'l' ? tgLoc() : tgMap();
   }).catch(e => { if (!TGS) return; TGS.lbusy = false; TGS.lst = '불러오지 못했어요: ' + e.message; TGS.v === 'l' ? tgLoc() : tgMap(); });
 }
 function tgWalk(m){ return Math.max(1, Math.round(m * 1.3 / 67)); }
 function tgDist(m){ return m >= 1000 ? (Math.round(m / 100) / 10) + 'km' : Math.round(m) + 'm'; }
+/* 업무지구 (교통 시간·강남거리). 수도권은 강남·시청·여의도·G밸리, 지방은 그 도시 중심 */
+const TGW = { cap: [['강남역', 37.4979, 127.0276], ['시청역', 37.5657, 126.9769], ['여의도역', 37.5216, 126.9243], ['G밸리', 37.4816, 126.8826]],
+  부산: [['서면역', 35.1578, 129.0594], ['센텀시티역', 35.1690, 129.1316]], 대구: [['반월당역', 35.8657, 128.5932], ['동대구역', 35.8793, 128.6286]],
+  광주: [['광주시청', 35.1601, 126.8514], ['금남로4가역', 35.1497, 126.9186]], 대전: [['정부청사역', 36.3586, 127.3846], ['대전역', 36.3324, 127.4342]],
+  울산: [['울산시청', 35.5396, 129.3115]], 세종: [['정부세종청사', 36.5040, 127.2640]], 청주: [['청주시청', 36.6424, 127.4890], ['오송역', 36.6202, 127.3272]],
+  천안: [['천안아산역', 36.7946, 127.1046], ['천안시청', 36.8151, 127.1139]], 창원: [['창원시청', 35.2281, 128.6811]] };
+function tgWg(r){ const t = String(r || '').split(' ')[0].replace(/시$/, ''); return ['서울', '과천', '구리', '성남', '안양', '수원', '용인', '부천', '고양', '군포'].indexOf(t) >= 0 ? 'cap' : (TGW[t] ? t : 'cap'); }
+function tgKm(y1, x1, y2, x2){ const R = 6371, r = Math.PI / 180, a = Math.sin((y2 - y1) * r / 2), b = Math.sin((x2 - x1) * r / 2); return 2 * R * Math.asin(Math.sqrt(a * a + Math.cos(y1 * r) * Math.cos(y2 * r) * b * b)); }
+const TGB = [['디에이치', 1], ['아크로', 1], ['르엘', 1], ['트리마제', 1], ['래미안', 1], ['자이', 1], ['힐스테이트', 1], ['아이파크', 1], ['푸르지오', 1], ['써밋', 1], ['이편한세상', 1], ['롯데캐슬', 1], ['더샵', 1], ['에스케이뷰', 1], ['포레나', 0], ['꿈에그린', 0], ['센트레빌', 0], ['호반', 0], ['데시앙', 0], ['스위첸', 0], ['위브', 0], ['하늘채', 0], ['어울림', 0], ['리슈빌', 0], ['더휴', 0], ['우미린', 0], ['중흥', 0], ['서희스타힐스', 0], ['한양수자인', 0], ['베르디움', 0], ['캐슬', 0]];
+function tgBrand(n){ const s = String(n || '').toLowerCase().replace(/\s/g, '').replace(/e-?편한세상/g, '이편한세상').replace(/i-?park/g, '아이파크').replace(/xi/g, '자이').replace(/sk뷰|skview/g, '에스케이뷰').replace(/the#|더#/g, '더샵');
+  const b = TGB.find(x => s.indexOf(x[0]) >= 0); return b ? [b[0].replace('이편한세상', 'e편한세상').replace('에스케이뷰', 'SK뷰'), b[1]] : null; }
+/* ODsay 대중교통 시간 — 앱에서 직접 부르고 기기에 30일 저장 */
+const TGO = LS.get('hp_od', {}); let TGOd = '';
+function tgOdKey(x, y, w){ return (+x).toFixed(4) + ',' + (+y).toFixed(4) + '>' + w[0]; }
+function tgOdGet(x, y, w){
+  const k = tgOdKey(x, y, w), c = TGO[k]; if (c && Date.now() - c.at < 30 * 864e5) return Promise.resolve(c);
+  if (!TGOd) return Promise.resolve(null);
+  return fetch('https://api.odsay.com/v1/api/searchPubTransPathT?SX=' + x + '&SY=' + y + '&EX=' + w[2] + '&EY=' + w[1] + '&apiKey=' + encodeURIComponent(TGOd)).then(r => r.json()).then(j => {
+    let o;
+    const er = j.error && (Array.isArray(j.error) ? j.error[0] : j.error);
+    if (er){ const code = String(er.code || ''), msg = er.msg || er.message || ''; if (code === '-98' || /700m/.test(msg)) o = { t: 0, tr: 0, walk: 1 }; else return { err: msg || code }; }
+    else { const p = j.result && j.result.path && j.result.path[0]; if (!p) return { err: '경로 없음' }; const I = p.info; o = { t: I.totalTime, tr: Math.max(0, (I.subwayTransitCount || 0) + (I.busTransitCount || 0) - 1) }; }
+    o.at = Date.now(); TGO[k] = o; LS.set('hp_od', TGO); return o;
+  }).catch(e => ({ err: e.message }));
+}
+function tgOdFill(C, W){
+  if (!TGOd || tgOdFill.busy) return;
+  const jobs = []; C.forEach(c => { if (!c.x || !c.x.x) return; W.forEach(w => { const k = tgOdKey(c.x.x, c.x.y, w); if (!TGO[k] && !(tgOdFill.err || {})[k]) jobs.push([c, w, k]); }); });
+  if (!jobs.length) return;
+  tgOdFill.busy = true; tgOdFill.err = tgOdFill.err || {};
+  Promise.all(jobs.map(([c, w, k]) => tgOdGet(c.x.x, c.x.y, w).then(o => { if (o && o.err) tgOdFill.err[k] = o.err; }))).then(() => { tgOdFill.busy = false; if (TGS && TGS.v === 'l') tgLoc(); });
+}
+function tgMemo(id, f){
+  const x = TGL[id]; if (!x) return; const cur = f === 'qe' ? (x.qe || '') : (x.hj || '');
+  const t = prompt(f === 'qe' ? '환경(정성적) — 예: 균질한 신축생활권 / 비균질' : '호재 메모 — 예: GTX-C 2031 개통, 재건축 추진', cur);
+  if (t == null) return;
+  api('hojae', { id, text: t.trim(), f }).then(d => { if (d.ok){ if (f === 'qe') x.qe = d.text; else x.hj = d.text; tgLoc(); toast('저장했어요 (시트 \'입지 메모\' 탭)'); } else toast(d.msg || '저장 실패'); }).catch(e => toast('저장 실패: ' + e.message));
+}
 function tgLoc(){
   const L = $('#tgL'); if (!L || !TGS) return;
   if (!TGS.ids.length){ L.innerHTML = '<div class="tgms">위의 <b>＋ 단지</b>로 비교할 단지를 골라 주세요</div>'; return; }
   if (TGS.lbusy){ L.innerHTML = '<div class="tgms">입지 계산 중… (처음 여는 단지는 몇 초 걸려요)</div>'; return; }
   if (TGS.lst && TGS.ids.every(id => !TGL[id])){ L.innerHTML = '<div class="tgms">' + esc(TGS.lst) + '</div>'; return; }
-  const C = TGS.ids.map((id, i) => ({ id, i, it: tgIt(id), x: TGL[id] || { err: '없음' } }));
-  const pl = d => d ? '<b>' + esc(d[0]) + '</b><br><span>' + (d[1] <= 2500 ? '도보 ' + tgWalk(d[1]) + '분 · ' : '') + tgDist(d[1]) + '</span>' : '–';
-  const R = [
-    ['단지', [
-      ['세대수', c => c.x.apt && c.x.apt.hh, v => v ? v.toLocaleString() + '세대' : '–', 'max'],
-      ['입주', c => c.x.apt && c.x.apt.use ? +c.x.apt.use : (c.it && c.it.y ? +c.it.y * 100 : null), v => v ? String(v).slice(0, 4) + (String(v).length > 4 && String(v).slice(4) !== '00' ? '.' + String(v).slice(4) : '') : '–', 'max'],
-      ['동·최고층', c => c.x.apt && c.x.apt.dong ? c.x.apt.dong + '개동' + (c.x.apt.top ? ' · ' + c.x.apt.top + '층' : '') : null, v => v || '–'],
-      ['주차', c => c.x.apt && c.x.apt.pkh, v => v ? '세대당 ' + v + '대' : '–', 'max'],
-      ['시공사', c => c.x.apt && c.x.apt.bc, v => v ? esc(v) : '–']]],
-    ['교통', [
-      ['가까운 역', c => c.x.st && c.x.st[0], pl, 'dmin'],
-      ['다음 역', c => c.x.st && c.x.st[1], pl]]],
-    ['학교', [
-      ['초등학교', c => c.x.el && c.x.el[0], pl, 'dmin'],
-      ['중학교', c => c.x.mi && c.x.mi[0], pl, 'dmin']]],
-    ['생활', [
-      ['학원 (500m 안)', c => c.x.ac, v => v == null ? '–' : v + '곳', 'max'],
-      ['대형마트', c => c.x.mt, pl, 'dmin'],
-      ['종합병원', c => c.x.hp, pl, 'dmin'],
-      ['공원', c => c.x.pk, pl, 'dmin']]]
-  ];
-  let h = '<div class="lct"><table><thead><tr><th></th>' + C.map(c => '<th><i style="background:' + TGC[c.i] + '"></i>' + esc(c.it ? tgName(c.it) : c.id) + (c.x.nm ? '<small>' + esc(c.x.nm) + (c.x.addr ? ' · ' + esc(c.x.addr.replace(/^(서울|경기|부산|대구|광주|대전|울산|세종|인천)\S*\s/, '')) : '') + '</small>' : '') + '</th>').join('') + '</tr></thead><tbody>';
-  R.forEach(([g, rows]) => {
-    h += '<tr class="g"><td colspan="' + (C.length + 1) + '">' + g + '</td></tr>';
-    rows.forEach(([lab, get, fmt, best]) => {
-      const vals = C.map(c => c.x.err ? null : get(c));
-      let bi = -1;
-      if (best && C.length > 1){ const nums = vals.map(v => v == null ? null : Array.isArray(v) ? v[1] : +v); const ok = nums.filter(n => n != null && !isNaN(n));
-        if (ok.length > 1){ const b = best === 'max' ? Math.max(...ok) : Math.min(...ok); if (ok.filter(n => n === b).length === 1) bi = nums.indexOf(b); } }
-      h += '<tr><th>' + lab + '</th>' + vals.map((v, i) => '<td' + (i === bi ? ' class="bst"' : '') + '>' + fmt(v) + '</td>').join('') + '</tr>';
-    });
+  const C = TGS.ids.map((id, i) => ({ id, i, it: tgIt(id) || {}, x: TGL[id] || { err: '없음' } }));
+  const W = []; C.forEach(c => TGW[tgWg(c.it.r)].forEach(w => { if (!W.some(z => z[0] === w[0])) W.push(w); }));
+  tgOdFill(C, W);
+  const sn = s => String(s).replace(/^서울/, '').replace(/(초등학교|중학교)$/, m => m === '초등학교' ? '초' : '중');
+  const walkTxt = d => d <= 2500 ? '도보 ' + tgWalk(d) + '분' : tgDist(d);
+  const yy = c => { const u = c.x.apt && c.x.apt.use; return u ? +String(u).slice(0, 4) : (c.it.y ? +c.it.y : null); };
+  const hh = c => c.x.apt && c.x.apt.hh;
+  const nowY = new Date().getFullYear();
+  /* [그룹, [이름, 값(정렬용 숫자 또는 null), 화면 글자, 좋은 쪽 'min'|'max']] */
+  const rows = [];
+  const add = (g, lab, f, best) => rows.push([g, lab, f, best]);
+  add('교통', '강남거리', c => { if (!c.x.x) return [null, '–']; const k = tgKm(c.x.y, c.x.x, 37.4979, 127.0276); return [k, (k < 10 ? k.toFixed(1) : Math.round(k)) + 'km']; }, 'min');
+  add('교통', '지하철 거리', c => { const s = c.x.st && c.x.st[0]; return s ? [s[1], esc(s[0].replace(/\s(\S+)$/, '($1)')) + ' ' + Math.round(s[1]) + 'm<br><span>(' + walkTxt(s[1]) + ')</span>'] : [null, '–']; }, 'min');
+  W.forEach(w => add('교통', w[0], c => {
+    if (!c.x.x) return [null, '–'];
+    const o = TGO[tgOdKey(c.x.x, c.x.y, w)], er = (tgOdFill.err || {})[tgOdKey(c.x.x, c.x.y, w)];
+    if (o) return o.walk ? [0, '도보권'] : [o.t, o.t + '분' + (o.tr ? '(환승' + o.tr + ')' : '')];
+    if (er) return [null, '<span>' + esc(er).slice(0, 20) + '</span>'];
+    return [null, TGOd ? '<span>계산 중…</span>' : '<span>' + tgKm(c.x.y, c.x.x, w[1], w[2]).toFixed(1) + 'km</span>'];
+  }, 'min'));
+  add('학군', '초등학교', c => { const s = c.x.el && c.x.el[0]; return s ? [s[1], esc(sn(s[0])) + ' ' + walkTxt(s[1]) + (s[1] <= 2500 ? ' ' + Math.round(s[1]) + 'm' : '')] : [null, '–']; }, 'min');
+  add('학군', '중학교', c => { const s = c.x.mi && c.x.mi[0]; return s ? [s[1], esc(sn(s[0])) + ' ' + walkTxt(s[1])] : [null, '–']; }, 'min');
+  add('학군', '학원가', c => c.x.ac == null ? [null, '–'] : [c.x.ac, '500m 안 ' + c.x.ac + '곳'], 'max');
+  add('환경', '정량적', c => { const a = [c.x.dp, c.x.mt].filter(d => d && d[1] <= 3000).map(d => esc(d[0].replace(/\s.*$/, '')) + ' ' + tgDist(d[1])); return [null, a.length ? a.join('<br>') : '-']; });
+  add('환경', '병원·공원', c => { const a = []; if (c.x.hp && c.x.hp[1] <= 3000) a.push(esc(c.x.hp[0]) + ' ' + tgDist(c.x.hp[1])); if (c.x.pk && c.x.pk[1] <= 1000) a.push(esc(c.x.pk[0]) + ' ' + tgDist(c.x.pk[1])); return [null, a.length ? a.join('<br>') : '-']; });
+  add('환경', '정성적', c => [null, (c.x.qe ? esc(c.x.qe) : '<span>-</span>') + ' <button class="lk" data-tgmemo="qe|' + c.id + '">✎</button>']);
+  add('신축', '입주', c => { const y = yy(c); return y ? [y, '\'' + String(y).slice(2) + (c.x.apt && c.x.apt.use && String(c.x.apt.use).length >= 6 ? '.' + String(c.x.apt.use).slice(4, 6) : '') + ' · ' + Math.max(1, nowY - y + 1) + '년차'] : [null, '–']; }, 'max');
+  add('신축', '세대수', c => { const h = hh(c); return h ? [h, h.toLocaleString() + '세대'] : [null, '–']; }, 'max');
+  add('브랜드', '브랜드', c => { const b = tgBrand(c.it.n || c.x.nm); return [b ? (b[1] ? 2 : 1) : 0, b ? esc(b[0]) + (b[1] ? ' · 1군' : '') : '-']; }, 'max');
+  add('브랜드', '시공사', c => [null, c.x.apt && c.x.apt.bc ? esc(c.x.apt.bc) : '–']);
+  add('호재', '개통예정', c => { const p = c.x.hz && c.x.hz.pl; return [null, p && p.length ? p.map(q => esc(q[0]) + ' ' + esc(q[1]) + '역 ' + tgDist(q[2]) + '<br><span>' + esc(q[3] || q[4]) + '</span>').join('<br>') : '-']; });
+  add('호재', '정비사업', c => { const z = c.x.hz; if (!z) return [null, '–']; const a = []; (z.nt || []).forEach(q => a.push('<b>' + esc(q[1]) + '</b><br><span>' + esc(q[2]) + '</span>')); if (z.rdn) a.push('주변 1km 재개발 ' + z.rdn + '곳' + (z.rd[0] ? '<br><span>' + esc(z.rd[0][0]) + ' ' + esc(z.rd[0][1]) + '</span>' : '')); (z.lh || []).forEach(q => a.push(esc(q[0]) + ' ' + (q[2] ? Math.round(q[2] / 1000) / 10 + '만세대 ' : '') + tgDist(q[3]))); return [null, a.length ? a.join('<br>') : '-']; });
+  add('호재', '메모', c => [null, (c.x.hj ? esc(c.x.hj) : '<span>-</span>') + ' <button class="lk" data-tgmemo="hj|' + c.id + '">✎</button>']);
+  add('가격', '매매/전세(투)', c => { const s = c.it.s, j = c.it.j; return [null, s != null ? s + '/' + (j != null ? j : '–') + (s != null && j != null ? ' (' + (Math.round((s - j) * 10) / 10) + ')' : '') : '–']; });
+  let h = '<div class="lct"><table><thead><tr><th colspan="2"></th>' + C.map(c => { const y = yy(c), n = hh(c), a = tgArea(c.it);
+    return '<th><i style="background:' + TGC[c.i] + '"></i>' + esc(c.it.n || c.id) + (y || n ? '(\'' + (y ? String(y).slice(2) : '?') + (n ? ', ' + n.toLocaleString() : '') + ')' : '') + (a ? '<br>전용' + Math.round(a) : '') +
+      (c.x.nm ? '<small>' + esc(c.x.nm) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+  let lastG = '';
+  rows.forEach((r, ri) => {
+    const [g, lab, f, best] = r, vals = C.map(c => c.x.err ? [null, '–'] : f(c));
+    let bi = -1;
+    if (best && C.length > 1){ const nums = vals.map(v => v[0]).filter(n => n != null); if (nums.length > 1){ const b = best === 'max' ? Math.max(...nums) : Math.min(...nums); if (nums.filter(n => n === b).length === 1) bi = vals.findIndex(v => v[0] === b); } }
+    const span = g !== lastG ? rows.filter(x => x[0] === g).length : 0; lastG = g;
+    h += '<tr' + (span ? ' class="gs"' : '') + '>' + (span ? '<th class="gp" rowspan="' + span + '">' + g + '</th>' : '') + '<th>' + lab + '</th>' + vals.map((v, i) => '<td' + (i === bi ? ' class="bst"' : '') + '>' + v[1] + '</td>').join('') + '</tr>';
   });
   h += '</tbody></table></div>';
   const notes = [];
-  C.forEach(c => { const nm = esc(c.it ? tgName(c.it) : c.id); if (c.x.err) notes.push(nm + ': ' + esc(c.x.err)); else if (c.x.apt && c.x.apt.err) notes.push(nm + ' 단지 정보: ' + esc(/목록|SERVICE|등록|키|신청/.test(c.x.apt.err) ? '공공데이터 \'공동주택\' 두 가지 신청 후 나와요' : c.x.apt.err)); });
-  h += '<div class="trft">' + (notes.length ? '<span class="up">' + notes.join('<br>') + '</span><br>' : '') +
-    '초록 = 단지들 중 가장 좋은 값 · 거리는 직선거리, 도보 분은 어림(직선 × 1.3)<br>학교는 가까운 곳이지 배정 학교가 아니에요 (초등 배정은 학구도로 다음 단계에서)<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다른 곳이면 <button class="lk" data-tgre>다시 찾기</button></div>';
+  C.forEach(c => { const nm = esc(c.it.n || c.id); if (c.x.err) notes.push(nm + ': ' + esc(c.x.err)); else if (c.x.apt && c.x.apt.err && /신청/.test(c.x.apt.err)) notes.push('세대수·시공사: 공공데이터 \'공동주택\' 두 가지 신청 후 나와요'); });
+  h += '<div class="trft">' + (notes.length ? '<span class="up">' + [...new Set(notes)].join('<br>') + '</span><br>' : '') +
+    '빨강 = 단지들 중 가장 좋은 값 · 거리는 직선, 도보 분은 어림 · 학교는 가까운 학교(배정 아님)<br>' +
+    (TGOd ? '교통 시간 = ODsay 대중교통 최단(평일 기준 아님, 참고용)' : '<span class="up">교통 시간은 ODsay 키를 넣으면 나와요 (더보기 → 카카오 키 넣기)</span> — 지금은 직선거리') +
+    '<br>호재 = 시세랩 공개 자료(개통예정 1.5km·재개발 1km·정비·택지 5km) · ✎ 메모는 시트 \'입지 메모\' 탭<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다르면 <button class="lk" data-tgre>다시 찾기</button></div>';
   L.innerHTML = h;
+  L.querySelectorAll('[data-tgmemo]').forEach(b => b.onclick = e => { e.stopPropagation(); const [f, id] = b.dataset.tgmemo.split('|'); tgMemo(id, f); });
 }
 /* ── 지도 (카카오) — 단지 라벨을 끌어서 옮기고 위치 기억 ── */
 function kakaoLib(key){
@@ -2286,18 +2345,19 @@ function tgChart(){
 
 /* 카카오 키 넣기 (핸드폰은 시트 메뉴가 안 보여서 앱에서) — 키는 시트 스크립트에만 저장, 이 기기엔 안 남김 */
 function kkKeySheet(){
-  openSheet('<h3>카카오 키 넣기</h3><div class="hs">developers.kakao.com → 내 애플리케이션 → 앱 → 플랫폼 키에서 복사해 붙여넣으세요. 비워 둔 칸은 지금 키를 그대로 둬요.</div>' +
+  openSheet('<h3>입지 키 넣기</h3><div class="hs">developers.kakao.com → 내 애플리케이션 → 앱 → 플랫폼 키에서 복사해 붙여넣으세요. 비워 둔 칸은 지금 키를 그대로 둬요.</div>' +
     '<div style="margin-top:14px;font-size:13px;font-weight:700">REST API 키</div><div class="search" style="margin:6px 0 12px"><input id="kkR" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="REST API 키 붙여넣기"></div>' +
     '<div style="font-size:13px;font-weight:700">JavaScript 키</div><div class="search" style="margin:6px 0 12px"><input id="kkJ" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="JavaScript 키 붙여넣기"></div>' +
+    '<div style="font-size:13px;font-weight:700">ODsay 키 <span style="font-weight:400;color:var(--faint)">(교통 시간용 · lab.odsay.com)</span></div><div class="search" style="margin:6px 0 12px"><input id="kkO" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ODsay API 키 붙여넣기"></div>' +
     '<div id="kkM" class="hs" style="min-height:20px"></div><div class="shfoot row"><button class="btn" onclick="closeSheet()">닫기</button><button class="btn pri" id="kkOk">저장하고 확인</button></div>');
   $('#kkOk').onclick = () => {
-    const r = $('#kkR').value.trim(), j = $('#kkJ').value.trim(), M = $('#kkM');
-    if (!r && !j){ M.textContent = '키를 하나 이상 넣어 주세요'; return; }
+    const r = $('#kkR').value.trim(), j = $('#kkJ').value.trim(), od = $('#kkO').value.trim(), M = $('#kkM');
+    if (!r && !j && !od){ M.textContent = '키를 하나 이상 넣어 주세요'; return; }
     M.textContent = '저장하고 확인하는 중…'; $('#kkOk').disabled = true;
-    api('locKey', { rest: r, js: j }).then(d => {
-      $('#kkOk').disabled = false; $('#kkR').value = ''; $('#kkJ').value = '';
-      M.innerHTML = (d.ok ? '✅ ' : '⚠️ ') + esc(d.msg) + '<br>JavaScript 키: ' + (d.hasJs ? '저장됨' : '없음');
-      if (d.ok){ Object.keys(TGL).forEach(k => delete TGL[k]); TGLjs = ''; }
+    api('locKey', { rest: r, js: j, od }).then(d => {
+      $('#kkOk').disabled = false; $('#kkR').value = ''; $('#kkJ').value = ''; $('#kkO').value = '';
+      M.innerHTML = (d.ok ? '✅ ' : '⚠️ ') + esc(d.msg) + '<br>JavaScript 키: ' + (d.hasJs ? '저장됨' : '없음') + ' · ODsay 키: ' + (d.hasOd ? '저장됨' : '없음');
+      if (d.ok){ Object.keys(TGL).forEach(k => delete TGL[k]); TGLjs = ''; TGOd = ''; tgOdFill.err = {}; }
     }).catch(e => { $('#kkOk').disabled = false; M.textContent = '저장 실패: ' + e.message; });
   };
 }
