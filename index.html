@@ -477,6 +477,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .lct tbody th:not(.gp){position:static;min-width:58px}
 .lct td .lk{padding:0 2px;font-size:13px}
 .lct .jc{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;margin:2px 3px 0 0;background:#E1F5EE;color:#085041}
+.lct .jc.e{background:#F3F4F6;color:#6B7280}
 </style>
 </head>
 <body>
@@ -2141,6 +2142,17 @@ function tgMemo(id, f){
   if (t == null) return;
   api('hojae', { id, text: t.trim(), f }).then(d => { if (d.ok){ if (f === 'qe') x.qe = d.text; else x.hj = d.text; tgLoc(); toast('저장했어요 (시트 \'입지 메모\' 탭)'); } else toast(d.msg || '저장 실패'); }).catch(e => toast('저장 실패: ' + e.message));
 }
+function tgEst(x, w){                                                 // 추정: 가까운 역까지 도보 + 역→업무지구 직선×1.25 ÷ 33km/h + 대기·환승 8분
+  const s = x.st && x.st[0];
+  if (s && s[2] && s[1] <= 2000){ const km = tgKm(s[3], s[2], w[1], w[2]); return Math.round((tgWalk(s[1]) + km * 1.25 / 0.55 + 8) / 5) * 5; }
+  const km = tgKm(x.y, x.x, w[1], w[2]); return Math.round((km * 1.4 / 0.33 + 10) / 5) * 5;
+}
+function tgTime(c, w){
+  if (!c.x || !c.x.x) return null;
+  const o = TGO[tgOdKey(c.x.x, c.x.y, w)]; if (o) return { t: o.walk ? 0 : o.t, tr: o.tr, walk: o.walk, k: 'm' };
+  const b = c.x.odb && c.x.odb.od && c.x.odb.od[w[0]]; if (b) return { t: b[2] ? 0 : b[0], tr: b[1], walk: b[2], k: 'b', n: c.x.odb.n };
+  return { t: tgEst(c.x, w), k: 'e' };
+}
 function tgLoc(){
   const L = $('#tgL'); if (!L || !TGS) return;
   if (!TGS.ids.length){ L.innerHTML = '<div class="tgms">위의 <b>＋ 단지</b>로 비교할 단지를 골라 주세요</div>'; return; }
@@ -2162,19 +2174,18 @@ function tgLoc(){
   add('', '강남거리', c => { if (!c.x.x) return [null, '–']; const k = tgKm(c.x.y, c.x.x, 37.4979, 127.0276); return [k, (k < 10 ? k.toFixed(1) : Math.round(k)) + 'km']; }, 'min');
   add('직장', '60분 내외', c => {
     if (!c.x.x) return [null, '–'];
-    if (!TGOd) return [null, '<span>ODsay 키를 넣으면 나와요</span>'];
-    const L = [], pend = JW(c).some(w => !TGO[tgOdKey(c.x.x, c.x.y, w)] && !(tgOdFill.err || {})[tgOdKey(c.x.x, c.x.y, w)]);
-    JW(c).forEach(w => { const o = TGO[tgOdKey(c.x.x, c.x.y, w)]; if (o && (o.walk || o.t <= 65)) L.push([w[0].replace(/역$/, ''), o.walk ? 0 : o.t]); });
+    const L = []; let est = false;
+    JW(c).forEach(w => { const T = tgTime(c, w); if (T && (T.walk || T.t <= 65)){ L.push([w[0].replace(/역$/, ''), T.walk ? 0 : T.t, T.k]); if (T.k !== 'm') est = true; } });
     L.sort((a, b) => a[1] - b[1]);
-    return [pend ? null : L.length, (L.length ? '<b>' + L.length + '곳</b><br>' + L.map(x => '<span class="jc">' + esc(x[0]) + ' ' + (x[1] ? x[1] + '분' : '도보권') + '</span>').join('') : (pend ? '' : '없음')) + (pend ? '<br><span>계산 중…</span>' : '')];
+    return [L.length, (L.length ? '<b>' + L.length + '곳</b>' + (est ? ' <span>(≈·약 = 생활권·추정)</span>' : '') + '<br>' + L.map(x => '<span class="jc' + (x[2] === 'e' ? ' e' : '') + '">' + esc(x[0]) + ' ' + (x[2] === 'b' ? '≈' : x[2] === 'e' ? '약' : '') + (x[1] ? x[1] + '분' : '도보권') + '</span>').join('') : '없음')];
   }, 'max');
   add('교통', '지하철 거리', c => { const s = c.x.st && c.x.st[0]; return s ? [s[1], esc(s[0].replace(/\s(\S+)$/, '($1)')) + ' ' + Math.round(s[1]) + 'm<br><span>(' + walkTxt(s[1]) + ')</span>'] : [null, '–']; }, 'min');
   W.forEach(w => add('교통', w[0], c => {
     if (!c.x.x) return [null, '–'];
-    const o = TGO[tgOdKey(c.x.x, c.x.y, w)], er = (tgOdFill.err || {})[tgOdKey(c.x.x, c.x.y, w)];
-    if (o) return o.walk ? [0, '도보권'] : [o.t, o.t + '분' + (o.tr ? '(환승' + o.tr + ')' : '')];
-    if (er) return [null, '<span>' + esc(er).slice(0, 20) + '</span>'];
-    return [null, TGOd ? '<span>계산 중…</span>' : '<span>' + tgKm(c.x.y, c.x.x, w[1], w[2]).toFixed(1) + 'km</span>'];
+    const T = tgTime(c, w); if (!T) return [null, '–'];
+    if (T.k === 'm') return T.walk ? [0, '도보권'] : [T.t, T.t + '분' + (T.tr ? '(환승' + T.tr + ')' : '')];
+    if (T.k === 'b') return [T.t, '≈' + (T.walk ? '도보권' : T.t + '분' + (T.tr ? '(환승' + T.tr + ')' : '')) + '<br><span>생활권 기준</span>'];
+    return [null, '<span>약 ' + T.t + '분(추정)</span>'];        // 추정은 빨강 비교에서 뺌
   }, 'min'));
   add('학군', '초등학교', c => { const s = c.x.el && c.x.el[0]; return s ? [s[1], esc(sn(s[0])) + ' ' + walkTxt(s[1]) + (s[1] <= 2500 ? ' ' + Math.round(s[1]) + 'm' : '')] : [null, '–']; }, 'min');
   add('학군', '중학교', c => { const s = c.x.mi && c.x.mi[0]; return s ? [s[1], esc(sn(s[0])) + ' ' + walkTxt(s[1])] : [null, '–']; }, 'min');
@@ -2207,7 +2218,7 @@ function tgLoc(){
   h += '<div class="trft">' + (notes.length ? '<span class="up">' + [...new Set(notes)].join('<br>') + '</span><br>' : '') +
     '직장 = 대중교통 60분 내외(65분까지)로 갈 수 있는 업무지구 (수도권: 강남·시청·여의도·G밸리·판교·마곡·성수 / 지방: 도심)<br>빨강 = 단지들 중 가장 좋은 값 · 거리는 직선, 도보 분은 어림 · 학교는 가까운 학교(배정 아님)<br>' +
     (TGOd ? '교통·직장 시간 = ODsay 대중교통 최단(참고용) · 한 번 계산하면 시트에 저장돼 휴대폰·아이패드가 같이 써요 (무료 하루 30회 ≈ 새 단지 4개)' : '<span class="up">교통 시간은 ODsay 키를 넣으면 나와요 (더보기 → 카카오 키 넣기)</span> — 지금은 직선거리') +
-    '<br>호재 = 시세랩 공개 자료(개통예정 1.5km·재개발 1km·정비·택지 5km) · ✎ 메모는 시트 \'입지 메모\' 탭<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다르면 <button class="lk" data-tgre>다시 찾기</button></div>';
+    '<br>시간: 그냥 숫자 = 이 단지 실측 · ≈ = 같은 생활권 대표 단지 실측 · 약 = 추정(역까지 도보 + 거리) — 매일 밤 무료 30회로 생활권 대표부터 실측해 채워요<br>호재 = 시세랩 공개 자료(개통예정 1.5km·재개발 1km·정비·택지 5km) · ✎ 메모는 시트 \'입지 메모\' 탭<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다르면 <button class="lk" data-tgre>다시 찾기</button></div>';
   L.innerHTML = h;
   L.querySelectorAll('[data-tgmemo]').forEach(b => b.onclick = e => { e.stopPropagation(); const [f, id] = b.dataset.tgmemo.split('|'); tgMemo(id, f); });
 }
