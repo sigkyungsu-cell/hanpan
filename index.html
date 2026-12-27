@@ -1018,7 +1018,9 @@ function openEdit(id, via){                                              // via:
   E = { id: id, oid: via != null && order.indexOf(via) >= 0 ? via : id, f: 's', star: it.f, v: { s: it.s == null ? '' : String(r2(it.s)), j: it.j == null ? '' : String(r2(it.j)) }, fresh: true };
   E.orig = { s: E.v.s, j: E.v.j, star: it.f };
   const was = (k) => cv && cv[k === 's' ? 0 : 1] != null ? mLabel(cmpMonth()) + ' ' + eok(cv[k === 's' ? 0 : 1]) + '억' : '';
-  const idx = order.indexOf(E.oid), hasNext = idx >= 0 && idx < order.length - 1;
+  let idx = order.indexOf(E.oid);
+  if (idx < 0 && it.k) D.items.some(x => { if (x.k !== it.k) return false; const i = order.indexOf(x.id); if (i >= 0){ idx = i; E.oid = x.id; return true; } return false; });   // 평형을 오가도 목록 속 같은 단지 기준
+  const hasNext = idx >= 0 && idx < order.length - 1;
   const h = '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3>' + esc(it.n) + '</h3>' +
       '<div class="hs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc([it.r, blockLabel(it), it.a ? Math.round(it.a) + '㎡' : it.v, it.chk ? '확인 ' + it.chk.slice(2).replace(/-/g, '.') + '.' : ''].filter(Boolean).join(' · ')) + '</div></div>' +
       '<button class="pill" id="eStar" style="flex:none">' + (it.f ? '★ 관심' : '☆ 관심') + '</button></div>' +
@@ -1031,7 +1033,7 @@ function openEdit(id, via){                                              // via:
       '</div>' +
     '<div class="keys">' + ['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div>' +
     '<div class="row" style="margin-top:10px"><button class="btn ghost" data-k="C" style="flex:.6">지우기</button>' +
-      '<button class="btn' + (hasNext ? '' : ' pri') + '" id="eSave">저장</button>' + (hasNext ? '<button class="btn pri" id="eNext">저장 · 다음 ›</button>' : '') + '</div>' +
+      '<button class="btn" id="eSave">저장</button><button class="btn pri" id="eNext"' + (hasNext ? '' : ' disabled style="opacity:.35"') + '>저장 · 다음 ›</button></div>' +
     '<div class="sw"><span>입력 모드에서 단지를 누를 때 네이버도 같이 열기</span><button id="eNavWith" class="' + (S.navWith ? 'on' : '') + '" aria-label="네이버 같이 열기"></button></div>';
   openSheet(h);
   const sh = $('#sh');
@@ -1046,7 +1048,7 @@ function openEdit(id, via){                                              // via:
     const to = +b.dataset.esib, ch = E.v.s !== E.orig.s || E.v.j !== E.orig.j || E.star !== E.orig.star;
     const via = E.oid; if (ch) commit(false, true); openEdit(to, via);
   });
-  if ($('#eNext')) $('#eNext').onclick = () => commit(true);
+  if ($('#eNext') && hasNext) $('#eNext').onclick = () => commit(true);
   drawEdit();
 }
 /* 같은 단지(k가 같은 줄)의 59 · 낀 · 84 — 입력판 위에서 바로 바꿔 입력 */
