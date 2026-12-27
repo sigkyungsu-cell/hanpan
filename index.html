@@ -1010,13 +1010,13 @@ function optSheet(){
 
 /* ── 숫자 입력판 ── */
 let E = null;
-function openEdit(id){
+function openEdit(id, via){                                              // via: 평형 버튼으로 넘어왔을 때 처음 연 단지 (저장·다음 순서는 그 단지 기준)
   const it = byId[id]; if (!it) return;
   const cv = D && (D.rec[cmpMonth()] || {})[it.id];
-  E = { id: id, f: 's', star: it.f, v: { s: it.s == null ? '' : String(r2(it.s)), j: it.j == null ? '' : String(r2(it.j)) }, fresh: true };
+  E = { id: id, oid: via != null && order.indexOf(via) >= 0 ? via : id, f: 's', star: it.f, v: { s: it.s == null ? '' : String(r2(it.s)), j: it.j == null ? '' : String(r2(it.j)) }, fresh: true };
   E.orig = { s: E.v.s, j: E.v.j, star: it.f };
   const was = (k) => cv && cv[k === 's' ? 0 : 1] != null ? mLabel(cmpMonth()) + ' ' + eok(cv[k === 's' ? 0 : 1]) + '억' : '';
-  const idx = order.indexOf(id), hasNext = idx >= 0 && idx < order.length - 1;
+  const idx = order.indexOf(E.oid), hasNext = idx >= 0 && idx < order.length - 1;
   const h = '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3>' + esc(it.n) + '</h3>' +
       '<div class="hs">' + esc([it.r, blockLabel(it), it.a ? Math.round(it.a) + '㎡' : it.v, it.chk ? '확인 ' + it.chk : ''].filter(Boolean).join(' · ')) + '</div></div>' +
       '<button class="pill" id="eStar" style="flex:none">' + (it.f ? '★ 관심' : '☆ 관심') + '</button></div>' +
@@ -1042,7 +1042,7 @@ function openEdit(id){
   $('#eSave').onclick = () => commit(false);
   sh.querySelectorAll('[data-esib]').forEach(b => b.onclick = () => {        // 같은 단지 다른 평형으로 — 고친 값이 있으면 먼저 저장
     const to = +b.dataset.esib, ch = E.v.s !== E.orig.s || E.v.j !== E.orig.j || E.star !== E.orig.star;
-    if (ch) commit(false); openEdit(to);
+    const via = E.oid; if (ch) commit(false, true); openEdit(to, via);
   });
   if ($('#eNext')) $('#eNext').onclick = () => commit(true);
   drawEdit();
@@ -1085,7 +1085,7 @@ function key(k){
   }
   E.fresh = false; E.v[E.f] = v; drawEdit();
 }
-function commit(goNext){
+function commit(goNext, quiet){
   if (!E) return;
   const it = byId[E.id], p = {};
   ['s', 'j'].forEach(k => {
@@ -1093,7 +1093,7 @@ function commit(goNext){
     if (na !== no) p[k] = na;
   });
   if (E.star !== E.orig.star) p.f = E.star;
-  const id = E.id, idx = order.indexOf(id), nextId = goNext && idx >= 0 ? order[idx + 1] : null;
+  const id = E.id, idx = order.indexOf(E.oid), nextId = goNext && idx >= 0 ? order[idx + 1] : null;
   if (nextId && S.navWith && byId[nextId] && byId[nextId].u) openNaver(byId[nextId]);   // 누른 순간 열어야 팝업이 막히지 않음
   if (Object.keys(p).length){
     it.mm = it.mm || '';                                                  // 서버가 빈 값은 안 보냄 → 없으면 저장이 멈췄음
