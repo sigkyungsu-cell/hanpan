@@ -478,6 +478,24 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .lct td .lk{padding:0 2px;font-size:13px}
 .lct .jc{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;margin:2px 3px 0 0;background:#E1F5EE;color:#085041}
 .lct .jc.e{background:#F3F4F6;color:#6B7280}
+.tgar{background:#F7F8FA;border-radius:10px;padding:6px 8px;margin-bottom:8px}
+.tgar .r{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:3px 0}
+.tgar .r i{width:8px;height:8px;border-radius:4px;flex:none}
+.tgar .r .n{font-size:12.5px;font-weight:600;margin-right:2px;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tgar .r button{height:26px;min-width:34px;padding:0 8px;border-radius:13px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--sub)}
+.tgar .r button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tgar .r .s{font-size:12px;color:var(--faint)}
+.tgwin{display:flex;align-items:center;gap:6px;margin:-2px 0 6px;font-size:12px;color:var(--sub)}.tgwin #tgWin{font-weight:700;color:var(--ink)}.tgwin .s{margin-left:auto;color:var(--faint);font-size:11px}
+/* 입지 표: 단지 4개까지 화면 폭에 맞춤 (옆으로 밀리지 않게) */
+.lct{overflow-x:visible;margin:0}
+.lct table{table-layout:fixed;width:100%;font-size:11.5px}
+.lct th,.lct td{padding:6px 3px;word-break:keep-all;overflow-wrap:anywhere}
+.lct thead th{min-width:0;font-size:12px}
+.lct th.gp{width:20px;min-width:20px;font-size:11px;letter-spacing:1px}
+.lct colgroup .lb{width:50px}
+.lct tbody th:not(.gp){min-width:0;white-space:normal;font-size:11px;line-height:1.3}
+.lct td span{font-size:10.5px}
+.lct .jc{font-size:10.5px;padding:1px 4px;margin:2px 2px 0 0}
 </style>
 </head>
 <body>
@@ -2026,6 +2044,8 @@ document.addEventListener('scroll', e => { if (linkOff.id != null && e.target &&
 
 /* ── 실거래 그래프: 국토부 실거래(시트가 매일 모아 둠) · 단지별 전고·전저 자동 ── */
 const TGC = ['#185FA5', '#BA7517', '#1D9E75', '#B4427F'], TGX = {};
+(function(){ const now = Date.now(), a = LS.get('hp_tgx', {}); Object.keys(a).forEach(id => { if (now - a[id].at < 12 * 3600e3) TGX[id] = a[id].d; }); })();
+function tgKeep(key, id, d, max){ const a = LS.get(key, {}); a[id] = { at: Date.now(), d }; const ks = Object.keys(a).sort((x, y) => a[y].at - a[x].at); ks.slice(max).forEach(k => delete a[k]); try { LS.set(key, a); } catch (e){} }
 let TGS = null;
 function chartLib(){ return window.Chart ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('그래프 도구를 못 받았어요')); document.head.appendChild(sc); }); }
 function tgIt(id){ return D.items.find(x => String(x.id) === String(id)); }
@@ -2037,16 +2057,16 @@ function tgOpen(ids, v){
   openSheet('<h3>단지 비교</h3><div class="hs">국토부 실거래 · 입지 · 지도 — 고른 단지가 자동으로 들어가요</div><div id="trB"></div>', () => { if (tgOpen.ch){ tgOpen.ch.destroy(); tgOpen.ch = null; } TGS = null; });
   tgDraw(); tgFetch();
 }
-function tgFetch(){
+function tgFetch(){                                                   // 그래프·입지를 동시에 미리 불러옴
   if (!TGS) return;
-  if (TGS.v === 'l' || TGS.v === 'm'){ tgLocFetch(); return; }
+  tgLocFetch();
   const need = TGS.ids.filter(id => !TGX[id]);
-  if (!need.length){ tgChart(); return; }
+  if (!need.length){ if (TGS.v === 'g') tgChart(); return; }
   TGS.busy = true;
   api('trade', { ids: need }).then(d => {
     if (!TGS) return; TGS.busy = false; TGS.st = d;
-    if (d.ready) Object.keys(d.items || {}).forEach(id => { TGX[id] = d.items[id]; });
-    tgDraw();
+    if (d.ready) Object.keys(d.items || {}).forEach(id => { TGX[id] = d.items[id]; if (!d.items[id].miss) tgKeep('hp_tgx', id, d.items[id], 8); });
+    if (TGS.v === 'g') tgDraw();
   }).catch(e => { if (!TGS) return; TGS.busy = false; TGS.st = { ready: false, status: '불러오지 못했어요: ' + e.message }; tgDraw(); });
 }
 function tgDraw(){
@@ -2056,9 +2076,11 @@ function tgDraw(){
   if (TGS.add && TGS.ids.length < 4) h += '<div class="trad"><input id="trQ" type="search" placeholder="단지명으로 찾기" autocomplete="off" value="' + esc(TGS.q) + '"><div id="trR"></div></div>';
   h += '<div class="tgvw"><span class="seg">' + [['g', '그래프'], ['l', '입지'], ['m', '지도']].map(x => '<button data-tgv="' + x[0] + '" class="' + (TGS.v === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span></div>';
   if (TGS.v === 'g'){
+    h += tgArRow();
     h += '<div class="trct"><span class="seg"><button data-trk="s" class="' + (TGS.k === 's' ? 'on' : '') + '">매매</button><button data-trk="j" class="' + (TGS.k === 'j' ? 'on' : '') + '">전세</button></span><span class="sp"></span>' +
       '<span class="seg">' + [[36, '3년'], [60, '5년'], [0, '전체']].map(x => '<button data-trp="' + x[0] + '" class="' + (TGS.p === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span>' +
-      '<button class="lk' + (TGS.man ? ' on' : '') + '" data-trman>구간</button></div>';
+      '<button class="lk' + (TGS.man ? ' on' : '') + '" data-trman>구간</button></div>' +
+      '<div class="tgwin"><span id="tgWin"></span><span class="s">두 손가락으로 벌리면 확대 · 밀면 이동</span></div>';
     if (TGS.man) h += '<div class="trmn">전고 <select id="trHp"><option value="2020">2020~2022</option><option value="2021">2021~2022</option></select> 전저 <select id="trLp"><option value="2022.7">2022.7~2024</option><option value="2023">2023~2024</option></select></div>';
     h += '<div class="trbx"><canvas id="trCv" role="img" aria-label="실거래 추이 그래프"></canvas><div class="msg" id="trMsg"></div></div><div class="trsm" id="trSm"></div>' +
       '<div class="trft">선: 그달 평균(직거래 빼고) · 점: 거래 하나하나 · 막대: 거래 건수 · 단위 억<br>전고 2020~2022 최고, 전저 2022.7~2024 최저 (1층·직거래 빼고) — 한판과 같은 기준<br>하락·상승: 지금 호가가 전고보다 몇 % 아래, 전저보다 몇 % 위인지<br><a href="' + CMP_URL + '" target="_blank" rel="noopener">루시퍼홍 비교 페이지 ↗</a></div>';
@@ -2074,16 +2096,19 @@ function tgDraw(){
     else if ('tradd' in t.dataset){ TGS.add = !TGS.add; tgDraw(); }
     else if (t.dataset.tgv){ TGS.v = t.dataset.tgv; save(); tgDraw(); tgFetch(); }
     else if (t.dataset.trk){ TGS.k = t.dataset.trk; save(); tgDraw(); }
-    else if (t.dataset.trp != null){ TGS.p = +t.dataset.trp; save(); tgDraw(); }
+    else if (t.dataset.trp != null){ TGS.p = +t.dataset.trp; TGS.win = null; save(); tgDraw(); }
+    else if ('tgwr' in t.dataset){ TGS.win = null; tgChart(); }
+    else if (t.dataset.tgar){ const [id, a] = t.dataset.tgar.split('|'); TGS.ar = TGS.ar || {}; TGS.ar[id] = +a; tgDraw(); }
     else if ('trman' in t.dataset){ TGS.man = !TGS.man; if (!TGS.man){ TGS.hp = '2020'; TGS.lp = '2022.7'; } tgDraw(); }
     else if (t.dataset.trpick){ if (TGS.ids.indexOf(t.dataset.trpick) < 0 && TGS.ids.length < 4) TGS.ids.push(t.dataset.trpick); TGS.q = ''; TGS.add = false; tgDraw(); tgFetch(); }
     else if ('tgrs' in t.dataset){ const L = LS.get('hp_lbl', {}); TGS.ids.forEach(id => delete L[id]); LS.set('hp_lbl', L); tgMap(); }
-    else if ('tgre' in t.dataset){ TGS.ids.forEach(id => delete TGL[id]); tgLocFetch(true); }
+    else if ('tgre' in t.dataset){ const a = LS.get('hp_tgl', {}); TGS.ids.forEach(id => { delete TGL[id]; delete a[id]; }); LS.set('hp_tgl', a); tgLocFetch(true); }
   };
   if (TGS.v === 'g') tgChart(); else if (TGS.v === 'l') tgLoc(); else tgMap();
 }
 /* ── 입지 ── */
-const TGL = {}; let TGLjs = '';
+const TGL = {}; let TGLjs = '', TGLf = 0.75;
+(function(){ const now = Date.now(), a = LS.get('hp_tgl', {}); Object.keys(a).forEach(id => { if (now - a[id].at < 24 * 3600e3) TGL[id] = a[id].d; }); const m = LS.get('hp_tglm', {}); if (m.js) TGLjs = m.js; if (m.ttf) TGLf = m.ttf; if (m.od) setTimeout(() => { TGOd = TGOd || m.od; }); })();
 function tgLocFetch(force){
   if (!TGS) return;
   const need = TGS.ids.filter(id => !TGL[id]);
@@ -2091,8 +2116,9 @@ function tgLocFetch(force){
   TGS.lbusy = true; TGS.v === 'l' ? tgLoc() : tgMap();
   api('loc', { ids: need, force: !!force }).then(d => {
     if (!TGS) return; TGS.lbusy = false; TGS.lst = d.status || '';
-    if (d.js) TGLjs = d.js; if (d.od) TGOd = d.od;
-    Object.keys(d.items || {}).forEach(id => { const x = d.items[id]; TGL[id] = x; if (x && x.od && x.x) Object.keys(x.od).forEach(w => { const a = x.od[w], k = (+x.x).toFixed(4) + ',' + (+x.y).toFixed(4) + '>' + w; if (!TGO[k]) TGO[k] = { t: a[0], tr: a[1], walk: a[2], at: Date.now() }; }); });
+    if (d.js) TGLjs = d.js; if (d.od) TGOd = d.od; if (d.ttf) TGLf = d.ttf;
+    LS.set('hp_tglm', { js: d.js || TGLjs, ttf: d.ttf || TGLf, od: d.od || TGOd });
+    Object.keys(d.items || {}).forEach(id => { const x = d.items[id]; TGL[id] = x; if (x && !x.err) tgKeep('hp_tgl', id, x, 40); if (x && x.od && x.x) Object.keys(x.od).forEach(w => { const a = x.od[w], k = (+x.x).toFixed(4) + ',' + (+x.y).toFixed(4) + '>' + w; if (!TGO[k]) TGO[k] = { t: a[0], tr: a[1], walk: a[2], at: Date.now() }; }); });
     LS.set('hp_od', TGO);
     TGS.v === 'l' ? tgLoc() : tgMap();
   }).catch(e => { if (!TGS) return; TGS.lbusy = false; TGS.lst = '불러오지 못했어요: ' + e.message; TGS.v === 'l' ? tgLoc() : tgMap(); });
@@ -2151,6 +2177,7 @@ function tgTime(c, w){
   if (!c.x || !c.x.x) return null;
   const o = TGO[tgOdKey(c.x.x, c.x.y, w)]; if (o) return { t: o.walk ? 0 : o.t, tr: o.tr, walk: o.walk, k: 'm' };
   const b = c.x.odb && c.x.odb.od && c.x.odb.od[w[0]]; if (b) return { t: b[2] ? 0 : b[0], tr: b[1], walk: b[2], k: 'b', n: c.x.odb.n };
+  if (c.x.tt && c.x.tt[w[0]] != null) return { t: Math.max(6, Math.round(c.x.tt[w[0]] * TGLf / 5) * 5), k: 'e' };   // 노선도 계산 × 실측 보정
   return { t: tgEst(c.x, w), k: 'e' };
 }
 function tgLoc(){
@@ -2177,7 +2204,7 @@ function tgLoc(){
     const L = []; let est = false;
     JW(c).forEach(w => { const T = tgTime(c, w); if (T && (T.walk || T.t <= 65)){ L.push([w[0].replace(/역$/, ''), T.walk ? 0 : T.t, T.k]); if (T.k !== 'm') est = true; } });
     L.sort((a, b) => a[1] - b[1]);
-    return [L.length, (L.length ? '<b>' + L.length + '곳</b>' + (est ? ' <span>(≈·약 = 생활권·추정)</span>' : '') + '<br>' + L.map(x => '<span class="jc' + (x[2] === 'e' ? ' e' : '') + '">' + esc(x[0]) + ' ' + (x[2] === 'b' ? '≈' : x[2] === 'e' ? '약' : '') + (x[1] ? x[1] + '분' : '도보권') + '</span>').join('') : '없음')];
+    return [L.length, (L.length ? '<b>' + L.length + '곳</b>' + '' + '<br>' + L.map(x => '<span class="jc' + (x[2] === 'e' ? ' e' : '') + '">' + esc(x[0]) + ' ' + (x[2] === 'b' ? '≈' : x[2] === 'e' ? '약' : '') + (x[1] ? x[1] + '분' : '도보권') + '</span>').join('') : '없음')];
   }, 'max');
   add('교통', '지하철 거리', c => { const s = c.x.st && c.x.st[0]; return s ? [s[1], esc(s[0].replace(/\s(\S+)$/, '($1)')) + ' ' + Math.round(s[1]) + 'm<br><span>(' + walkTxt(s[1]) + ')</span>'] : [null, '–']; }, 'min');
   W.forEach(w => add('교통', w[0], c => {
@@ -2201,7 +2228,7 @@ function tgLoc(){
   add('호재', '정비사업', c => { const z = c.x.hz; if (!z) return [null, '–']; const a = []; (z.nt || []).forEach(q => a.push('<b>' + esc(q[1]) + '</b><br><span>' + esc(q[2]) + '</span>')); if (z.rdn) a.push('주변 1km 재개발 ' + z.rdn + '곳' + (z.rd[0] ? '<br><span>' + esc(z.rd[0][0]) + ' ' + esc(z.rd[0][1]) + '</span>' : '')); (z.lh || []).forEach(q => a.push(esc(q[0]) + ' ' + (q[2] ? Math.round(q[2] / 1000) / 10 + '만세대 ' : '') + tgDist(q[3]))); return [null, a.length ? a.join('<br>') : '-']; });
   add('호재', '메모', c => [null, (c.x.hj ? esc(c.x.hj) : '<span>-</span>') + ' <button class="lk" data-tgmemo="hj|' + c.id + '">✎</button>']);
   add('가격', '매매/전세(투)', c => { const s = c.it.s, j = c.it.j; return [null, s != null ? s + '/' + (j != null ? j : '–') + (s != null && j != null ? ' (' + (Math.round((s - j) * 10) / 10) + ')' : '') : '–']; });
-  let h = '<div class="lct"><table><thead><tr><th colspan="2"></th>' + C.map(c => { const y = yy(c), n = hh(c), a = tgArea(c.it);
+  let h = '<div class="lct"><table><colgroup><col style="width:20px"><col style="width:50px">' + C.map(() => '<col>').join('') + '</colgroup><thead><tr><th colspan="2"></th>' + C.map(c => { const y = yy(c), n = hh(c), a = tgArea(c.it);
     return '<th><i style="background:' + TGC[c.i] + '"></i>' + esc(c.it.n || c.id) + (y || n ? '(\'' + (y ? String(y).slice(2) : '?') + (n ? ', ' + n.toLocaleString() : '') + ')' : '') + (a ? '<br>전용' + Math.round(a) : '') +
       (c.x.nm ? '<small>' + esc(c.x.nm) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
   let lastG = null;
@@ -2218,7 +2245,7 @@ function tgLoc(){
   h += '<div class="trft">' + (notes.length ? '<span class="up">' + [...new Set(notes)].join('<br>') + '</span><br>' : '') +
     '직장 = 대중교통 60분 내외(65분까지)로 갈 수 있는 업무지구 (수도권: 강남·시청·여의도·G밸리·판교·마곡·성수 / 지방: 도심)<br>빨강 = 단지들 중 가장 좋은 값 · 거리는 직선, 도보 분은 어림 · 학교는 가까운 학교(배정 아님)<br>' +
     (TGOd ? '교통·직장 시간 = ODsay 대중교통 최단(참고용) · 한 번 계산하면 시트에 저장돼 휴대폰·아이패드가 같이 써요 (무료 하루 30회 ≈ 새 단지 4개)' : '<span class="up">교통 시간은 ODsay 키를 넣으면 나와요 (더보기 → 카카오 키 넣기)</span> — 지금은 직선거리') +
-    '<br>시간: 그냥 숫자 = 이 단지 실측 · ≈ = 같은 생활권 대표 단지 실측 · 약 = 추정(역까지 도보 + 거리) — 매일 밤 무료 30회로 생활권 대표부터 실측해 채워요<br>호재 = 시세랩 공개 자료(개통예정 1.5km·재개발 1km·정비·택지 5km) · ✎ 메모는 시트 \'입지 메모\' 탭<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다르면 <button class="lk" data-tgre>다시 찾기</button></div>';
+    '<br>시간: 그냥 숫자 = 이 단지 실측 · ≈ = 같은 생활권 대표 단지 실측 · 약 = 지하철 노선도로 계산한 추정을 실측으로 보정한 값 — 매일 밤 무료 30회로 생활권 대표부터 실측해 채워요<br>호재 = 시세랩 공개 자료(개통예정 1.5km·재개발 1km·정비·택지 5km) · ✎ 메모는 시트 \'입지 메모\' 탭<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다르면 <button class="lk" data-tgre>다시 찾기</button></div>';
   L.innerHTML = h;
   L.querySelectorAll('[data-tgmemo]').forEach(b => b.onclick = e => { e.stopPropagation(); const [f, id] = b.dataset.tgmemo.split('|'); tgMemo(id, f); });
 }
@@ -2274,6 +2301,20 @@ function tgMap(){
     TGS.map = map;
   }).catch(e => say(esc(e.message)));
 }
+function tgAreas(id){                                                  // 실거래에 있는 평형(전용 정수), 거래 많은 순 6개 → 작은 순
+  const x = TGX[id]; if (!x || x.miss) return [];
+  const cnt = {}; [].concat(x.s || [], x.r || []).forEach(r => { const a = Math.floor(r[1] / 100); cnt[a] = (cnt[a] || 0) + 1; });
+  const ks = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a]), out = [];
+  ks.forEach(a => { if (out.length < 6 && cnt[a] >= 3 && !out.some(b => Math.abs(b - a) <= 2)) out.push(a); });
+  return out.sort((a, b) => a - b);
+}
+function tgAr(id){ const it = tgIt(id); return (TGS.ar && TGS.ar[id]) || (it ? tgArea(it) : 0); }
+function tgArRow(){
+  if (!TGS.ids.length) return '';
+  return '<div class="tgar">' + TGS.ids.map((id, i) => { const it = tgIt(id) || {}, L = tgAreas(id), A = tgAr(id);
+    return '<div class="r"><i style="background:' + TGC[i] + '"></i><span class="n">' + esc(it.n || id) + '</span>' +
+      (L.length ? L.map(a => '<button data-tgar="' + esc(id) + '|' + (a + 0.5) + '" class="' + (Math.abs(a + 0.5 - A) <= 2 ? 'on' : '') + '">' + a + '</button>').join('') : '<span class="s">' + (TGX[id] ? '거래 없음' : '불러오는 중…') + '</span>') + '</div>'; }).join('') + '</div>';
+}
 function tgRes(){
   const R = $('#trR'); if (!R) return;
   const q = TGS.q.replace(/\s+/g, '').toLowerCase();
@@ -2303,19 +2344,19 @@ function tgChart(){
   if (TGS.st && !TGS.st.ready && TGS.ids.some(id => !TGX[id])){ say(esc(TGS.st.status || '실거래가 아직 준비되지 않았어요')); return; }
   if (TGS.ids.some(id => !TGX[id])){ tgFetch(); return; }
   const now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1;
-  const y0 = TGS.p ? cy - TGS.p / 12 : 2019, n = (cy - y0) * 12 + cm, k = TGS.k, ser = [];
+  const y0 = 2019, n = (cy - y0) * 12 + cm, k = TGS.k, ser = [];                 // 늘 2019년부터 그리고, 보이는 구간만 바꿈 (손가락으로 늘이고 줄이기)
   TGS.ids.forEach((id, i) => {
-    const it = tgIt(id), x = TGX[id], A = it ? tgArea(it) : 0;
+    const it = tgIt(id), x = TGX[id], A = tgAr(id);
     if (!x || x.miss){ ser.push({ i, it, miss: x ? x.miss : '없음' }); return; }
     const rows = (k === 's' ? x.s : x.r).filter(r => !A || Math.abs(r[1] / 100 - A) <= 2).map(r => [r[0], r[1], r[2] / 1e4, r[3], r[4] || 0]);
     const avg = new Array(n).fill(null), cnt = new Array(n).fill(0), sum = new Array(n).fill(0), sc = new Array(n).fill(0), dots = [];
     rows.forEach(r => { const mi = tgMi(tgYm(r[0]), y0); if (mi < 0 || mi >= n) return; cnt[mi]++; dots.push({ x: mi + ((r[0] % 100) - 1) / 31, y: r[2] }); if (!(k === 's' && r[4])){ sum[mi] += r[2]; sc[mi]++; } });
     for (let m = 0; m < n; m++) if (sc[m]) avg[m] = Math.round(sum[m] / sc[m] * 100) / 100;
-    ser.push({ i, it, x, rows, avg, cnt, dots, pk: tgPeak(rows, it, k), last: rows[rows.length - 1] });
+    ser.push({ i, it, x, A, rows, avg, cnt, dots, pk: tgPeak(rows, it, k), last: rows[rows.length - 1] });
   });
   const ok = ser.filter(s => !s.miss && s.rows.length);
   sm.innerHTML = ser.map(s => {
-    const c = TGC[s.i], nm = '<span class="t" style="color:' + c + '">' + esc(s.it ? tgName(s.it) : '') + '</span>';
+    const c = TGC[s.i], nm = '<span class="t" style="color:' + c + '">' + esc(s.it ? s.it.n + (s.A ? ' ' + Math.floor(s.A) : '') : '') + '</span>';
     if (s.miss) return '<div>' + nm + esc(s.miss) + '</div>';
     if (!s.rows.length) return '<div>' + nm + '이 평형 ' + (k === 's' ? '매매' : '전세') + ' 거래가 없어요</div>';
     const f = v => v == null ? '–' : (Math.round(v * 100) / 100) + '', dt = r => r ? ' <span style="font-size:11px">' + String(r[0]).slice(2, 4) + '.' + String(r[0]).slice(4, 6) + '</span>' : '';
@@ -2334,7 +2375,7 @@ function tgChart(){
     const ds = [], lab = m => { const y = y0 + Math.floor(m / 12), mm = m % 12 + 1; return String(y).slice(2) + '.' + String(mm).padStart(2, '0'); };
     let cmax = 1;
     ok.forEach(s => {
-      const c = TGC[s.i], nm = s.it ? tgName(s.it) : '';
+      const c = TGC[s.i], nm = s.it ? s.it.n + (s.A ? ' ' + Math.floor(s.A) : '') : '';
       ds.push({ type: 'line', label: nm, data: s.avg.map((v, m) => v == null ? null : { x: m + 0.5, y: v }).filter(Boolean), borderColor: c, backgroundColor: c, borderWidth: 2, pointRadius: 0, tension: .25, spanGaps: true, yAxisID: 'y', order: 1, _c: s.cnt });
       ds.push({ type: 'scatter', label: nm + ' 거래', data: s.dots, backgroundColor: c + '40', pointRadius: 2, yAxisID: 'y', order: 2 });
       ds.push({ type: 'bar', label: nm + ' 건수', data: s.cnt.map((v, m) => ({ x: m + 0.5, y: v })), backgroundColor: c + '30', yAxisID: 'v', order: 3, barPercentage: 1, categoryPercentage: 1 });
@@ -2345,7 +2386,7 @@ function tgChart(){
       const P = [];
       ok.forEach(s => [['hi', '전고'], ['lo', '전저']].forEach(([key, t], j) => {
         const r = s.pk[key]; if (!r) return; const mi = tgMi(tgYm(r[0]), y0); if (mi < 0 || mi >= n) return;
-        const c = TGC[s.i], px = X.getPixelForValue(mi + ((r[0] % 100) - 1) / 31), py = Y.getPixelForValue(r[2]);
+        const c = TGC[s.i], px = X.getPixelForValue(mi + ((r[0] % 100) - 1) / 31), py = Y.getPixelForValue(r[2]); if (px < a.left - 1 || px > a.right + 1) return;
         g.save(); g.setLineDash([4, 3]); g.strokeStyle = c + '99'; g.lineWidth = 1; g.beginPath(); g.moveTo(px, py); g.lineTo(a.right, py); g.stroke(); g.setLineDash([]);
         g.fillStyle = '#fff'; g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 4.5, 0, 7); g.fill(); g.stroke(); g.restore();
         P.push([r, t, j, c, px, py]);
@@ -2364,10 +2405,36 @@ function tgChart(){
         title: t => t.length ? '20' + lab(Math.floor(t[0].raw.x)) : '',
         label: t => t.dataset.label + ' ' + t.raw.y + '억 (' + (t.dataset._c[Math.floor(t.raw.x)] || 0) + '건)' } } },
       scales: {
-        x: { type: 'linear', min: 0, max: n, ticks: { stepSize: n > 66 ? 12 : 6, font: { size: 10 }, callback: v => Number.isInteger(v) && v < n ? lab(v) : '' }, grid: { display: false } },
-        y: { position: 'left', grace: '8%', ticks: { font: { size: 10 }, callback: v => v + '억' } },
+        x: { type: 'linear', min: 0, max: n, ticks: { stepSize: 12, font: { size: 10 }, callback: v => Number.isInteger(v) && v < n ? lab(v) : '' }, grid: { display: false } },
+        y: { position: 'left', ticks: { font: { size: 10 }, callback: v => v + '억' } },
         v: { position: 'right', min: 0, max: cmax * 6, display: false }
       } } });
+    const ch = tgOpen.ch;
+    const win = () => TGS.win || [TGS.p ? Math.max(0, n - TGS.p) : 0, n];
+    const apply = () => {                                                   // 보이는 구간 → x·y 축
+      const [wa, wb] = win(), sp = wb - wa; let lo = Infinity, hi = -Infinity;
+      ok.forEach(s => { s.dots.forEach(d => { if (d.x >= wa && d.x <= wb){ if (d.y < lo) lo = d.y; if (d.y > hi) hi = d.y; } }); });
+      if (!isFinite(lo)){ lo = 0; hi = 1; } const pad = Math.max(0.3, (hi - lo) * 0.1);
+      const X = ch.options.scales.x; X.min = wa; X.max = wb; X.ticks.stepSize = sp > 66 ? 12 : sp > 30 ? 6 : sp > 12 ? 3 : 1;
+      const st = (hi - lo) > 3 ? 1 : 0.5; ch.options.scales.y.min = Math.max(0, Math.floor((lo - pad) / st) * st); ch.options.scales.y.max = Math.ceil((hi + pad) / st) * st; ch.options.scales.y.ticks.stepSize = (hi - lo) > 8 ? 2 : st;
+      ch.update('none');
+      const L = $('#tgWin'); if (L) L.innerHTML = lab(Math.floor(wa)) + '~' + lab(Math.min(n - 1, Math.ceil(wb) - 1)) + (TGS.win ? ' <button class="lk" data-tgwr>↺</button>' : '');
+    };
+    apply();
+    const setWin = (a, b) => { const MIN = 6; let sp = Math.max(MIN, Math.min(n, b - a)); a = Math.max(0, Math.min(a, n - sp)); TGS.win = [a, a + sp]; apply(); };
+    const valAt = px => { const A = ch.chartArea, [wa, wb] = win(); return wa + (px - A.left) / (A.right - A.left) * (wb - wa); };
+    let g0 = null;
+    const pts = e => [...e.touches].map(t => { const r = cv.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; });
+    cv.style.touchAction = 'pan-y';
+    cv.addEventListener('touchstart', e => { const P = pts(e), [wa, wb] = win(); g0 = P.length >= 2 ? { pinch: 1, d: Math.abs(P[0][0] - P[1][0]) || 1, c: valAt((P[0][0] + P[1][0]) / 2), wa, wb } : { x: P[0][0], wa, wb, moved: 0 }; }, { passive: true });
+    cv.addEventListener('touchmove', e => {
+      if (!g0) return; const P = pts(e), A = ch.chartArea, W = A.right - A.left;
+      if (g0.pinch && P.length >= 2){ e.preventDefault(); const d = Math.abs(P[0][0] - P[1][0]) || 1, sp = (g0.wb - g0.wa) * g0.d / d, f = (g0.c - g0.wa) / (g0.wb - g0.wa); setWin(g0.c - sp * f, g0.c - sp * f + sp); }
+      else if (!g0.pinch && P.length === 1){ const dx = P[0][0] - g0.x; if (Math.abs(dx) > 8) g0.moved = 1; if (g0.moved && (g0.wb - g0.wa) < n){ e.preventDefault(); const dv = -dx / W * (g0.wb - g0.wa); setWin(g0.wa + dv, g0.wb + dv); } }
+    }, { passive: false });
+    cv.addEventListener('touchend', () => { g0 = null; }, { passive: true });
+    cv.addEventListener('wheel', e => { e.preventDefault(); const [wa, wb] = win(), c = valAt(e.offsetX), sp = (wb - wa) * (e.deltaY > 0 ? 1.15 : 0.87), f = (c - wa) / (wb - wa); setWin(c - sp * f, c - sp * f + sp); }, { passive: false });
+    cv.addEventListener('dblclick', () => { TGS.win = null; apply(); });
   }).catch(e => say(esc(e.message)));
 }
 
