@@ -1,0 +1,55 @@
+
+/* ── 노선도로 계산한 대중교통 시간 (시세랩 방식 참고: 지하철 노선·역 위치, 1.8km 안 역 3곳, 대기 8분, 환승 4.5분) ── */
+function locWalkMin_(m){ return Math.max(1, Math.round(m * 1.25 / 1000 / 4.5 * 60)); }
+function locEstTransit_(km){ var speed = km < 3 ? 18 : km < 12 ? 26 : 34; return Math.max(6, Math.round(14 + km * 1.35 / speed * 60)); }
+function locSubG_(){
+  if (locSubG_.c !== undefined) return locSubG_.c;
+  var j = null; try { j = JSON.parse(UrlFetchApp.fetch('https://siselab.kr/data/subway.json', { muteHttpExceptions: true }).getContentText()); } catch (e){}
+  if (!j || !j.lines){ return (locSubG_.c = null); }
+  var nodes = [], byName = {};
+  j.lines.forEach(function(l){
+    var gtx = /GTX/.test(l.name), prev = null;
+    (l.stations || []).forEach(function(s){
+      if (s.lat == null || s.lng == null){ prev = null; return; }
+      var id = nodes.length, nm = String(s.n || '').replace(/역$/, ''), node = { id: id, nm: nm, lat: s.lat, lng: s.lng, line: l.name, gtx: gtx, e: [] };
+      nodes.push(node); (byName[nm] = byName[nm] || []).push(node);
+      if (prev){ var km = locDist_(prev.lat, prev.lng, node.lat, node.lng) / 1000, t = Math.max(1.4, km * 1.13 / 34 * 60 + 0.3); prev.e.push([id, t]); node.e.push([prev.id, t]); }
+      prev = node;
+    });
+  });
+  Object.keys(byName).forEach(function(nm){ var g = byName[nm]; for (var a = 0; a < g.length; a++) for (var b = a + 1; b < g.length; b++){ if (g[a].line === g[b].line) continue; var tt = 4.5 + (g[a].gtx || g[b].gtx ? 4 : 0); g[a].e.push([g[b].id, tt]); g[b].e.push([g[a].id, tt]); } });
+  return (locSubG_.c = { nodes: nodes });
+}
+function locNear_(G, lat, lng){ var arr = []; G.nodes.forEach(function(n){ var d = locDist_(lat, lng, n.lat, n.lng); if (d <= 1800) arr.push({ n: n, d: d }); }); arr.sort(function(a, b){ return a.d - b.d; }); return arr.slice(0, 3); }
+function locSubFrom_(w){                                               // 업무지구 w 에서 모든 역까지 (역방향 다익스트라, 실행마다 한 번)
+  locSubFrom_.c = locSubFrom_.c || {}; if (locSubFrom_.c[w[0]]) return locSubFrom_.c[w[0]];
+  var G = locSubG_(); if (!G) return null;
+  var dist = []; for (var i = 0; i < G.nodes.length; i++) dist.push(Infinity);
+  var pq = [];
+  locNear_(G, w[1], w[2]).forEach(function(x){ var c = locWalkMin_(x.d) + 2 + (x.n.gtx ? 4 : 0); if (c < dist[x.n.id]){ dist[x.n.id] = c; pq.push([c, x.n.id]); } });
+  while (pq.length){
+    var bi = 0; for (var k = 1; k < pq.length; k++) if (pq[k][0] < pq[bi][0]) bi = k;
+    var cur = pq.splice(bi, 1)[0], c = cur[0], u = cur[1]; if (c > dist[u]) continue;
+    G.nodes[u].e.forEach(function(e){ var nc = c + e[1]; if (nc < dist[e[0]]){ dist[e[0]] = nc; pq.push([nc, e[0]]); } });
+  }
+  if (!locNear_(G, w[1], w[2]).length) dist = null;
+  return (locSubFrom_.c[w[0]] = dist);
+}
+function locTt_(x, y, rg){                                             // 단지 → 업무지구별 분 {강남역: 34, …}
+  var G = locSubG_(), out = {}, W = LOCW[locWg_(rg)];
+  W.forEach(function(w){
+    var km = locDist_(y, x, w[1], w[2]) / 1000, best = Infinity, D = G ? locSubFrom_(w) : null;
+    if (D) locNear_(G, y, x).forEach(function(s){ var c = locWalkMin_(s.d) + 8 + (s.n.gtx ? 4 : 0) + D[s.n.id]; if (c < best) best = c; });
+    out[w[0]] = isFinite(best) ? Math.max(6, Math.round(best)) : locEstTransit_(km);
+  });
+  return out;
+}
+/* 이미 계산된 단지들에 한 번에 채우기 (외부 호출은 노선도 파일 하나) */
+function locTtFill(){
+  var ids = JSON.parse(PropertiesService.getScriptProperties().getProperty('loc_files') || '{}'), n = 0;
+  Object.keys(ids).forEach(function(rg){
+    var dl = LockService.getDocumentLock(); dl.waitLock(25000);
+    try { var S = locLoad_(rg), m = 0; Object.keys(S).forEach(function(k){ var c = S[k]; if (c && c.x && !c.tt){ c.tt = locTt_(c.x, c.y, rg); m++; } }); if (m){ locFile_(rg).setContent(JSON.stringify(S)); n += m; } } finally { dl.releaseLock(); }
+  });
+  Logger.log('채움 ' + n);
+}
