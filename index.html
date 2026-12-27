@@ -2159,15 +2159,7 @@ function tgLoc(){
   /* [그룹, [이름, 값(정렬용 숫자 또는 null), 화면 글자, 좋은 쪽 'min'|'max']] */
   const rows = [];
   const add = (g, lab, f, best) => rows.push([g, lab, f, best]);
-  add('교통', '강남거리', c => { if (!c.x.x) return [null, '–']; const k = tgKm(c.x.y, c.x.x, 37.4979, 127.0276); return [k, (k < 10 ? k.toFixed(1) : Math.round(k)) + 'km']; }, 'min');
-  add('교통', '지하철 거리', c => { const s = c.x.st && c.x.st[0]; return s ? [s[1], esc(s[0].replace(/\s(\S+)$/, '($1)')) + ' ' + Math.round(s[1]) + 'm<br><span>(' + walkTxt(s[1]) + ')</span>'] : [null, '–']; }, 'min');
-  W.forEach(w => add('교통', w[0], c => {
-    if (!c.x.x) return [null, '–'];
-    const o = TGO[tgOdKey(c.x.x, c.x.y, w)], er = (tgOdFill.err || {})[tgOdKey(c.x.x, c.x.y, w)];
-    if (o) return o.walk ? [0, '도보권'] : [o.t, o.t + '분' + (o.tr ? '(환승' + o.tr + ')' : '')];
-    if (er) return [null, '<span>' + esc(er).slice(0, 20) + '</span>'];
-    return [null, TGOd ? '<span>계산 중…</span>' : '<span>' + tgKm(c.x.y, c.x.x, w[1], w[2]).toFixed(1) + 'km</span>'];
-  }, 'min'));
+  add('', '강남거리', c => { if (!c.x.x) return [null, '–']; const k = tgKm(c.x.y, c.x.x, 37.4979, 127.0276); return [k, (k < 10 ? k.toFixed(1) : Math.round(k)) + 'km']; }, 'min');
   add('직장', '60분 내외', c => {
     if (!c.x.x) return [null, '–'];
     if (!TGOd) return [null, '<span>ODsay 키를 넣으면 나와요</span>'];
@@ -2176,6 +2168,14 @@ function tgLoc(){
     L.sort((a, b) => a[1] - b[1]);
     return [pend ? null : L.length, (L.length ? '<b>' + L.length + '곳</b><br>' + L.map(x => '<span class="jc">' + esc(x[0]) + ' ' + (x[1] ? x[1] + '분' : '도보권') + '</span>').join('') : (pend ? '' : '없음')) + (pend ? '<br><span>계산 중…</span>' : '')];
   }, 'max');
+  add('교통', '지하철 거리', c => { const s = c.x.st && c.x.st[0]; return s ? [s[1], esc(s[0].replace(/\s(\S+)$/, '($1)')) + ' ' + Math.round(s[1]) + 'm<br><span>(' + walkTxt(s[1]) + ')</span>'] : [null, '–']; }, 'min');
+  W.forEach(w => add('교통', w[0], c => {
+    if (!c.x.x) return [null, '–'];
+    const o = TGO[tgOdKey(c.x.x, c.x.y, w)], er = (tgOdFill.err || {})[tgOdKey(c.x.x, c.x.y, w)];
+    if (o) return o.walk ? [0, '도보권'] : [o.t, o.t + '분' + (o.tr ? '(환승' + o.tr + ')' : '')];
+    if (er) return [null, '<span>' + esc(er).slice(0, 20) + '</span>'];
+    return [null, TGOd ? '<span>계산 중…</span>' : '<span>' + tgKm(c.x.y, c.x.x, w[1], w[2]).toFixed(1) + 'km</span>'];
+  }, 'min'));
   add('학군', '초등학교', c => { const s = c.x.el && c.x.el[0]; return s ? [s[1], esc(sn(s[0])) + ' ' + walkTxt(s[1]) + (s[1] <= 2500 ? ' ' + Math.round(s[1]) + 'm' : '')] : [null, '–']; }, 'min');
   add('학군', '중학교', c => { const s = c.x.mi && c.x.mi[0]; return s ? [s[1], esc(sn(s[0])) + ' ' + walkTxt(s[1])] : [null, '–']; }, 'min');
   add('학군', '학원가', c => c.x.ac == null ? [null, '–'] : [c.x.ac, '500m 안 ' + c.x.ac + '곳'], 'max');
@@ -2193,7 +2193,7 @@ function tgLoc(){
   let h = '<div class="lct"><table><thead><tr><th colspan="2"></th>' + C.map(c => { const y = yy(c), n = hh(c), a = tgArea(c.it);
     return '<th><i style="background:' + TGC[c.i] + '"></i>' + esc(c.it.n || c.id) + (y || n ? '(\'' + (y ? String(y).slice(2) : '?') + (n ? ', ' + n.toLocaleString() : '') + ')' : '') + (a ? '<br>전용' + Math.round(a) : '') +
       (c.x.nm ? '<small>' + esc(c.x.nm) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
-  let lastG = '';
+  let lastG = null;
   rows.forEach((r, ri) => {
     const [g, lab, f, best] = r, vals = C.map(c => c.x.err ? [null, '–'] : f(c));
     let bi = -1;
