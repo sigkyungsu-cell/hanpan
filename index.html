@@ -2150,9 +2150,9 @@ function tgLoc(){
   /* [그룹, [이름, 값(정렬용 숫자 또는 null), 화면 글자, 좋은 쪽 'min'|'max']] */
   const rows = [];
   const add = (g, lab, f, best) => rows.push([g, lab, f, best]);
-  add('교통', '강남거리', c => { if (!c.x.x) return [null, '–']; const k = tgKm(c.x.y, c.x.x, 37.4979, 127.0276); return [k, (k < 10 ? k.toFixed(1) : Math.round(k)) + 'km']; }, 'min');
-  add('교통', '지하철 거리', c => { const s = c.x.st && c.x.st[0]; return s ? [s[1], esc(s[0].replace(/\s(\S+)$/, '($1)')) + ' ' + Math.round(s[1]) + 'm<br><span>(' + walkTxt(s[1]) + ')</span>'] : [null, '–']; }, 'min');
-  W.forEach(w => add('교통', w[0], c => {
+  add('교통·직장', '강남거리', c => { if (!c.x.x) return [null, '–']; const k = tgKm(c.x.y, c.x.x, 37.4979, 127.0276); return [k, (k < 10 ? k.toFixed(1) : Math.round(k)) + 'km']; }, 'min');
+  add('교통·직장', '지하철 거리', c => { const s = c.x.st && c.x.st[0]; return s ? [s[1], esc(s[0].replace(/\s(\S+)$/, '($1)')) + ' ' + Math.round(s[1]) + 'm<br><span>(' + walkTxt(s[1]) + ')</span>'] : [null, '–']; }, 'min');
+  W.forEach(w => add('교통·직장', w[0], c => {
     if (!c.x.x) return [null, '–'];
     const o = TGO[tgOdKey(c.x.x, c.x.y, w)], er = (tgOdFill.err || {})[tgOdKey(c.x.x, c.x.y, w)];
     if (o) return o.walk ? [0, '도보권'] : [o.t, o.t + '분' + (o.tr ? '(환승' + o.tr + ')' : '')];
@@ -2188,7 +2188,7 @@ function tgLoc(){
   const notes = [];
   C.forEach(c => { const nm = esc(c.it.n || c.id); if (c.x.err) notes.push(nm + ': ' + esc(c.x.err)); else if (c.x.apt && c.x.apt.err && /신청/.test(c.x.apt.err)) notes.push('세대수·시공사: 공공데이터 \'공동주택\' 두 가지 신청 후 나와요'); });
   h += '<div class="trft">' + (notes.length ? '<span class="up">' + [...new Set(notes)].join('<br>') + '</span><br>' : '') +
-    '빨강 = 단지들 중 가장 좋은 값 · 거리는 직선, 도보 분은 어림 · 학교는 가까운 학교(배정 아님)<br>' +
+    '직장 = 업무지구(강남·시청·여의도·G밸리, 지방은 도심)까지 대중교통 시간<br>빨강 = 단지들 중 가장 좋은 값 · 거리는 직선, 도보 분은 어림 · 학교는 가까운 학교(배정 아님)<br>' +
     (TGOd ? '교통 시간 = ODsay 대중교통 최단(평일 기준 아님, 참고용)' : '<span class="up">교통 시간은 ODsay 키를 넣으면 나와요 (더보기 → 카카오 키 넣기)</span> — 지금은 직선거리') +
     '<br>호재 = 시세랩 공개 자료(개통예정 1.5km·재개발 1km·정비·택지 5km) · ✎ 메모는 시트 \'입지 메모\' 탭<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다르면 <button class="lk" data-tgre>다시 찾기</button></div>';
   L.innerHTML = h;
