@@ -1042,7 +1042,7 @@ function openEdit(id, via){                                              // via:
   sh.querySelectorAll('[data-k]').forEach(b => b.onclick = () => key(b.dataset.k));
   $('#eStar').onclick = () => { E.star = !E.star; $('#eStar').textContent = E.star ? '★ 관심' : '☆ 관심'; };
   if ($('#eNav')) $('#eNav').onclick = () => openNaver(it);
-  $('#eBlk').onclick = () => fromEdit(moveSheet);
+  $('#eBlk').onclick = () => { const oid = E.oid; fromEdit(i => moveSheet(i, oid)); };   // 옮긴 뒤 입력판으로 돌아옴
   $('#eSave').onclick = () => commit(false);
   sh.querySelectorAll('[data-esib]').forEach(b => b.onclick = () => {        // 같은 단지 다른 평형으로 — 고친 값이 있으면 먼저 저장
     const to = +b.dataset.esib, ch = E.v.s !== E.orig.s || E.v.j !== E.orig.j || E.star !== E.orig.star;
@@ -1204,18 +1204,21 @@ function editDirty(){
 }
 function fromEdit(fn){ const id = E && E.id; if (editDirty()) { commit(false); setTimeout(() => fn(id), 260); } else fn(id); }
 /* 생활권 옮기기 — 같은 지역 안에서만 (같은 단지의 다른 평형도 같이) */
-function moveSheet(id){
-  const it = byId[id]; if (!it) return;
+function moveSheet(id, back){                                            // back: 입력판에서 왔으면 그 기준 단지 — 고르면 입력판으로 돌아감
+  const it = byId[id]; if (!it) return; const ed = back !== undefined;
   const R = D.regions.find(r => r.name === it.r); const bl = R ? R.blocks : [];
   openSheet('<h3>생활권 옮기기</h3><div class="hs">' + esc(it.n) + ' · ' + esc(it.r) + ' — 같은 단지의 다른 평형도 같이 옮겨져요</div><div class="lst">' +
     bl.map(b => '<button data-b="' + esc(b.b) + '"' + (b.b === it.b ? ' class="cur"' : '') + '><span>' + esc(String(b.label).replace(/\s+/g, ' ')) + '</span><span class="c">' + (b.b === it.b ? '지금' : '') + '</span></button>').join('') + '</div>' +
     '<div class="opt">＋ 새 생활권 만들어서 옮기기</div><div class="row" style="gap:8px"><div class="search" style="flex:1;margin:0"><input id="mvNew" maxlength="30" placeholder="새 생활권 이름"></div><button class="btn pri" id="mvGo" style="flex:none;width:auto;padding:0 18px">만들기</button></div>');
   const go = (block, create) => {
-    if (!create && block === it.b){ closeSheet(); toast('이미 이 생활권에 있어요'); return; }
-    closeSheet(); toast('옮기는 중…', 4000);
+    const lab = create ? block : String((bl.find(b => b.b === block) || {}).label || block).replace(/\s+/g, ' ');
+    const done = () => { if (ed){ openSheet.cb = null; openEdit(id, back); } else closeSheet(); };
+    if (!create && block === it.b){ done(); toast('이미 이 생활권에 있어요'); return; }
+    done(); toast('옮기는 중…', 4000);
+    if (ed){ const eb = $('#eBlk b'); if (eb) eb.textContent = lab; }
     pending++; syncMark();
     api('move', { id: id, block: block, create: !!create }).then(r => {
-      pending--; syncMark(); setData(r.data);
+      pending--; syncMark(); const keep = E; setData(r.data); if (keep && E === keep && E.id === id){ if (editDirty()) { const eb = $('#eBlk b'); if (eb) eb.textContent = lab; } else openEdit(id, E.oid); }   // 입력 중이 아니면 새 생활권으로 다시 그림
       const mv = r.move; toast(mv.moved ? esc(it.n) + ' → ' + mv.block + (mv.created ? ' (새 생활권)' : '') + ' 옮겼어요 · 시트 한판엔 1분 안에' : '이미 ' + mv.block + '에 있어요', 3200);
     }).catch(e => { pending--; syncMark(); toast('옮기기 실패: ' + e.message, 4500); });
   };
@@ -1223,6 +1226,7 @@ function moveSheet(id){
   $('#mvGo').onclick = () => { const v = $('#mvNew').value.trim(); if (!v){ toast('새 생활권 이름을 적어 주세요'); return; }
     if (bl.some(b => b.b === v || String(b.label).replace(/\s+/g, ' ').replace(/^\d+위\s*/, '') === v)){ toast('같은 이름이 있어요 — 위 목록에서 골라 주세요'); return; }
     go(v, true); };
+  if (ed) openSheet.cb = () => setTimeout(() => openEdit(id, back), 0);   // 바깥을 눌러 닫아도 입력판으로
 }
 /* 네이버 평형 연결 — 네이버에서 평형(예: 84A·B·C)을 고른 뒤 주소를 붙여 넣기 */
 /* 네이버 전체면적에서 고를 줄 (사용자 기준: 59 = 공급 24~26평 · 낀평형 = 전용 72·74·75·76 · 84 = 공급 33~35평) */
