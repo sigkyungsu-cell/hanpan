@@ -2090,7 +2090,8 @@ function tgLocFetch(force){
   api('loc', { ids: need, force: !!force }).then(d => {
     if (!TGS) return; TGS.lbusy = false; TGS.lst = d.status || '';
     if (d.js) TGLjs = d.js; if (d.od) TGOd = d.od;
-    Object.keys(d.items || {}).forEach(id => { TGL[id] = d.items[id]; });
+    Object.keys(d.items || {}).forEach(id => { const x = d.items[id]; TGL[id] = x; if (x && x.od && x.x) Object.keys(x.od).forEach(w => { const a = x.od[w], k = (+x.x).toFixed(4) + ',' + (+x.y).toFixed(4) + '>' + w; if (!TGO[k]) TGO[k] = { t: a[0], tr: a[1], walk: a[2], at: Date.now() }; }); });
+    LS.set('hp_od', TGO);
     TGS.v === 'l' ? tgLoc() : tgMap();
   }).catch(e => { if (!TGS) return; TGS.lbusy = false; TGS.lst = '불러오지 못했어요: ' + e.message; TGS.v === 'l' ? tgLoc() : tgMap(); });
 }
@@ -2126,7 +2127,11 @@ function tgOdFill(C, W){
   const jobs = []; C.forEach(c => { if (!c.x || !c.x.x) return; W.forEach(w => { const k = tgOdKey(c.x.x, c.x.y, w); if (!TGO[k] && !(tgOdFill.err || {})[k]) jobs.push([c, w, k]); }); });
   if (!jobs.length) return;
   tgOdFill.busy = true; tgOdFill.err = tgOdFill.err || {};
-  Promise.all(jobs.map(([c, w, k]) => tgOdGet(c.x.x, c.x.y, w).then(o => { if (o && o.err) tgOdFill.err[k] = o.err; }))).then(() => { tgOdFill.busy = false; if (TGS && TGS.v === 'l') tgLoc(); });
+  const up = [];
+  Promise.all(jobs.map(([c, w, k]) => tgOdGet(c.x.x, c.x.y, w).then(o => { if (o && o.err) tgOdFill.err[k] = o.err; else if (o) up.push({ id: c.id, w: w[0], t: o.t, tr: o.tr, walk: o.walk ? 1 : 0 }); }))).then(() => {
+    tgOdFill.busy = false; if (TGS && TGS.v === 'l') tgLoc();
+    if (up.length) api('odSave', { items: up }).catch(() => {});      // 시트에 저장 → 다른 기기는 다시 안 부름
+  });
 }
 function tgMemo(id, f){
   const x = TGL[id]; if (!x) return; const cur = f === 'qe' ? (x.qe || '') : (x.hj || '');
@@ -2189,7 +2194,7 @@ function tgLoc(){
   C.forEach(c => { const nm = esc(c.it.n || c.id); if (c.x.err) notes.push(nm + ': ' + esc(c.x.err)); else if (c.x.apt && c.x.apt.err && /신청/.test(c.x.apt.err)) notes.push('세대수·시공사: 공공데이터 \'공동주택\' 두 가지 신청 후 나와요'); });
   h += '<div class="trft">' + (notes.length ? '<span class="up">' + [...new Set(notes)].join('<br>') + '</span><br>' : '') +
     '직장 = 업무지구(강남·시청·여의도·G밸리, 지방은 도심)까지 대중교통 시간<br>빨강 = 단지들 중 가장 좋은 값 · 거리는 직선, 도보 분은 어림 · 학교는 가까운 학교(배정 아님)<br>' +
-    (TGOd ? '교통 시간 = ODsay 대중교통 최단(평일 기준 아님, 참고용)' : '<span class="up">교통 시간은 ODsay 키를 넣으면 나와요 (더보기 → 카카오 키 넣기)</span> — 지금은 직선거리') +
+    (TGOd ? '교통 시간 = ODsay 대중교통 최단(참고용) · 한 번 계산하면 시트에 저장돼 휴대폰·아이패드가 같이 써요 (무료 하루 30회)' : '<span class="up">교통 시간은 ODsay 키를 넣으면 나와요 (더보기 → 카카오 키 넣기)</span> — 지금은 직선거리') +
     '<br>호재 = 시세랩 공개 자료(개통예정 1.5km·재개발 1km·정비·택지 5km) · ✎ 메모는 시트 \'입지 메모\' 탭<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다르면 <button class="lk" data-tgre>다시 찾기</button></div>';
   L.innerHTML = h;
   L.querySelectorAll('[data-tgmemo]').forEach(b => b.onclick = e => { e.stopPropagation(); const [f, id] = b.dataset.tgmemo.split('|'); tgMemo(id, f); });
