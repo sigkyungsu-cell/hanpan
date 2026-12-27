@@ -207,6 +207,7 @@ nav.tb button .ic{font-family:inherit}
 #toast{position:fixed;left:50%;bottom:calc(140px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:rgba(22,24,29,.92);color:#fff;
   padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;line-height:1.45;white-space:pre-line;z-index:60;min-width:min(260px,80vw);opacity:0;transition:all .2s;pointer-events:none;max-width:88vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
+#toast.top{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%) translateY(-20px)}#toast.top.on{transform:translateX(-50%)}
 .sync{font-size:12px;color:var(--faint);margin-left:6px}
 .instbar{position:fixed;left:12px;right:12px;bottom:calc(68px + var(--safe-b));z-index:40;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:8px;
   background:var(--acc);color:#fff;border-radius:14px;padding:10px 10px 10px 14px;font-size:13.5px;font-weight:600;box-shadow:0 6px 20px rgba(31,56,100,.25)}
@@ -565,7 +566,8 @@ function saveUI(){ const o = {}; Object.keys(UI0).forEach(k => o[k] = S[k]); LS.
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function r2(x){ return Math.round(x * 100) / 100; }
 function eok(x){ if (x == null || x === '') return '–'; const v = r2(x); return (Number.isInteger(v) ? v : v.toFixed(v * 10 % 1 ? 2 : 1).replace(/0$/,'')) ; }
-function toast(t, ms){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2200); }
+function toast(t, ms){ const el = $('#toast'); el.textContent = t; el.classList.toggle('top', $('#sh').classList.contains('on'));   // 입력판이 열려 있으면 위쪽에 (숫자판 안 가리게)
+  el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2200); }
 function syncMark(){ $('#sync').textContent = pending ? '저장 중 ' + pending : ''; }
 function todayStr(){ const d = new Date(), p = n => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 function mLabel(m){ if (!m) return ''; const p = m.split('-'); return p.length > 1 ? Number(p[1]) + '월' : m; }
@@ -1018,7 +1020,7 @@ function openEdit(id, via){                                              // via:
   const was = (k) => cv && cv[k === 's' ? 0 : 1] != null ? mLabel(cmpMonth()) + ' ' + eok(cv[k === 's' ? 0 : 1]) + '억' : '';
   const idx = order.indexOf(E.oid), hasNext = idx >= 0 && idx < order.length - 1;
   const h = '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3>' + esc(it.n) + '</h3>' +
-      '<div class="hs">' + esc([it.r, blockLabel(it), it.a ? Math.round(it.a) + '㎡' : it.v, it.chk ? '확인 ' + it.chk : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<div class="hs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc([it.r, blockLabel(it), it.a ? Math.round(it.a) + '㎡' : it.v, it.chk ? '확인 ' + it.chk.slice(2).replace(/-/g, '.') + '.' : ''].filter(Boolean).join(' · ')) + '</div></div>' +
       '<button class="pill" id="eStar" style="flex:none">' + (it.f ? '★ 관심' : '☆ 관심') + '</button></div>' +
     edSibs(it) +
     '<div class="fields">' +
@@ -1030,7 +1032,7 @@ function openEdit(id, via){                                              // via:
     '<div class="keys">' + ['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div>' +
     '<div class="row" style="margin-top:10px"><button class="btn ghost" data-k="C" style="flex:.6">지우기</button>' +
       '<button class="btn' + (hasNext ? '' : ' pri') + '" id="eSave">저장</button>' + (hasNext ? '<button class="btn pri" id="eNext">저장 · 다음 ›</button>' : '') + '</div>' +
-    '<div class="sw"><span>입력 모드에서 단지를 누르거나 다음으로 넘어갈 때 네이버도 같이 열기</span><button id="eNavWith" class="' + (S.navWith ? 'on' : '') + '" aria-label="네이버 같이 열기"></button></div>';
+    '<div class="sw"><span>입력 모드에서 단지를 누를 때 네이버도 같이 열기</span><button id="eNavWith" class="' + (S.navWith ? 'on' : '') + '" aria-label="네이버 같이 열기"></button></div>';
   openSheet(h);
   const sh = $('#sh');
   $('#eNavWith').onclick = () => { S.navWith = !S.navWith; $('#eNavWith').classList.toggle('on', S.navWith); saveUI(); };
@@ -1094,7 +1096,6 @@ function commit(goNext, quiet){
   });
   if (E.star !== E.orig.star) p.f = E.star;
   const id = E.id, idx = order.indexOf(E.oid), nextId = goNext && idx >= 0 ? order[idx + 1] : null;
-  if (nextId && S.navWith && byId[nextId] && byId[nextId].u) openNaver(byId[nextId]);   // 누른 순간 열어야 팝업이 막히지 않음
   if (Object.keys(p).length){
     it.mm = it.mm || '';                                                  // 서버가 빈 값은 안 보냄 → 없으면 저장이 멈췄음
     const before = { s: it.s, j: it.j, mm: it.mm, chk: it.chk, f: it.f };
@@ -1109,6 +1110,7 @@ function commit(goNext, quiet){
     if ('f' in p) pt.push(p.f ? '★ 관심' : '관심 해제');
     toast('✓ 저장됐어요\n' + it.n + ' ' + (TAV[it.v] || taCls(it.a)) + '\n' + pt.join(' · '), 2600);
   }
+  if (!goNext){ const oid = E.oid; render(); flash(id); openEdit(id, oid); if (!Object.keys(p).length && !quiet) toast('바뀐 값이 없어요'); return; }   // 저장은 입력판을 닫지 않음
   closeSheet(); render(); flash(id);
   if (nextId){ setTimeout(() => { openEdit(nextId); scrollToCard(nextId); }, 180); }
   else if (!Object.keys(p).length) toast('바뀐 값이 없어요');
