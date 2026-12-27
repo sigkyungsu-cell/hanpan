@@ -1096,6 +1096,7 @@ function commit(goNext){
   const id = E.id, idx = order.indexOf(id), nextId = goNext && idx >= 0 ? order[idx + 1] : null;
   if (nextId && S.navWith && byId[nextId] && byId[nextId].u) openNaver(byId[nextId]);   // 누른 순간 열어야 팝업이 막히지 않음
   if (Object.keys(p).length){
+    it.mm = it.mm || '';                                                  // 서버가 빈 값은 안 보냄 → 없으면 저장이 멈췄음
     const before = { s: it.s, j: it.j, mm: it.mm, chk: it.chk, f: it.f };
     if ('s' in p){ it.s = p.s === '' ? null : p.s; if (p.s !== '') it.mm = it.mm.replace('s', '') + 's'; else it.mm = it.mm.replace('s', ''); }
     if ('j' in p){ it.j = p.j === '' ? null : p.j; if (p.j !== '') it.mm = it.mm.replace('j', '') + 'j'; else it.mm = it.mm.replace('j', ''); }
