@@ -205,7 +205,7 @@ nav.tb button .ic{font-family:inherit}
 .menu button,.menu a{display:flex;width:100%;align-items:center;justify-content:space-between;padding:0 16px;height:54px;border-bottom:1px solid #F0F1F3;font-size:15px;color:var(--ink);text-decoration:none}
 .menu .note{padding:14px 16px;font-size:13px;color:var(--sub);line-height:1.6}
 #toast{position:fixed;left:50%;bottom:calc(140px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:rgba(22,24,29,.92);color:#fff;
-  padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;opacity:0;transition:all .2s;pointer-events:none;max-width:88vw;text-align:center}
+  padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;line-height:1.45;white-space:pre-line;z-index:60;min-width:min(260px,80vw);opacity:0;transition:all .2s;pointer-events:none;max-width:88vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .sync{font-size:12px;color:var(--faint);margin-left:6px}
 .instbar{position:fixed;left:12px;right:12px;bottom:calc(68px + var(--safe-b));z-index:40;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:8px;
@@ -496,6 +496,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .lct tbody th:not(.gp){min-width:0;white-space:normal;font-size:11px;line-height:1.3}
 .lct td span{font-size:10.5px}
 .lct .jc{font-size:10.5px;padding:1px 4px;margin:2px 2px 0 0}
+.esib{display:flex;gap:6px;margin:10px 0 2px}.esib button{flex:1;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:16px;font-weight:800;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.esib button small{font-size:11px;font-weight:600;color:var(--sub);margin-top:2px}.esib button.on{background:var(--ink);border-color:var(--ink);color:#fff}.esib button.on small{color:#fff;opacity:.8}.esib button.off{opacity:.4}
 </style>
 </head>
 <body>
@@ -1019,6 +1020,7 @@ function openEdit(id){
   const h = '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3>' + esc(it.n) + '</h3>' +
       '<div class="hs">' + esc([it.r, blockLabel(it), it.a ? Math.round(it.a) + '㎡' : it.v, it.chk ? '확인 ' + it.chk : ''].filter(Boolean).join(' · ')) + '</div></div>' +
       '<button class="pill" id="eStar" style="flex:none">' + (it.f ? '★ 관심' : '☆ 관심') + '</button></div>' +
+    edSibs(it) +
     '<div class="fields">' +
       '<button class="fld" data-f="s"><div class="k">매매</div><div class="v num" id="e_s"></div><div class="was num">' + esc(was('s')) + '</div></button>' +
       '<button class="fld" data-f="j"><div class="k">전세</div><div class="v num" id="e_j"></div><div class="was num">' + esc(was('j')) + '</div></button></div>' +
@@ -1038,8 +1040,23 @@ function openEdit(id){
   if ($('#eNav')) $('#eNav').onclick = () => openNaver(it);
   $('#eBlk').onclick = () => fromEdit(moveSheet);
   $('#eSave').onclick = () => commit(false);
+  sh.querySelectorAll('[data-esib]').forEach(b => b.onclick = () => {        // 같은 단지 다른 평형으로 — 고친 값이 있으면 먼저 저장
+    const to = +b.dataset.esib, ch = E.v.s !== E.orig.s || E.v.j !== E.orig.j || E.star !== E.orig.star;
+    if (ch) commit(false); openEdit(to);
+  });
   if ($('#eNext')) $('#eNext').onclick = () => commit(true);
   drawEdit();
+}
+/* 같은 단지(k가 같은 줄)의 59 · 낀 · 84 — 입력판 위에서 바로 바꿔 입력 */
+function edSibs(it){
+  if (!it.k) return '';
+  const sib = D.items.filter(x => x.k === it.k), by = {};
+  sib.forEach(x => { const c = TAV[x.v] || taCls(x.a); if (!by[c] || x.id === it.id) by[c] = x; });
+  const cur = TAV[it.v] || taCls(it.a), cls = ['59', '낀', '84'].concat(by['대형'] ? ['대형'] : []);
+  if (Object.keys(by).length < 2) return '';
+  return '<div class="esib">' + cls.map(c => { const x = by[c];
+    if (!x) return '<button class="off" disabled>' + c + '<small>없음</small></button>';
+    return '<button class="' + (c === cur ? 'on' : '') + '"' + (c === cur ? '' : ' data-esib="' + x.id + '"') + '>' + c + '<small>' + (x.s != null ? eok(r2(x.s)) + '억' : '–') + '</small></button>'; }).join('') + '</div>';
 }
 function drawEdit(){
   if (!E) return;
@@ -1085,6 +1102,11 @@ function commit(goNext){
     if ('s' in p || 'j' in p) it.chk = it.mm ? todayStr() : '';
     if ('f' in p) D.items.forEach(x => { if (x.k && x.k === it.k) x.f = p.f; });
     send(id, p, before);
+    const pt = [];                                                          // 누르자마자 '저장됐어요' (시트 반영은 뒤에서, 실패하면 따로 알림)
+    if ('s' in p) pt.push('매매 ' + (p.s === '' ? '지움' : eok(p.s) + '억'));
+    if ('j' in p) pt.push('전세 ' + (p.j === '' ? '지움' : eok(p.j) + '억'));
+    if ('f' in p) pt.push(p.f ? '★ 관심' : '관심 해제');
+    toast('✓ 저장됐어요\n' + it.n + ' ' + (TAV[it.v] || taCls(it.a)) + '\n' + pt.join(' · '), 2600);
   }
   closeSheet(); render(); flash(id);
   if (nextId){ setTimeout(() => { openEdit(nextId); scrollToCard(nextId); }, 180); }
@@ -1127,7 +1149,7 @@ function send(id, p, before){
       if ('f' in p && it) D.items.forEach(x => { if (x.k && x.k === it.k) x.f = r.f; });
       if (r._v && D._v) D._v = r._v;                      // 내가 고친 건 이미 반영됨 → 다음에 전체를 다시 받지 않게
       saveCache(); pending--; syncMark(); render();
-      toast(r.changed || 'f' in p ? '저장했어요 · ' + (it ? it.n : '') : '시트 값과 같아서 그대로 뒀어요', 1500); done();
+      if (!(r.changed || 'f' in p)) toast('시트 값과 같아서 그대로 뒀어요', 1800); done();
     }).catch(e => {
       const it = byId[id]; if (it) Object.assign(it, before);
       pending--; syncMark(); render(); toast('저장 실패 — 다시 해 주세요: ' + (navigator.onLine ? e.message : '인터넷 연결 없음'), 4500); done();
