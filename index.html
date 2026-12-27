@@ -2130,7 +2130,7 @@ function tgLoc(){
   });
   h += '</tbody></table></div>';
   const notes = [];
-  C.forEach(c => { const nm = esc(c.it ? tgName(c.it) : c.id); if (c.x.err) notes.push(nm + ': ' + esc(c.x.err)); else if (c.x.apt && c.x.apt.err) notes.push(nm + ' 단지 정보: ' + esc(/목록|SERVICE|등록|키/.test(c.x.apt.err) ? '공공데이터 \'공동주택\' 두 가지 신청 후 나와요' : c.x.apt.err)); });
+  C.forEach(c => { const nm = esc(c.it ? tgName(c.it) : c.id); if (c.x.err) notes.push(nm + ': ' + esc(c.x.err)); else if (c.x.apt && c.x.apt.err) notes.push(nm + ' 단지 정보: ' + esc(/목록|SERVICE|등록|키|신청/.test(c.x.apt.err) ? '공공데이터 \'공동주택\' 두 가지 신청 후 나와요' : c.x.apt.err)); });
   h += '<div class="trft">' + (notes.length ? '<span class="up">' + notes.join('<br>') + '</span><br>' : '') +
     '초록 = 단지들 중 가장 좋은 값 · 거리는 직선거리, 도보 분은 어림(직선 × 1.3)<br>학교는 가까운 곳이지 배정 학교가 아니에요 (초등 배정은 학구도로 다음 단계에서)<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다른 곳이면 <button class="lk" data-tgre>다시 찾기</button></div>';
   L.innerHTML = h;
