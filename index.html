@@ -244,6 +244,9 @@ nav.tb button .ic{font-family:inherit}
 .ht.det .dr .v{text-align:right;font-variant-numeric:tabular-nums;color:#6B7280}.ht.det .dr .v b{font-weight:700;color:var(--ink)}
 .ht.det .dr .nm{color:var(--ink);display:block;padding:0;cursor:pointer}
 .ht.det .dr .nm .st{font-style:normal;color:#D29A1E;margin-right:.2em}
+.ht.det .dr .nm .st.e{visibility:hidden}
+.ht.det .dr .nm .pyb + .st{font-size:.85em;margin-right:.15em}
+.ht.det .dr .nm .pyb{min-width:2.1em;padding:0 .2em;margin-right:.25em;font-size:.72em;line-height:1.45em;vertical-align:.08em}
 .ht.det thead tr.f th{top:3.9em;padding:0 .45em;font-weight:500;border-bottom:1px solid #ECEEF1}
 .ht.det .dr.hd{padding:.3em 0}.ht.det .dr.hd span{font-size:.78em;color:var(--faint);font-weight:500}
 .ht.det .dr.hd span{text-align:right}.ht.det .dr.hd span:first-child{text-align:left}
@@ -1992,7 +1995,7 @@ function tbDetail(cols, keys, g, labs, inCol){
     h += '<tr class="g"><td colspan="' + cols.length + '"><span>' + esc(lab) + '</span></td></tr><tr>';
     cols.forEach(c => {
       const a = g[k].filter(it => inCol(it, c)).sort(sorter);
-      h += '<td class="c0">' + a.map(it => '<div class="dr"><span class="tc nm" data-id="' + esc(it.id) + '">' + (it.f ? '<i class="st">★</i>' : '') + pyB(it) + esc(it.n) + '</span>' + ks.map(f => '<span class="v">' + val(f[0], it) + '</span>').join('') + '</div>').join('') + '</td>';
+      h += '<td class="c0">' + a.map(it => '<div class="dr"><span class="tc nm" data-id="' + esc(it.id) + '">' + pyB(it) + (S.views && S.views.length > 1 ? '<i class="st' + (it.f ? '' : ' e') + '">★</i>' : (it.f ? '<i class="st">★</i>' : '')) + esc(it.n) + '</span>' + ks.map(f => '<span class="v">' + val(f[0], it) + '</span>').join('') + '</div>').join('') + '</td>';
     });
     h += '</tr>';
   });
