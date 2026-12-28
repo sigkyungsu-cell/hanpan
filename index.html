@@ -500,6 +500,9 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .esib{display:flex;gap:6px;margin:10px 0 2px}.esib button{flex:1;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:16px;font-weight:800;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.esib button small{font-size:11px;font-weight:600;color:var(--sub);margin-top:2px}.esib button.on{background:var(--ink);border-color:var(--ink);color:#fff}.esib button.on small{color:#fff;opacity:.8}.esib button.off{opacity:.4}
 .tghd{display:flex;align-items:center;gap:8px}.tghd h3{flex:1;margin:0}.tgcapb{position:static;width:auto;height:34px;padding:0 12px;border-radius:17px;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;box-shadow:none;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 #trB.tgcap{padding:12px}#trB.tgcap [data-trx],#trB.tgcap .add,#trB.tgcap .trad,#trB.tgcap .tgvw,#trB.tgcap .tgmb .lk,#trB.tgcap .tgwin .s{display:none!important}
+.lct .trt{font-size:10px;color:var(--sub);line-height:1.35}.lct b.tin{color:#1A73E8}.lct b.tout{color:var(--ink)}
+.str{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}.str i{flex:none;width:10px;height:10px;border-radius:5px;margin-top:5px;background:#F5B400}.str i.g{background:#1E9E5A}.str i.r{background:#D93025}.str b{display:block;font-size:14px}.str span{display:block;font-size:13px;color:var(--ink);margin-top:2px}.str small{display:block;font-size:11px;color:var(--faint);margin-top:2px}
+.trpk .s{font-size:12px;color:var(--sub);margin:6px 0 4px}.trpk button{display:block;width:100%;text-align:left;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13px;color:var(--ink)}.trpk button span{color:var(--sub);font-size:12px}.trpk button.on{border-color:var(--ink)}.trpk button.no{color:var(--sub)}
 </style>
 </head>
 <body>
@@ -862,6 +865,7 @@ function renderMore(){
     '<button onclick="tgOpen([])">단지 비교 (실거래·입지·지도)<span class="c">›</span></button>' +
     '<button onclick="optSheet()">카드 표시 설정<span class="c">›</span></button>' +
     '<button onclick="kkKeySheet()">입지 키 넣기 (카카오·ODsay)<span class="c">›</span></button>' +
+    '<button onclick="stSheet()">자료 상태<span class="c">›</span></button>' +
     '<button onclick="if(confirm(\'이 기기의 열쇠를 지우고 다시 넣을까요?\')){LS.set(\'hp_key\',\'\');keyScreen(\'\');S.tab=\'hanpan\';}">열쇠 다시 넣기<span class="c">›</span></button>' +
     '</div><div class="menu"><div class="note"><b>홈 화면에 앱처럼 추가하기</b><br>' +
     '· 안드로이드(크롬·삼성인터넷·웨일): 메뉴 → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b> → 주소창 없이 앱으로 열려요<br>· 아이폰·아이패드(사파리): 공유 버튼 → <b>홈 화면에 추가</b><br>' +
@@ -2142,7 +2146,8 @@ function tgFetch(){                                                   // 그래�
   const need = TGS.ids.filter(id => !TGX[id]);
   if (!need.length){ if (TGS.v === 'g') tgChart(); return; }
   TGS.busy = true;
-  sfFill('tr', need, (id, x) => { TGX[id] = x; if (!x.miss) tgKeep('hp_tgx', id, x, 8); }).then(rest => {
+  sfFill('tr', need.filter(id => !TGPK.has(id)), (id, x) => { TGX[id] = x; if (!x.miss) tgKeep('hp_tgx', id, x, 8); }).then(rest => {
+    rest = rest.concat(need.filter(id => TGPK.has(id)));
     if (!TGS) return; if (!rest.length){ TGS.busy = false; TGS.st = { ready: true }; if (TGS.v === 'g') tgDraw(); return; }
     if (rest.length < need.length && TGS.v === 'g'){ TGS.st = { ready: true }; tgDraw(); }
   api('trade', { ids: rest }).then(d => {
@@ -2151,6 +2156,23 @@ function tgFetch(){                                                   // 그래�
     if (TGS.v === 'g') tgDraw();
   }).catch(e => { if (!TGS) return; TGS.busy = false; TGS.st = { ready: false, status: '불러오지 못했어요: ' + e.message }; tgDraw(); });
   });
+}
+/* 국토부 짝 고르기: 실거래가 안 잡히거나 틀린 단지 → 후보를 보고 눌러서 맞춤 (시트 '실거래 매칭' 탭에 '직접'으로) */
+const TGPK = new Set();
+function trPickOpen(id){
+  const B = document.querySelector('[data-trpkb="' + CSS.escape(id) + '"]'); if (!B) return;
+  if (B.innerHTML){ B.innerHTML = ''; return; } B.innerHTML = '<div class="s">후보 찾는 중…</div>';
+  api('trCand', { id }).then(d => {
+    if (d.err){ B.innerHTML = '<div class="s">' + esc(d.err) + '</div>'; return; }
+    B.innerHTML = '<div class="s">' + esc(d.name) + ' (' + (d.y || '?') + ') — 맞는 단지를 누르세요 · 국토부 이름(입주·법정동·매매 건수)</div>' +
+      (d.list.length ? d.list.map(x => '<button data-k="' + esc(x.k) + '"' + (d.cur && d.cur.k === x.k ? ' class="on"' : '') + '><b>' + esc(x.n) + '</b> <span>' + (x.y || '?') + ' · ' + esc(x.u) + ' · ' + x.cnt + '건</span></button>').join('') : '<div class="s">비슷한 이름이 없어요</div>') +
+      '<button data-k="" class="no">맞는 단지 없음</button>';
+    B.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => {
+      B.innerHTML = '<div class="s">저장하는 중…</div>';
+      api('trPick', { id, key: b.dataset.k }).then(r => { toast(r.msg || (r.ok ? '맞췄어요' : '실패'), 3000); if (r.ok){ TGPK.add(id); delete TGX[id]; tgFetch(); } else B.innerHTML = ''; })
+        .catch(e => { B.innerHTML = ''; toast('저장 실패: ' + e.message, 3000); });
+    });
+  }).catch(e => { B.innerHTML = '<div class="s">못 불러왔어요: ' + esc(e.message) + '</div>'; });
 }
 function tgDraw(){
   const B = $('#trB'); if (!B || !TGS) return;
@@ -2213,12 +2235,13 @@ function tgLocFetch(force){
 function tgWalk(m){ return Math.max(1, Math.round(m * 1.3 / 67)); }
 function tgDist(m){ return m >= 1000 ? (Math.round(m / 100) / 10) + 'km' : Math.round(m) + 'm'; }
 /* 업무지구 (교통 시간·강남거리). 수도권은 강남·시청·여의도·G밸리, 지방은 그 도시 중심 */
-const TGW = { cap: [['강남역', 37.4979, 127.0276], ['시청역', 37.5657, 126.9769], ['여의도역', 37.5216, 126.9243], ['G밸리', 37.4816, 126.8826]],
+const TGW = { cap: [['강남역', 37.4979, 127.0276, '강남 GBD'], ['시청역', 37.5657, 126.9769, 'CBD'], ['여의도역', 37.5216, 126.9243, '여의도 YBD'], ['판교', 37.3948, 127.1112, '판교'], ['마곡', 37.5668, 126.8272, '마곡'], ['G밸리', 37.4816, 126.8826, 'G밸리'], ['DMC', 37.5770, 126.8996, 'DMC']],   // 7대 업무지구 (12/28)
   부산: [['서면역', 35.1578, 129.0594], ['센텀시티역', 35.1690, 129.1316]], 대구: [['반월당역', 35.8657, 128.5932], ['동대구역', 35.8793, 128.6286]],
   광주: [['광주시청', 35.1601, 126.8514], ['금남로4가역', 35.1497, 126.9186]], 대전: [['정부청사역', 36.3586, 127.3846], ['대전역', 36.3324, 127.4342]],
   울산: [['울산시청', 35.5396, 129.3115]], 세종: [['정부세종청사', 36.5040, 127.2640]], 청주: [['청주시청', 36.6424, 127.4890], ['오송역', 36.6202, 127.3272]],
   천안: [['천안아산역', 36.7946, 127.1046], ['천안시청', 36.8151, 127.1139]], 창원: [['창원시청', 35.2281, 128.6811]] };
-const TGJX = { cap: [['판교', 37.3948, 127.1112], ['마곡', 37.5668, 126.8272]] };   // 성수 뺌 (12/28)
+const TGJX = {};   // 직장도 7대 업무지구로 (교통과 같은 목록)
+const twl = w => w[3] || String(w[0]).replace(/역$/, '');
 function tgWg(r){ const t = String(r || '').split(' ')[0].replace(/시$/, ''); return ['서울', '과천', '구리', '성남', '안양', '수원', '용인', '부천', '고양', '군포'].indexOf(t) >= 0 ? 'cap' : (TGW[t] ? t : 'cap'); }
 function tgKm(y1, x1, y2, x2){ const R = 6371, r = Math.PI / 180, a = Math.sin((y2 - y1) * r / 2), b = Math.sin((x2 - x1) * r / 2); return 2 * R * Math.asin(Math.sqrt(a * a + Math.cos(y1 * r) * Math.cos(y2 * r) * b * b)); }
 const TGB = [['디에이치', 1], ['아크로', 1], ['르엘', 1], ['트리마제', 1], ['래미안', 1], ['자이', 1], ['힐스테이트', 1], ['아이파크', 1], ['푸르지오', 1], ['써밋', 1], ['이편한세상', 1], ['롯데캐슬', 1], ['더샵', 1], ['에스케이뷰', 1], ['포레나', 0], ['꿈에그린', 0], ['센트레빌', 0], ['호반', 0], ['데시앙', 0], ['스위첸', 0], ['위브', 0], ['하늘채', 0], ['어울림', 0], ['리슈빌', 0], ['더휴', 0], ['우미린', 0], ['중흥', 0], ['서희스타힐스', 0], ['한양수자인', 0], ['베르디움', 0], ['캐슬', 0]];
@@ -2227,6 +2250,13 @@ function tgBrand(n){ const s = String(n || '').toLowerCase().replace(/\s/g, '').
 /* ODsay 대중교통 시간 — 앱에서 직접 부르고 기기에 30일 저장 */
 const TGO = LS.get('hp_od', {}); let TGOd = '';
 function tgOdKey(x, y, w){ return (+x).toFixed(4) + ',' + (+y).toFixed(4) + '>' + w[0]; }
+function odRoute(p){                                                  // ODsay 경로 → ['10 → 4호선 → 2호선', 도보·대기 분]
+  const L = []; let ride = 0;
+  (p.subPath || []).forEach(sp => { const ln = sp.lane && sp.lane[0]; if (!ln) return;
+    if (sp.trafficType === 1){ L.push(String(ln.name || '').replace(/^수도권\s*/, '').replace(/\(급행\)/, ' 급행').trim()); ride += +sp.sectionTime || 0; }
+    else if (sp.trafficType === 2){ L.push(String(ln.busNo || '버스')); ride += +sp.sectionTime || 0; } });
+  return [L.join(' → '), Math.max(0, ((p.info && p.info.totalTime) || 0) - ride)];
+}
 function tgOdGet(x, y, w){
   const k = tgOdKey(x, y, w), c = TGO[k]; if (c && Date.now() - c.at < 30 * 864e5) return Promise.resolve(c);
   if (!TGOd) return Promise.resolve(null);
@@ -2234,7 +2264,7 @@ function tgOdGet(x, y, w){
     let o;
     const er = j.error && (Array.isArray(j.error) ? j.error[0] : j.error);
     if (er){ const code = String(er.code || ''), msg = er.msg || er.message || ''; if (code === '-98' || /700m/.test(msg)) o = { t: 0, tr: 0, walk: 1 }; else return { err: msg || code }; }
-    else { const p = j.result && j.result.path && j.result.path[0]; if (!p) return { err: '경로 없음' }; const I = p.info; o = { t: I.totalTime, tr: Math.max(0, (I.subwayTransitCount || 0) + (I.busTransitCount || 0) - 1) }; }
+    else { const p = j.result && j.result.path && j.result.path[0]; if (!p) return { err: '경로 없음' }; const I = p.info, rw = odRoute(p); o = { t: I.totalTime, tr: Math.max(0, (I.subwayTransitCount || 0) + (I.busTransitCount || 0) - 1), rt: rw[0], wk: rw[1] }; }
     o.at = Date.now(); TGO[k] = o; LS.set('hp_od', TGO); return o;
   }).catch(e => ({ err: e.message }));
 }
@@ -2244,7 +2274,7 @@ function tgOdFill(C, W){
   if (!jobs.length) return;
   tgOdFill.busy = true; tgOdFill.err = tgOdFill.err || {};
   const up = [];
-  Promise.all(jobs.map(([c, w, k]) => tgOdGet(c.x.x, c.x.y, w).then(o => { if (o && o.err) tgOdFill.err[k] = o.err; else if (o) up.push({ id: c.id, w: w[0], t: o.t, tr: o.tr, walk: o.walk ? 1 : 0 }); }))).then(() => {
+  Promise.all(jobs.map(([c, w, k]) => tgOdGet(c.x.x, c.x.y, w).then(o => { if (o && o.err) tgOdFill.err[k] = o.err; else if (o) up.push({ id: c.id, w: w[0], t: o.t, tr: o.tr, walk: o.walk ? 1 : 0, rt: o.rt || '', wk: o.wk || 0 }); }))).then(() => {
     tgOdFill.busy = false; if (TGS && TGS.v === 'l') tgLoc();
     if (up.length) api('odSave', { items: up }).catch(() => {});      // 시트에 저장 → 다른 기기는 다시 안 부름
   });
@@ -2262,8 +2292,9 @@ function tgEst(x, w){                                                 // 추정:
 }
 function tgTime(c, w){
   if (!c.x || !c.x.x) return null;
-  const o = TGO[tgOdKey(c.x.x, c.x.y, w)]; if (o) return { t: o.walk ? 0 : o.t, tr: o.tr, walk: o.walk, k: 'm' };
-  const b = c.x.odb && c.x.odb.od && c.x.odb.od[w[0]]; if (b) return { t: b[2] ? 0 : b[0], tr: b[1], walk: b[2], k: 'b', n: c.x.odb.n };
+  const o = TGO[tgOdKey(c.x.x, c.x.y, w)]; if (o) return { t: o.walk ? 0 : o.t, tr: o.tr, walk: o.walk, k: 'm', rt: o.rt, wk: o.wk };
+  const s = c.x.od && c.x.od[w[0]]; if (s) return { t: s[2] ? 0 : s[0], tr: s[1], walk: s[2], k: 'm', rt: s[4], wk: s[5] };   // 서버가 밤에 잰 이 단지 실측
+  const b = c.x.odb && c.x.odb.od && c.x.odb.od[w[0]]; if (b) return { t: b[2] ? 0 : b[0], tr: b[1], walk: b[2], k: 'b', n: c.x.odb.n, rt: b[4], wk: b[5] };
   if (c.x.tt && c.x.tt[w[0]] != null) return { t: Math.max(6, Math.round(c.x.tt[w[0]] * TGLf / 5) * 5), k: 'e' };   // 노선도 계산 × 실측 보정
   return { t: tgEst(c.x, w), k: 'e' };
 }
@@ -2274,7 +2305,7 @@ function tgLoc(){
   if (TGS.lst && TGS.ids.every(id => !TGL[id])){ L.innerHTML = '<div class="tgms">' + esc(TGS.lst) + '</div>'; return; }
   const C = TGS.ids.map((id, i) => ({ id, i, it: tgIt(id) || {}, x: TGL[id] || { err: '없음' } }));
   const W = []; C.forEach(c => TGW[tgWg(c.it.r)].forEach(w => { if (!W.some(z => z[0] === w[0])) W.push(w); }));
-  const JW = c => TGW[tgWg(c.it.r)].concat(TGJX[tgWg(c.it.r)] || []);          // 직장: 교통 4곳 + 판교·마곡
+  const JW = c => TGW[tgWg(c.it.r)].concat(TGJX[tgWg(c.it.r)] || []);          // 직장 = 7대 업무지구 중 60분 내외
   const WA = W.slice(); C.forEach(c => JW(c).forEach(w => { if (!WA.some(z => z[0] === w[0])) WA.push(w); }));
   tgOdFill(C, WA);
   const sn = s => String(s).replace(/^서울/, '').replace(/(초등학교|중학교)$/, m => m === '초등학교' ? '초' : '중');
@@ -2289,18 +2320,26 @@ function tgLoc(){
   add('직장', '60분 내외', c => {
     if (!c.x.x) return [null, '–'];
     const L = []; let est = false;
-    JW(c).forEach(w => { const T = tgTime(c, w); if (T && (T.walk || T.t <= 65)){ L.push([w[0].replace(/역$/, ''), T.walk ? 0 : T.t, T.k]); if (T.k !== 'm') est = true; } });
+    JW(c).forEach(w => { const T = tgTime(c, w); if (T && (T.walk || T.t <= 65)){ L.push([twl(w), T.walk ? 0 : T.t, T.k]); if (T.k !== 'm') est = true; } });
     L.sort((a, b) => a[1] - b[1]);
     return [L.length, (L.length ? '<b>' + L.length + '곳</b>' + '' + '<br>' + L.map(x => '<span class="jc' + (x[2] === 'e' ? ' e' : '') + '">' + esc(x[0]) + ' ' + (x[2] === 'b' ? '≈' : x[2] === 'e' ? '약' : '') + (x[1] ? x[1] + '분' : '도보권') + '</span>').join('') : '없음')];
   }, 'max');
   add('교통', '지하철 거리', c => { const s = c.x.st && c.x.st[0]; return s ? [s[1], esc(s[0].replace(/\s(\S+)$/, '($1)')) + ' ' + Math.round(s[1]) + 'm<br><span>(' + walkTxt(s[1]) + ')</span>'] : [null, '–']; }, 'min');
-  W.forEach(w => add('교통', w[0], c => {
+  const rtTxt = T => { const a = []; if (T.rt) a.push(esc(T.rt)); if (T.tr) a.push('환승 ' + T.tr); if (T.wk) a.push('도보·대기 ' + T.wk + '분'); return a.length ? '<br><span class="trt">' + a.join(' · ') + '</span>' : ''; };
+  W.forEach(w => add('교통', twl(w), c => {
     if (!c.x.x) return [null, '–'];
     const T = tgTime(c, w); if (!T) return [null, '–'];
-    if (T.k === 'm') return T.walk ? [0, '도보권'] : [T.t, T.t + '분' + (T.tr ? '(환승' + T.tr + ')' : '')];
-    if (T.k === 'b') return [T.t, '≈' + (T.walk ? '도보권' : T.t + '분' + (T.tr ? '(환승' + T.tr + ')' : '')) + '<br><span>생활권 기준</span>'];
+    const tc = t => '<b class="' + (t <= 60 ? 'tin' : 'tout') + '">' + t + '분</b>';
+    if (T.k === 'm') return T.walk ? [0, '도보권'] : [T.t, tc(T.t) + rtTxt(T)];
+    if (T.k === 'b') return [T.t, '≈' + (T.walk ? '도보권' : tc(T.t)) + rtTxt(T) + '<br><span>생활권 기준</span>'];
     return [null, '<span>약 ' + T.t + '분(추정)</span>'];        // 추정은 빨강 비교에서 뺌
   }, 'min'));
+  if (W.length > 3) add('교통', W.length + '대 평균', c => {
+    if (!c.x.x) return [null, '–'];
+    let n = 0, sum = 0, est = false; W.forEach(w => { const T = tgTime(c, w); if (!T) return; n++; sum += T.walk ? 0 : T.t; if (T.k === 'e') est = true; });
+    if (!n) return [null, '–']; const a = Math.round(sum / n);
+    return est ? [null, '<span>약 ' + a + '분</span>'] : [a, '<b class="' + (a <= 60 ? 'tin' : 'tout') + '">' + a + '분</b><br><span>' + n + '곳 평균</span>'];
+  }, 'min');
   add('학군', '초등학교', c => { const s = c.x.el && c.x.el[0]; return s ? [s[1], esc(sn(s[0])) + ' ' + walkTxt(s[1]) + (s[1] <= 2500 ? ' ' + Math.round(s[1]) + 'm' : '')] : [null, '–']; }, 'min');
   add('학군', '중학교', c => { const s = c.x.mi && c.x.mi[0]; return s ? [s[1], esc(sn(s[0])) + ' ' + walkTxt(s[1])] : [null, '–']; }, 'min');
   add('학군', '학원가', c => c.x.ac == null ? [null, '–'] : [c.x.ac, '500m 안 ' + c.x.ac + '곳'], 'max');
@@ -2330,7 +2369,7 @@ function tgLoc(){
   const notes = [];
   C.forEach(c => { const nm = esc(c.it.n || c.id); if (c.x.err) notes.push(nm + ': ' + esc(c.x.err)); else if (c.x.apt && c.x.apt.err && /신청/.test(c.x.apt.err)) notes.push('시공사: 공공데이터 \'공동주택 기본 정보\' 승인 후 나와요'); });
   h += '<div class="trft">' + (notes.length ? '<span class="up">' + [...new Set(notes)].join('<br>') + '</span><br>' : '') +
-    '직장 = 대중교통 60분 내외(65분까지)로 갈 수 있는 업무지구 (수도권: 강남·시청·여의도·G밸리·판교·마곡 / 지방: 도심)<br>빨강 = 단지들 중 가장 좋은 값 · 거리는 직선, 도보 분은 어림 · 학교는 가까운 학교(배정 아님)<br>' +
+    '직장 = 7대 업무지구(강남 GBD·CBD·여의도 YBD·판교·마곡·G밸리·DMC) 중 대중교통 60분 내외(65분까지)로 가는 곳 / 지방: 도심 · 교통 = 7곳 시간·경로, 파랑 = 60분 안<br>빨강 = 단지들 중 가장 좋은 값 · 거리는 직선, 도보 분은 어림 · 학교는 가까운 학교(배정 아님)<br>' +
     (TGOd ? '교통·직장 시간 = ODsay 대중교통 최단(참고용) · 한 번 계산하면 시트에 저장돼 휴대폰·아이패드가 같이 써요 (무료 하루 30회 ≈ 새 단지 4개)' : '<span class="up">교통 시간은 ODsay 키를 넣으면 나와요 (더보기 → 카카오 키 넣기)</span> — 지금은 직선거리') +
     '<br>시간: 그냥 숫자 = 이 단지 실측 · ≈ = 같은 생활권 대표 단지 실측 · 약 = 지하철 노선도로 계산한 추정을 실측으로 보정한 값 — 매일 밤 무료 30회로 생활권 대표부터 실측해 채워요<br>호재 = 시세랩 공개 자료(개통예정 1.5km·재개발 1km·정비·택지 5km) · ✎ 메모는 시트 \'입지 메모\' 탭<br>단지 이름 아래 작은 글씨가 카카오에서 찾은 곳 — 다르면 <button class="lk" data-tgre>다시 찾기</button></div>';
   L.innerHTML = h;
@@ -2444,15 +2483,16 @@ function tgChart(){
   const ok = ser.filter(s => !s.miss && s.rows.length);
   sm.innerHTML = ser.map(s => {
     const c = TGC[s.i], nm = '<span class="t" style="color:' + c + '">' + esc(s.it ? s.it.n + (s.A ? ' ' + Math.floor(s.A) : '') : '') + '</span>';
-    if (s.miss) return '<div>' + nm + esc(s.miss) + '</div>';
+    if (s.miss) return '<div>' + nm + esc(s.miss) + '<br><button class="lk" data-trpk="' + esc(TGS.ids[s.i]) + '">국토부 짝 고르기 ›</button><div class="trpk" data-trpkb="' + esc(TGS.ids[s.i]) + '"></div></div>';
     if (!s.rows.length) return '<div>' + nm + '이 평형 ' + (k === 's' ? '매매' : '전세') + ' 거래가 없어요</div>';
     const f = v => v == null ? '–' : (Math.round(v * 100) / 100) + '', dt = r => r ? ' <span style="font-size:11px">' + String(r[0]).slice(2, 4) + '.' + String(r[0]).slice(4, 6) + '</span>' : '';
     const hi = s.pk.hi, lo = s.pk.lo, L = s.last, ho = s.it ? (k === 's' ? s.it.s : s.it.j) : null;
     const pc = (a, b) => (a != null && b) ? ((a - b) / b * 100 > 0 ? '+' : '') + Math.round((a - b) / b * 100) + '%' : '–';
     return '<div>' + nm + '전고 <b>' + f(hi && hi[2]) + '</b>' + dt(hi) + '<br>전저 <b>' + f(lo && lo[2]) + '</b>' + dt(lo) + '<br>최근 <b>' + f(L[2]) + '</b>' + dt(L) + ' · ' + L[3] + '층' +
       (ho != null ? '<br>호가 <b>' + f(ho) + '</b><br>하락 ' + pc(ho, hi && hi[2]) + ' · 상승 ' + pc(ho, lo && lo[2]) : '') +
-      (s.x.st && s.x.st !== '자동' && s.x.st !== '직접' ? '<br><span style="color:var(--up)">단지 맞춤 확인 필요 (' + esc(s.x.n) + ')</span>' : '') + '</div>';
+      (s.x.st && s.x.st !== '자동' && s.x.st !== '직접' ? '<br><span style="color:var(--up)">단지 맞춤 확인 필요 (' + esc(s.x.n) + ')</span> <button class="lk" data-trpk="' + esc(TGS.ids[s.i]) + '">짝 바꾸기 ›</button><div class="trpk" data-trpkb="' + esc(TGS.ids[s.i]) + '"></div>' : '') + (ho != null ? '<br><span style="font-size:11px;color:var(--faint)">점선 = 지금 호가</span>' : '') + '</div>';
   }).join('');
+  sm.querySelectorAll('[data-trpk]').forEach(b => b.onclick = () => trPickOpen(b.dataset.trpk));
   if (!ok.length){ say('보여 줄 거래가 없어요'); return; }
   say('');
   const seq = tgChart.seq = (tgChart.seq || 0) + 1;
@@ -2467,9 +2507,13 @@ function tgChart(){
       ds.push({ type: 'scatter', label: nm + ' 거래', data: s.dots, backgroundColor: c + '40', pointRadius: 2, yAxisID: 'y', order: 2 });
       ds.push({ type: 'bar', label: nm + ' 건수', data: s.cnt.map((v, m) => ({ x: m + 0.5, y: v })), backgroundColor: c + '30', yAxisID: 'v', order: 3, barPercentage: 1, categoryPercentage: 1 });
       s.cnt.forEach(v => { if (v > cmax) cmax = v; });
+      const ho = s.it ? (TGS.k === 's' ? s.it.s : s.it.j) : null;                 // 지금 호가(한판에 넣은 값) — 점선
+      if (ho) ds.push({ type: 'line', label: nm + ' 호가', data: [{ x: 0, y: +ho }, { x: n, y: +ho }], borderColor: c, borderWidth: 2, borderDash: [10, 5], pointRadius: 0, yAxisID: 'y', order: 0, _ho: +ho });
     });
     const mark = { id: 'trmk', afterDatasetsDraw(ch){
       const g = ch.ctx, X = ch.scales.x, Y = ch.scales.y, a = ch.chartArea, put = [];
+      ch.data.datasets.forEach(d => { if (!d._ho) return; const py = Y.getPixelForValue(d._ho); if (py < a.top || py > a.bottom) return;   // 호가 점선 오른쪽 끝에 '호가 24'
+        g.save(); g.font = '700 10px system-ui,sans-serif'; const t = '호가 ' + (Math.round(d._ho * 100) / 100), w = g.measureText(t).width + 8; g.fillStyle = '#fff'; g.fillRect(a.right - w - 2, py - 7, w, 14); g.strokeStyle = d.borderColor; g.lineWidth = 1; g.strokeRect(a.right - w - 2, py - 7, w, 14); g.fillStyle = d.borderColor; g.textBaseline = 'middle'; g.fillText(t, a.right - w + 2, py + .5); g.restore(); });
       const P = [];
       ok.forEach(s => [['hi', '전고'], ['lo', '전저']].forEach(([key, t], j) => {
         const r = s.pk[key]; if (!r) return; const mi = tgMi(tgYm(r[0]), y0); if (mi < 0 || mi >= n) return;
@@ -2501,6 +2545,7 @@ function tgChart(){
     const apply = () => {                                                   // 보이는 구간 → x·y 축
       const [wa, wb] = win(), sp = wb - wa; let lo = Infinity, hi = -Infinity;
       ok.forEach(s => { s.dots.forEach(d => { if (d.x >= wa && d.x <= wb){ if (d.y < lo) lo = d.y; if (d.y > hi) hi = d.y; } }); });
+      ds.forEach(d => { if (d._ho){ if (d._ho < lo) lo = d._ho; if (d._ho > hi) hi = d._ho; } });   // 호가 점선도 보이게
       if (!isFinite(lo)){ lo = 0; hi = 1; } const pad = Math.max(0.3, (hi - lo) * 0.1);
       const X = ch.options.scales.x; X.min = wa; X.max = wb; X.ticks.stepSize = sp > 66 ? 12 : sp > 30 ? 6 : sp > 12 ? 3 : 1;
       const st = (hi - lo) > 3 ? 1 : 0.5; ch.options.scales.y.min = Math.max(0, Math.floor((lo - pad) / st) * st); ch.options.scales.y.max = Math.ceil((hi + pad) / st) * st; ch.options.scales.y.ticks.stepSize = (hi - lo) > 8 ? 2 : st;
@@ -2526,6 +2571,27 @@ function tgChart(){
 }
 
 /* 카카오 키 넣기 (핸드폰은 시트 메뉴가 안 보여서 앱에서) — 키는 시트 스크립트에만 저장, 이 기기엔 안 남김 */
+/* 자료 상태: 실거래·빠른 자료·알림·조회 한도·입지 계산이 제대로 도는지 한눈에 */
+function stSheet(){
+  openSheet('<h3>자료 상태</h3><div class="hs">서버가 자료를 잘 받아 오고 있는지 보여 줘요</div><div id="stB" class="tgms">확인하는 중…</div><div class="shfoot row"><button class="btn" onclick="closeSheet()">닫기</button></div>');
+  Promise.all([api('status'), sfGet('meta.json')]).then(([d, m]) => {
+    const B = $('#stB'); if (!B) return; const p2 = n => String(n).padStart(2, '0'), tm = t => { const x = new Date(t); return (x.getMonth() + 1) + '/' + x.getDate() + ' ' + p2(x.getHours()) + ':' + p2(x.getMinutes()); };
+    const ago = t => { const h = (Date.now() - t) / 36e5; return h < 1 ? '방금' : h < 24 ? Math.round(h) + '시간 전' : Math.round(h / 24) + '일 전'; };
+    const row = (ok, t, v, sub) => '<div class="str"><i class="' + (ok === true ? 'g' : ok === false ? 'r' : 'y') + '"></i><div><b>' + t + '</b><span>' + v + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>';
+    const dw = String(d.deal || ''), dOk = /^✓/.test(dw) && dw.indexOf(new Date().getFullYear() + '-' + p2(new Date().getMonth() + 1) + '-' + p2(new Date().getDate())) >= 0;
+    const L = d.loc || {}, done = L.total ? L.total - (L.left || 0) : 0, mt = d.match || {};
+    let h = row(dOk ? true : /^⚠/.test(dw) ? false : null, '실거래 알림', dw ? esc(dw.replace(/^[✓⚠]\s*/, '')) : '기록 없음', '매일 아침 8시');
+    h += row(!d.trErr && !d.trQ, '국토부 실거래', d.trErr ? '오류: ' + esc(d.trErr) : d.trQ ? '받는 중 (남은 ' + d.trQ + '묶음)' + (d.trPause ? ' · 오늘 한도로 쉼' : '') : (d.trAt || '-') + ' 갱신', '매일 새벽 4시 최근 3달');
+    h += row(!!d.dlAt, '실거래 탭·알림 자료', d.dlAt ? d.dlAt + ' 만듦' : '아직', '국토부 자료로 (시세랩 대신)');
+    h += row(m && m.at && Date.now() - m.at < 30 * 36e5 ? true : d.gh ? null : false, '빠른 자료 (GitHub)', m && m.at ? tm(m.at) + ' 올림 · ' + ago(m.at) : d.gh ? '아직 안 올라감' : 'GitHub 열쇠 없음', '3시간마다 바뀐 것만');
+    h += row(d.bud < d.budMax * 0.8, '오늘 서버 조회', d.bud.toLocaleString() + ' / ' + d.budMax.toLocaleString() + '회', '입지 미리 계산은 ' + d.budBg.toLocaleString() + '회까지, 시간당 나눠서');
+    h += row(d.locPause ? false : true, '입지 미리 계산', done.toLocaleString() + ' / ' + (L.total || 0).toLocaleString() + '곳 (오늘 ' + d.locToday + '곳)' + (d.locPause ? ' · 지금 한도로 쉼' : ''), '관심 ★ 먼저 · 하루 1,200곳까지');
+    h += row(null, '교통 실측 (ODsay)', '오늘 ' + (d.od || 0) + ' / 28회', '매일 밤 · 생활권 대표 → 나머지 단지');
+    h += row((mt.n || 0) < 2000, '국토부 단지 짝', '자동 ' + (mt.a || 0).toLocaleString() + ' · 확인 ' + (mt.k || 0) + ' · 직접 ' + (mt.d || 0) + ' · 없음 ' + (mt.n || 0).toLocaleString(), '실거래가 안 잡히면 단지 비교 → 그래프에서 짝 고르기');
+    h += row(d.slAt ? true : null, '시세랩 사본', d.slAt ? d.slAt + ' 받음' : '없음', '노선도·호재·세대수·네이버 번호 (로그인해서 받은 개인용)');
+    B.className = ''; B.innerHTML = h + '<div class="hs" style="margin-top:8px">확인 ' + tm(d.at) + '</div>';
+  }).catch(e => { const B = $('#stB'); if (B) B.textContent = '불러오지 못했어요: ' + e.message; });
+}
 function kkKeySheet(){
   openSheet('<h3>입지 키 넣기</h3><div class="hs">developers.kakao.com → 내 애플리케이션 → 앱 → 플랫폼 키에서 복사해 붙여넣으세요. 비워 둔 칸은 지금 키를 그대로 둬요.</div>' +
     '<div style="margin-top:14px;font-size:13px;font-weight:700">REST API 키</div><div class="search" style="margin:6px 0 12px"><input id="kkR" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="REST API 키 붙여넣기"></div>' +
