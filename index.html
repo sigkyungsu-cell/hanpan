@@ -503,6 +503,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .lct .trt{font-size:10px;color:var(--sub);line-height:1.35}.lct b.tin{color:#1A73E8}.lct b.tout{color:var(--ink)}
 .str{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}.str i{flex:none;width:10px;height:10px;border-radius:5px;margin-top:5px;background:#F5B400}.str i.g{background:#1E9E5A}.str i.r{background:#D93025}.str b{display:block;font-size:14px}.str span{display:block;font-size:13px;color:var(--ink);margin-top:2px}.str small{display:block;font-size:11px;color:var(--faint);margin-top:2px}
 .trpk .s{font-size:12px;color:var(--sub);margin:6px 0 4px}.trpk button{display:block;width:100%;text-align:left;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13px;color:var(--ink)}.trpk button span{color:var(--sub);font-size:12px}.trpk button.on{border-color:var(--ink)}.trpk button.no{color:var(--sub)}
+.pyb{display:inline-block;min-width:22px;padding:0 4px;margin-right:4px;border-radius:5px;font-size:10px;font-weight:800;line-height:15px;text-align:center;vertical-align:1px;color:#fff;font-variant-numeric:tabular-nums}.pyb.s{background:#1E9E5A}.pyb.k{background:#E37400}.pyb.l{background:#1A73E8}.tc .pyb{font-size:9px;line-height:13px;min-width:18px;padding:0 3px;margin-right:3px}
 </style>
 </head>
 <body>
@@ -670,6 +671,12 @@ function filterCount(){
 }
 
 /* ── 카드 ── */
+/* 평형 표시: 평형을 둘 이상 켰을 때만 이름 앞에 색 배지 (59 초록 · 낀 주황 · 84 파랑, 숫자 = 전용㎡) */
+function pyB(it){
+  if (!S.views || S.views.length < 2) return '';
+  const v = it.v === '낀평형' ? 'k' : it.v === '전용59' ? 's' : 'l', a = it.a ? Math.round(it.a) : (v === 's' ? 59 : v === 'k' ? '낀' : 84);
+  return '<span class="pyb ' + v + '">' + a + '</span>';
+}
 function card(it, showRegion){
   const inv = (it.s != null && it.j != null) ? r2(it.s - it.j) : null;
   const yy = it.y ? "'" + String(it.y).slice(-2) : '';
@@ -705,7 +712,7 @@ function card(it, showRegion){
   else if (S.tagDrop && it.pk && it.s != null){ const dr = Math.round((it.s - it.pk) / it.pk * 100); if (dr < 0) tags.push('<span class="tag dn">전고 ' + dr + '%</span>'); }
   if (!it.u) tags.push('<span class="tag nolink">링크 없음</span>');
   return '<div class="card" data-id="' + esc(it.id) + '">' +
-    '<div class="l"><div class="nm">' + (it.f ? '<span class="st">★</span>' : '') + '<span class="t">' + esc(it.n) + '</span>' +
+    '<div class="l"><div class="nm">' + (it.f ? '<span class="st">★</span>' : '') + pyB(it) + '<span class="t">' + esc(it.n) + '</span>' +
       (meta ? '<span class="yr">' + (it.y ? '<i class="dot" style="background:' + YC(it.y) + '"></i>' : '') + esc(meta) + '</span>' : '') + '</div>' +
       '<div class="ln2 num">' + l2.filter(Boolean).map(esc).join(' · ') + '</div>' +
       (tags.length ? '<div class="tags">' + tags.join('') + '</div>' : '') + '</div>' +
@@ -1943,7 +1950,7 @@ function renderTable(){
     h += '<tr' + (String(k) === String(tbHl) ? ' class="hl"' : '') + ' data-k="' + esc(k) + '"><th class="bd">' + esc(lab) + '</th>';
     cols.forEach(c => {
       const arr = g[k].filter(it => inCol(it, c)).sort(sorter);
-      h += '<td>' + arr.map(it => '<span class="tc' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="n">' + esc(it.n) + '</span>' + (it.y ? '<span class="y">\'' + String(it.y).slice(-2) + '</span>' : '') +
+      h += '<td>' + arr.map(it => '<span class="tc' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '">' + pyB(it) + '<span class="n">' + esc(it.n) + '</span>' + (it.y ? '<span class="y">\'' + String(it.y).slice(-2) + '</span>' : '') +
         '<span class="p num"><b>' + (it.s == null ? '–' : eok(it.s)) + '</b> / ' + (it.j == null ? '–' : eok(it.j)) + '</span></span>').join('') + '</td>';
     });
     h += '</tr>';
