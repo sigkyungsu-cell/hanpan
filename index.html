@@ -504,6 +504,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .str{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}.str i{flex:none;width:10px;height:10px;border-radius:5px;margin-top:5px;background:#F5B400}.str i.g{background:#1E9E5A}.str i.r{background:#D93025}.str b{display:block;font-size:14px}.str span{display:block;font-size:13px;color:var(--ink);margin-top:2px}.str small{display:block;font-size:11px;color:var(--faint);margin-top:2px}
 .trpk .s{font-size:12px;color:var(--sub);margin:6px 0 4px}.trpk button{display:block;width:100%;text-align:left;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13px;color:var(--ink)}.trpk button span{color:var(--sub);font-size:12px}.trpk button.on{border-color:var(--ink)}.trpk button.no{color:var(--sub)}
 .pyb{display:inline-block;min-width:22px;padding:0 4px;margin-right:4px;border-radius:5px;font-size:10px;font-weight:800;line-height:15px;text-align:center;vertical-align:1px;color:#fff;font-variant-numeric:tabular-nums}.pyb.s{background:#1E9E5A}.pyb.k{background:#E37400}.pyb.l{background:#1A73E8}.tc .pyb{font-size:9px;line-height:13px;min-width:18px;padding:0 3px;margin-right:3px}
+.tup{font-weight:700;color:var(--ink,#1b2440);margin-left:4px;white-space:nowrap}.tuph{font-size:13px;font-weight:700;padding:4px 4px 0}.tupb{font-weight:400;color:#8a93a6}.tupn{padding:8px 4px;color:#8a93a6;font-size:13px}
 </style>
 </head>
 <body>
@@ -1991,7 +1992,7 @@ function tbDetail(cols, keys, g, labs, inCol){
     h += '<tr class="g"><td colspan="' + cols.length + '"><span>' + esc(lab) + '</span></td></tr><tr>';
     cols.forEach(c => {
       const a = g[k].filter(it => inCol(it, c)).sort(sorter);
-      h += '<td class="c0">' + a.map(it => '<div class="dr"><span class="tc nm" data-id="' + esc(it.id) + '">' + (it.f ? '<i class="st">★</i>' : '') + esc(it.n) + '</span>' + ks.map(f => '<span class="v">' + val(f[0], it) + '</span>').join('') + '</div>').join('') + '</td>';
+      h += '<td class="c0">' + a.map(it => '<div class="dr"><span class="tc nm" data-id="' + esc(it.id) + '">' + (it.f ? '<i class="st">★</i>' : '') + pyB(it) + esc(it.n) + '</span>' + ks.map(f => '<span class="v">' + val(f[0], it) + '</span>').join('') + '</div>').join('') + '</td>';
     });
     h += '</tr>';
   });
@@ -2127,7 +2128,7 @@ let TGS = null;
 function chartLib(){ return window.Chart ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('그래프 도구를 못 받았어요')); document.head.appendChild(sc); }); }
 function tgIt(id){ return D.items.find(x => String(x.id) === String(id)); }
 function tgArea(it){ return it.a || parseFloat(String(it.v || '').replace(/[^\d.]/g, '')) || 0; }
-function tgName(it){ const a = tgArea(it); return it.n + (a ? ' ' + Math.round(a) : ''); }
+function tgName(it){ const a = tgArea(it); return it.n + (a && !/\d$/.test(it.n) ? ' ' + Math.round(a) : ''); }
 function tgOpen(ids, v){
   const o = LS.get('hp_tr', {});
   TGS = { ids: (ids || []).map(String).slice(0, 4), v: v || o.v || 'g', k: o.k || 's', p: o.p == null ? 60 : o.p, man: false, hp: '2020', lp: '2022.7', add: !(ids && ids.length), q: '' };
@@ -2455,8 +2456,34 @@ function tgRes(){
   let L, head;
   if (q){ L = D.items.filter(it => it.n.replace(/\s+/g, '').toLowerCase().indexOf(q) >= 0); head = L.length ? '' : '“' + esc(TGS.q) + '” 단지가 없어요'; }
   else { L = D.items.filter(it => it.f); head = L.length ? '관심 단지' : '단지명 일부만 써도 찾아요'; }
-  L = L.filter(it => TGS.ids.indexOf(String(it.id)) < 0).slice(0, 8);
-  R.innerHTML = (head ? '<div class="h">' + head + '</div>' : '') + L.map(it => '<button class="r" data-trpick="' + esc(String(it.id)) + '">' + esc(tgName(it)) + '<small>' + esc(shortR(it.r)) + '</small></button>').join('');
+  L = L.filter(it => TGS.ids.indexOf(String(it.id)) < 0).slice(0, q ? 8 : 6);
+  const row = it => '<button class="r" data-trpick="' + esc(String(it.id)) + '">' + esc(tgName(it)) + '<small>' + esc(shortR(it.r)) + '</small></button>';
+  const U = q ? null : tgUp(), urow = it => '<button class="r" data-trpick="' + esc(String(it.id)) + '">' + (it.f ? '★ ' : '') + esc(tgName(it)) + ' <b class="tup">' + eok(r2(valOf(it))) + '억</b><small>' + esc(shortR(it.r)) + ' · ' + esc(blockLabel(it)) + '</small></button>';
+  R.innerHTML = (U ? '<div class="tuph">' + U.head + '</div>' + U.S.map(x => '<div class="h">' + x.h + '</div>' + (x.L.length ? x.L.map(urow).join('') : '<div class="tupn">같은 금액대 단지가 없어요</div>')).join('') : '') +
+    (head ? '<div class="h">' + head + '</div>' : '') + L.map(row).join('');
+}
+/* 비교 중인 단지(마지막에 넣은 것)와 같은 금액대·같은 평형:
+   ① 상위 급지(없으면 같은 급지의 다른 지역) ② 같은 지역의 상위 생활권 ③ 같은 생활권 */
+function tgUp(){
+  if (!TGS.ids.length) return null;
+  const b = tgIt(TGS.ids[TGS.ids.length - 1]); if (!b) return null;
+  const bd = bandOf(b), t = tierOf(b.r); if (bd == null) return null;
+  const pool = D.items.filter(it => it.v === b.v && !(it.a >= 90) && bandOf(it) === bd && String(it.id) !== String(b.id) && TGS.ids.indexOf(String(it.id)) < 0);
+  const bv = valOf(b), near = (x, y) => (y.f ? 1 : 0) - (x.f ? 1 : 0) || Math.abs(valOf(x) - bv) - Math.abs(valOf(y) - bv);
+  const out = [];
+  if (t){
+    let L = pool.filter(it => tierOf(it.r) && tierOf(it.r) < t), h = '상위 급지';
+    if (!L.length){ L = pool.filter(it => tierOf(it.r) === t && it.r !== b.r); h = '같은 ' + t + '군 다른 지역'; }
+    L.sort((x, y) => tierOf(x.r) - tierOf(y.r) || near(x, y));
+    out.push({ h: h, L: L.slice(0, 8).map(it => Object.assign({}, it)) });
+  }
+  const R = D.regions.find(r => r.name === b.r), bo = R ? R.blocks.map(x => x.b) : [], bi = bo.indexOf(b.b);
+  const up = pool.filter(it => it.r === b.r && it.b !== b.b && bi > 0 && bo.indexOf(it.b) >= 0 && bo.indexOf(it.b) < bi).sort((x, y) => bo.indexOf(x.b) - bo.indexOf(y.b) || near(x, y));
+  if (bi > 0) out.push({ h: shortR(b.r) + ' 상위 생활권', L: up.slice(0, 8) });
+  const same = pool.filter(it => it.r === b.r && it.b === b.b).sort(near);
+  out.push({ h: '같은 생활권 · ' + esc(blockLabel(b)), L: same.slice(0, 8) });
+  const vw = b.v === '낀평형' ? '낀' : b.v.replace('전용', '');
+  return { S: out, head: (S.basis === 'i' ? '투자 ' : '') + bd + '억대 ' + vw + ' 비교 후보 <span class="tupb">(' + esc(b.n) + (t ? ' · ' + t + '군' : '') + ' · ' + esc(blockLabel(b)) + ' 기준)</span>' };
 }
 function tgYm(n){ return Math.floor(n / 100); }                         // yyyymmdd → yyyymm
 function tgMi(ym, y0){ return (Math.floor(ym / 100) - y0) * 12 + (ym % 100) - 1; }   // yyyymm → 달 번호
