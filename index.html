@@ -2488,9 +2488,9 @@ function tgUp(){
   const bv = valOf(b), near = (x, y) => (y.f ? 1 : 0) - (x.f ? 1 : 0) || Math.abs(valOf(x) - bv) - Math.abs(valOf(y) - bv);
   const out = [];
   const RI = {}; D.regions.forEach((r, i) => RI[r.name] = i); const ri = RI[b.r];
-  if (ri != null){                                                     // 한판 지역 순서에서 이 단지 지역보다 앞에 있는 지역 — 바로 앞 지역부터
-    const L = pool.filter(it => RI[it.r] != null && RI[it.r] < ri).sort((x, y) => RI[y.r] - RI[x.r] || near(x, y));
-    if (L.length) out.push({ h: '앞선 지역 · 바로 앞 지역부터', L: L, more: 1 });
+  if (ri != null){                                                     // 한판 지역 순서에서 이 단지 지역보다 앞에 있는 지역 — 맨 위 급지(한판 순서) 먼저
+    const L = pool.filter(it => RI[it.r] != null && RI[it.r] < ri).sort((x, y) => RI[x.r] - RI[y.r] || near(x, y));
+    if (L.length) out.push({ h: '앞선 지역 · 한판 순서', L: L, more: 1 });
   }
   const R = D.regions.find(r => r.name === b.r), bo = R ? R.blocks.map(x => x.b) : [], bi = bo.indexOf(b.b);
   const up = pool.filter(it => it.r === b.r && it.b !== b.b && bi > 0 && bo.indexOf(it.b) >= 0 && bo.indexOf(it.b) < bi).sort((x, y) => bo.indexOf(x.b) - bo.indexOf(y.b) || near(x, y));
