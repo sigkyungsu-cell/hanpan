@@ -652,6 +652,7 @@ function mixNames(list){
 }
 function pass(it, useBand){
   if (S.views.indexOf(it.v) < 0) return false;
+  if (S.tab === 'hanpan' && it.a >= 90) return false;   /* 대형(90㎡↑)은 한판에서 뺌 */
   if (S.fav && !it.f && S.tab === 'hanpan') return false;
   if (S.tab === 'hanpan' && hqN && it.n.replace(/\s+/g, '').toLowerCase().indexOf(hqN) < 0) return false;
   if (useBand){
