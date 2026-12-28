@@ -2276,16 +2276,18 @@ function tgOdGet(x, y, w){
     o.at = Date.now(); TGO[k] = o; LS.set('hp_od', TGO); return o;
   }).catch(e => ({ err: e.message }));
 }
+/* 교통은 단지 기준 — 비교 화면을 열면 아직 안 잰 단지를 서버(카카오 대중교통)가 바로 재서 돌려줌 */
+const TGK = {};
+function tgOwn(c, w){ return !!(TGO[tgOdKey(c.x.x, c.x.y, w)] || (c.x.od && c.x.od[w[0]])); }
 function tgOdFill(C, W){
-  if (!TGOd || tgOdFill.busy) return;
-  const jobs = []; C.forEach(c => { if (!c.x || !c.x.x) return; W.forEach(w => { const k = tgOdKey(c.x.x, c.x.y, w); if (!TGO[k] && !(tgOdFill.err || {})[k]) jobs.push([c, w, k]); }); });
-  if (!jobs.length) return;
-  tgOdFill.busy = true; tgOdFill.err = tgOdFill.err || {};
-  const up = [];
-  Promise.all(jobs.map(([c, w, k]) => tgOdGet(c.x.x, c.x.y, w).then(o => { if (o && o.err) tgOdFill.err[k] = o.err; else if (o) up.push({ id: c.id, w: w[0], t: o.t, tr: o.tr, walk: o.walk ? 1 : 0, rt: o.rt || '', wk: o.wk || 0 }); }))).then(() => {
-    tgOdFill.busy = false; if (TGS && TGS.v === 'l') tgLoc();
-    if (up.length) api('odSave', { items: up }).catch(() => {});      // 시트에 저장 → 다른 기기는 다시 안 부름
-  });
+  const ids = C.filter(c => c.x && c.x.x && !TGK[c.id] && W.some(w => !tgOwn(c, w))).map(c => c.id);
+  if (!ids.length) return;
+  ids.forEach(id => TGK[id] = 1);
+  api('odNow', { ids }).then(d => {
+    const it = (d && d.items) || {};
+    ids.forEach(id => { TGK[id] = 2; if (it[id] && TGL[id]) TGL[id].od = Object.assign({}, TGL[id].od || {}, it[id]); });
+    if (TGS && TGS.v === 'l') tgLoc();
+  }).catch(() => { ids.forEach(id => TGK[id] = 2); if (TGS && TGS.v === 'l') tgLoc(); });
 }
 function tgMemo(id, f){
   const x = TGL[id]; if (!x) return; const cur = f === 'qe' ? (x.qe || '') : (x.hj || '');
@@ -2302,7 +2304,7 @@ function tgTime(c, w){
   if (!c.x || !c.x.x) return null;
   const o = TGO[tgOdKey(c.x.x, c.x.y, w)]; if (o) return { t: o.walk ? 0 : o.t, tr: o.tr, walk: o.walk, k: 'm', rt: o.rt, wk: o.wk };
   const s = c.x.od && c.x.od[w[0]]; if (s) return { t: s[2] ? 0 : s[0], tr: s[1], walk: s[2], k: 'm', rt: s[4], wk: s[5] };   // 서버가 밤에 잰 이 단지 실측
-  const b = c.x.odb && c.x.odb.od && c.x.odb.od[w[0]]; if (b) return { t: b[2] ? 0 : b[0], tr: b[1], walk: b[2], k: 'b', n: c.x.odb.n, rt: b[4], wk: b[5] };
+  if (TGK[c.id] === 1) return { k: 'p' };                                            // 지금 재는 중
   if (c.x.tt && c.x.tt[w[0]] != null) return { t: Math.max(6, Math.round(c.x.tt[w[0]] * TGLf / 5) * 5), k: 'e' };   // 노선도 계산 × 실측 보정
   return { t: tgEst(c.x, w), k: 'e' };
 }
@@ -2328,6 +2330,7 @@ function tgLoc(){
   add('직장', '60분 내외', c => {
     if (!c.x.x) return [null, '–'];
     const L = []; let est = false;
+    if (JW(c).some(w => { const T = tgTime(c, w); return T && T.k === 'p'; })) return [null, '<span>재는 중…</span>'];
     JW(c).forEach(w => { const T = tgTime(c, w); if (T && (T.walk || T.t <= 65)){ L.push([twl(w), T.walk ? 0 : T.t, T.k]); if (T.k !== 'm') est = true; } });
     L.sort((a, b) => a[1] - b[1]);
     return [L.length, (L.length ? '<b>' + L.length + '곳</b>' + '' + '<br>' + L.map(x => '<span class="jc' + (x[2] === 'e' ? ' e' : '') + '">' + esc(x[0]) + ' ' + (x[2] === 'b' ? '≈' : x[2] === 'e' ? '약' : '') + (x[1] ? x[1] + '분' : '도보권') + '</span>').join('') : '없음')];
@@ -2339,13 +2342,13 @@ function tgLoc(){
     const T = tgTime(c, w); if (!T) return [null, '–'];
     const tc = t => '<b class="' + (t <= 60 ? 'tin' : 'tout') + '">' + t + '분</b>';
     if (T.k === 'm') return T.walk ? [0, '도보권'] : [T.t, tc(T.t) + rtTxt(T)];
-    if (T.k === 'b') return [T.t, '≈' + (T.walk ? '도보권' : tc(T.t)) + rtTxt(T) + '<br><span>생활권 기준</span>'];
+    if (T.k === 'p') return [null, '<span>재는 중…</span>'];
     return [null, '<span>약 ' + T.t + '분(추정)</span>'];        // 추정은 빨강 비교에서 뺌
   }, 'min'));
   if (W.length > 3) add('교통', W.length + '대 평균', c => {
     if (!c.x.x) return [null, '–'];
-    let n = 0, sum = 0, est = false; W.forEach(w => { const T = tgTime(c, w); if (!T) return; n++; sum += T.walk ? 0 : T.t; if (T.k === 'e') est = true; });
-    if (!n) return [null, '–']; const a = Math.round(sum / n);
+    let n = 0, sum = 0, est = false, pend = false; W.forEach(w => { const T = tgTime(c, w); if (!T) return; if (T.k === 'p'){ pend = true; return; } n++; sum += T.walk ? 0 : T.t; if (T.k === 'e') est = true; });
+    if (pend) return [null, '<span>재는 중…</span>']; if (!n) return [null, '–']; const a = Math.round(sum / n);
     return est ? [null, '<span>약 ' + a + '분</span>'] : [a, '<b class="' + (a <= 60 ? 'tin' : 'tout') + '">' + a + '분</b><br><span>' + n + '곳 평균</span>'];
   }, 'min');
   add('학군', '초등학교', c => { const s = c.x.el && c.x.el[0]; return s ? [s[1], esc(sn(s[0])) + ' ' + walkTxt(s[1]) + (s[1] <= 2500 ? ' ' + Math.round(s[1]) + 'm' : '')] : [null, '–']; }, 'min');
