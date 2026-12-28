@@ -1146,12 +1146,16 @@ async function capture(){
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     const name = '한판-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.png';
     const f = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [f] })){ try { await navigator.share({ files: [f] }); } catch (e) {} }
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('그림으로 저장했어요', 2000); }
+    capSave(blob, name);
   } catch (e){ toast('캡처 실패: ' + e.message, 3500); }
   finally { hd.remove(); document.body.classList.remove('cap'); if (w && ws){ w.style.height = ws.h; w.style.overflow = ws.o; } capBusy = false; }
 }
 $('#bCap').onclick = capture;
+/* 캡처 저장: 폰 '다운로드' 폴더로 바로 저장 → 갤러리(Download 앨범)에 보임. 공유는 갤러리에서 */
+function capSave(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  toast('✓ 캡처를 저장했어요\n갤러리 → 앨범 → Download(다운로드)', 3200);
+}
 /* 단지 비교 캡처: 지금 보는 [그래프 | 입지 | 지도] 전체를 그림으로 (빼기·추가 버튼은 숨김) → 공유 또는 저장 */
 async function tgCapture(){
   const B = $('#trB'); if (!B || capBusy || !TGS) return; capBusy = true; toast('캡처 중…', 1500);
@@ -1167,8 +1171,7 @@ async function tgCapture(){
     const nm = TGS.ids.map(id => { const it = tgIt(id); return it ? String(it.n).replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 8) : ''; }).filter(Boolean).join('-');
     const name = '단지비교-' + vw + '-' + nm + '-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '.png';
     const f = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [f] })){ try { await navigator.share({ files: [f] }); } catch (e) {} }
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('그림으로 저장했어요', 2000); }
+    capSave(blob, name);
   } catch (e){ toast('캡처 실패: ' + e.message, 3500); }
   finally { hd.remove(); B.classList.remove('tgcap'); capBusy = false; }
 }
@@ -2277,7 +2280,7 @@ function tgLoc(){
   const sn = s => String(s).replace(/^서울/, '').replace(/(초등학교|중학교)$/, m => m === '초등학교' ? '초' : '중');
   const walkTxt = d => d <= 2500 ? '도보 ' + tgWalk(d) + '분' : tgDist(d);
   const yy = c => { const u = c.x.apt && c.x.apt.use; return u ? +String(u).slice(0, 4) : (c.it.y ? +c.it.y : null); };
-  const hh = c => c.x.apt && c.x.apt.hh;
+  const hh = c => (c.x.apt && c.x.apt.hh) || (c.it && +c.it.hh) || null;   // 공동주택 정보가 없으면 시트의 세대수
   const nowY = new Date().getFullYear();
   /* [그룹, [이름, 값(정렬용 숫자 또는 null), 화면 글자, 좋은 쪽 'min'|'max']] */
   const rows = [];
@@ -2325,7 +2328,7 @@ function tgLoc(){
   });
   h += '</tbody></table></div>';
   const notes = [];
-  C.forEach(c => { const nm = esc(c.it.n || c.id); if (c.x.err) notes.push(nm + ': ' + esc(c.x.err)); else if (c.x.apt && c.x.apt.err && /신청/.test(c.x.apt.err)) notes.push('세대수·시공사: 공공데이터 \'공동주택\' 두 가지 신청 후 나와요'); });
+  C.forEach(c => { const nm = esc(c.it.n || c.id); if (c.x.err) notes.push(nm + ': ' + esc(c.x.err)); else if (c.x.apt && c.x.apt.err && /신청/.test(c.x.apt.err)) notes.push('시공사: 공공데이터 \'공동주택 기본 정보\' 승인 후 나와요'); });
   h += '<div class="trft">' + (notes.length ? '<span class="up">' + [...new Set(notes)].join('<br>') + '</span><br>' : '') +
     '직장 = 대중교통 60분 내외(65분까지)로 갈 수 있는 업무지구 (수도권: 강남·시청·여의도·G밸리·판교·마곡 / 지방: 도심)<br>빨강 = 단지들 중 가장 좋은 값 · 거리는 직선, 도보 분은 어림 · 학교는 가까운 학교(배정 아님)<br>' +
     (TGOd ? '교통·직장 시간 = ODsay 대중교통 최단(참고용) · 한 번 계산하면 시트에 저장돼 휴대폰·아이패드가 같이 써요 (무료 하루 30회 ≈ 새 단지 4개)' : '<span class="up">교통 시간은 ODsay 키를 넣으면 나와요 (더보기 → 카카오 키 넣기)</span> — 지금은 직선거리') +
