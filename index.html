@@ -2150,7 +2150,7 @@ function sfFill(kind, ids, put){                                       // kind: 
 }
 function tgFetch(){                                                   // 그래프·입지를 동시에 미리 불러옴
   if (!TGS) return;
-  tgLocFetch();
+  tgLocFetch(); tgOdNow(TGS.ids);                                    // 교통은 입지 받기와 같이 바로 재기 시작
   const need = TGS.ids.filter(id => !TGX[id]);
   if (!need.length){ if (TGS.v === 'g') tgChart(); return; }
   TGS.busy = true;
@@ -2213,7 +2213,7 @@ function tgDraw(){
     else if ('tgwr' in t.dataset){ TGS.win = null; tgChart(); }
     else if (t.dataset.tgar){ const [id, a] = t.dataset.tgar.split('|'); TGS.ar = TGS.ar || {}; TGS.ar[id] = +a; tgDraw(); }
     else if ('trman' in t.dataset){ TGS.man = !TGS.man; if (!TGS.man){ TGS.hp = '2020'; TGS.lp = '2022.7'; } tgDraw(); }
-    else if (t.dataset.trpick){ if (TGS.ids.indexOf(t.dataset.trpick) < 0 && TGS.ids.length < 4) TGS.ids.push(t.dataset.trpick); TGS.q = ''; TGS.add = false; tgDraw(); tgFetch(); }
+    else if (t.dataset.trpick){ if (TGS.ids.indexOf(t.dataset.trpick) < 0 && TGS.ids.length < 4) TGS.ids.push(t.dataset.trpick); TGS.q = ''; TGS.add = false; tgDraw(); tgFetch(); tgOdNow(TGS.ids); }
     else if ('tgrs' in t.dataset){ const L = LS.get('hp_lbl', {}); TGS.ids.forEach(id => delete L[id]); LS.set('hp_lbl', L); tgMap(); }
     else if ('tgre' in t.dataset){ const a = LS.get('hp_tgl', {}); TGS.ids.forEach(id => { delete TGL[id]; delete a[id]; }); LS.set('hp_tgl', a); tgLocFetch(true); }
   };
@@ -2276,19 +2276,17 @@ function tgOdGet(x, y, w){
     o.at = Date.now(); TGO[k] = o; LS.set('hp_od', TGO); return o;
   }).catch(e => ({ err: e.message }));
 }
-/* 교통은 단지 기준 — 비교 화면을 열면 아직 안 잰 단지를 서버(카카오 대중교통)가 바로 재서 돌려줌 */
-const TGK = {};
-function tgOwn(c, w){ return !!(TGO[tgOdKey(c.x.x, c.x.y, w)] || (c.x.od && c.x.od[w[0]])); }
-function tgOdFill(C, W){
-  const ids = C.filter(c => c.x && c.x.x && !TGK[c.id] && W.some(w => !tgOwn(c, w))).map(c => c.id);
-  if (!ids.length) return;
+/* 교통은 단지 기준 — 비교 화면을 여는 순간(그래프 탭이어도) 서버(카카오·ODsay)가 안 잰 단지를 바로 재서 돌려줌 */
+const TGK = {}, TGOD = {};
+function tgOdNow(ids){
+  ids = (ids || []).filter(id => !TGK[id]); if (!ids.length) return;
   ids.forEach(id => TGK[id] = 1);
   api('odNow', { ids }).then(d => {
     const it = (d && d.items) || {};
-    ids.forEach(id => { TGK[id] = 2; if (it[id] && TGL[id]) TGL[id].od = Object.assign({}, TGL[id].od || {}, it[id]); });
-    if (TGS && TGS.v === 'l') tgLoc();
-  }).catch(() => { ids.forEach(id => TGK[id] = 2); if (TGS && TGS.v === 'l') tgLoc(); });
+    ids.forEach(id => { TGK[id] = 2; if (it[id]) TGOD[id] = it[id]; });
+  }).catch(() => { ids.forEach(id => TGK[id] = 2); }).then(() => { if (TGS && TGS.v === 'l') tgLoc(); });
 }
+function tgOdFill(C){ tgOdNow(C.map(c => c.id)); }
 function tgMemo(id, f){
   const x = TGL[id]; if (!x) return; const cur = f === 'qe' ? (x.qe || '') : (x.hj || '');
   const t = prompt(f === 'qe' ? '환경(정성적) — 예: 균질한 신축생활권 / 비균질' : '호재 메모 — 예: GTX-C 2031 개통, 재건축 추진', cur);
@@ -2302,8 +2300,7 @@ function tgEst(x, w){                                                 // 추정:
 }
 function tgTime(c, w){
   if (!c.x || !c.x.x) return null;
-  const o = TGO[tgOdKey(c.x.x, c.x.y, w)]; if (o) return { t: o.walk ? 0 : o.t, tr: o.tr, walk: o.walk, k: 'm', rt: o.rt, wk: o.wk };
-  const s = c.x.od && c.x.od[w[0]]; if (s) return { t: s[2] ? 0 : s[0], tr: s[1], walk: s[2], k: 'm', rt: s[4], wk: s[5] };   // 서버가 밤에 잰 이 단지 실측
+  const s = (TGOD[c.id] && TGOD[c.id][w[0]]) || (c.x.od && c.x.od[w[0]]); if (s) return { t: s[2] ? 0 : s[0], tr: s[1], walk: s[2], k: 'm', rt: s[4], wk: s[5] };   // 서버가 밤에 잰 이 단지 실측
   if (TGK[c.id] === 1) return { k: 'p' };                                            // 지금 재는 중
   if (c.x.tt && c.x.tt[w[0]] != null) return { t: Math.max(6, Math.round(c.x.tt[w[0]] * TGLf / 5) * 5), k: 'e' };   // 노선도 계산 × 실측 보정
   return { t: tgEst(c.x, w), k: 'e' };
