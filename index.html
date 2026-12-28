@@ -507,7 +507,12 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .str{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}.str i{flex:none;width:10px;height:10px;border-radius:5px;margin-top:5px;background:#F5B400}.str i.g{background:#1E9E5A}.str i.r{background:#D93025}.str b{display:block;font-size:14px}.str span{display:block;font-size:13px;color:var(--ink);margin-top:2px}.str small{display:block;font-size:11px;color:var(--faint);margin-top:2px}
 .trpk .s{font-size:12px;color:var(--sub);margin:6px 0 4px}.trpk button{display:block;width:100%;text-align:left;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13px;color:var(--ink)}.trpk button span{color:var(--sub);font-size:12px}.trpk button.on{border-color:var(--ink)}.trpk button.no{color:var(--sub)}
 .pyb{display:inline-block;min-width:22px;padding:0 4px;margin-right:4px;border-radius:5px;font-size:10px;font-weight:800;line-height:15px;text-align:center;vertical-align:1px;color:#fff;font-variant-numeric:tabular-nums}.pyb.s{background:#1E9E5A}.pyb.k{background:#E37400}.pyb.l{background:#1A73E8}.tc .pyb{font-size:9px;line-height:13px;min-width:18px;padding:0 3px;margin-right:3px}
-.tup{font-weight:700;color:var(--ink,#1b2440);margin-left:4px;white-space:nowrap}.tuph{font-size:13px;font-weight:700;padding:4px 4px 0}.tupb{font-weight:400;color:#8a93a6}.tupn{padding:8px 4px;color:#8a93a6;font-size:13px}
+.tup{font-weight:700;color:var(--ink,#1b2440);margin-left:4px;white-space:nowrap}.tuph{font-size:13px;font-weight:700;padding:6px 4px 4px;line-height:1.4}
+.tus{background:#fff;border-radius:10px;margin-top:8px;padding:2px 10px}
+.tus .th{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#4a5568;padding:8px 0 4px;border-bottom:1px solid var(--line)}.tus .th span{color:var(--faint);font-weight:400}
+.trad .r.tu{display:block;padding:9px 0}.trad .r.tu:last-child{border-bottom:0}
+.tu .a{display:flex;align-items:baseline;gap:8px}.tu .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.tu .n i{font-style:normal;color:#D29A1E;margin-right:2px}
+.tu .a b{font-size:14px;white-space:nowrap}.trad .r.tu small{display:block;margin:2px 0 0;white-space:normal}.tupb{display:block;font-weight:400;font-size:12px;color:#8a93a6;margin-top:2px}.tupn{padding:8px 4px;color:#8a93a6;font-size:13px}
 </style>
 </head>
 <body>
@@ -2458,11 +2463,11 @@ function tgRes(){
   const q = TGS.q.replace(/\s+/g, '').toLowerCase();
   let L, head;
   if (q){ L = D.items.filter(it => it.n.replace(/\s+/g, '').toLowerCase().indexOf(q) >= 0); head = L.length ? '' : '“' + esc(TGS.q) + '” 단지가 없어요'; }
-  else { L = D.items.filter(it => it.f); head = L.length ? '관심 단지' : '단지명 일부만 써도 찾아요'; }
+  else { L = TGS.ids.length ? [] : D.items.filter(it => it.f); head = L.length ? '관심 단지' : (TGS.ids.length ? '' : '단지명 일부만 써도 찾아요'); }   // 비교 중인 단지가 있으면 관심 단지 목록 대신 비교 후보만
   L = L.filter(it => TGS.ids.indexOf(String(it.id)) < 0).slice(0, q ? 8 : 6);
   const row = it => '<button class="r" data-trpick="' + esc(String(it.id)) + '">' + esc(tgName(it)) + '<small>' + esc(shortR(it.r)) + '</small></button>';
-  const U = q ? null : tgUp(), urow = it => '<button class="r" data-trpick="' + esc(String(it.id)) + '">' + (it.f ? '★ ' : '') + esc(tgName(it)) + ' <b class="tup">' + eok(r2(valOf(it))) + '억</b><small>' + esc(shortR(it.r)) + ' · ' + esc(blockLabel(it)) + '</small></button>';
-  R.innerHTML = (U ? '<div class="tuph">' + U.head + '</div>' + U.S.map(x => '<div class="h">' + x.h + '</div>' + (x.L.length ? x.L.map(urow).join('') : '<div class="tupn">같은 금액대 단지가 없어요</div>')).join('') : '') +
+  const U = q ? null : tgUp(), urow = it => '<button class="r tu" data-trpick="' + esc(String(it.id)) + '"><span class="a"><span class="n">' + (it.f ? '<i>★</i>' : '') + esc(tgName(it)) + '</span><b>' + eok(r2(valOf(it))) + '억</b></span><small>' + esc(shortR(it.r)) + (tierOf(it.r) ? ' · ' + tierOf(it.r) + '군' : '') + ' · ' + esc(String(blockLabel(it)).replace(/\s+/g, ' ')) + (it.y ? ' · \'' + String(it.y).slice(2) : '') + '</small></button>';
+  R.innerHTML = (U ? '<div class="tuph">' + U.head + '</div>' + U.S.map(x => '<div class="tus"><div class="th">' + x.h + '<span>' + x.L.length + '</span></div>' + (x.L.length ? x.L.map(urow).join('') : '<div class="tupn">같은 금액대 단지가 없어요</div>') + '</div>').join('') : '') +
     (head ? '<div class="h">' + head + '</div>' : '') + L.map(row).join('');
 }
 /* 비교 중인 단지(마지막에 넣은 것)와 같은 금액대·같은 평형:
@@ -2486,7 +2491,7 @@ function tgUp(){
   const same = pool.filter(it => it.r === b.r && it.b === b.b).sort(near);
   out.push({ h: '같은 생활권 · ' + esc(blockLabel(b)), L: same.slice(0, 8) });
   const vw = b.v === '낀평형' ? '낀' : b.v.replace('전용', '');
-  return { S: out, head: (S.basis === 'i' ? '투자 ' : '') + bd + '억대 ' + vw + ' 비교 후보 <span class="tupb">(' + esc(b.n) + (t ? ' · ' + t + '군' : '') + ' · ' + esc(blockLabel(b)) + ' 기준)</span>' };
+  return { S: out, head: '같은 ' + (S.basis === 'i' ? '투자 ' : '') + bd + '억대 · ' + vw + ' 비교 후보<span class="tupb">' + esc(b.n) + ' 기준 · ' + esc(shortR(b.r)) + (t ? ' ' + t + '군' : '') + ' · ' + esc(String(blockLabel(b)).replace(/\s+/g, ' ')) + '</span>' };
 }
 function tgYm(n){ return Math.floor(n / 100); }                         // yyyymmdd → yyyymm
 function tgMi(ym, y0){ return (Math.floor(ym / 100) - y0) * 12 + (ym % 100) - 1; }   // yyyymm → 달 번호
