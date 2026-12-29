@@ -362,7 +362,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .ht .tc{display:block;padding:.12em .3em;border-radius:.3em;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ht .tc:active{background:#EEF1F5}
 .ht .tc.fav{background:#FFF2CC}
-.ht .tc.g{display:grid;grid-template-columns:6.6em 2.8em 3.4em;column-gap:0;align-items:center;line-height:1.45;padding:.16em .3em}.ht.cmp .tc.g{grid-template-columns:6.4em 2.8em 2.5em 3.1em 2.5em}.ht .tc.g .nn{overflow:hidden;text-overflow:ellipsis;padding-right:.2em}.ht .tc.g .nn .pyb{font-size:.74em;line-height:1.45em;min-width:2em;padding:0 .2em;margin-right:.3em;border-radius:.35em;vertical-align:.12em}.ht .tc.g .tps,.ht .tc.g .tpj{text-align:right;white-space:nowrap;font-size:1em}.ht .tc.g .tps{font-weight:700;color:var(--ink)}.ht .tc.g .tpj{color:#4B5563;font-weight:700}.ht .tc.g .pd{padding-left:.15em}.ht .tc.g .cdl{font-size:.7em;letter-spacing:-.04em;vertical-align:.1em}.ht.fo .tc.fav{background:none}.ht .tc.g .ip,.ht .tc.g .fp{font-style:normal;display:inline-block}.ht .tc.g .ip{width:1.3em;text-align:right}.ht .tc.g .fp{width:1.5em;text-align:left}.ht.det .dr:not(.hd){content-visibility:auto;contain-intrinsic-size:auto var(--dw) auto 1.66em}.ht .tc.g{content-visibility:auto;contain-intrinsic-size:auto 13.4em auto 1.77em}.ht.cmp .tc.g{contain-intrinsic-size:auto 17.6em auto 1.77em}.ht .tc.g > span{height:1.45em;line-height:1.45em;overflow:hidden}
+.ht .tc.g{display:grid;grid-template-columns:6.6em 2.8em 3.4em;column-gap:0;align-items:center;line-height:1.45;padding:.16em .3em}.ht.cmp .tc.g{grid-template-columns:6.4em 2.8em 2.5em 3.1em 2.5em}.ht .tc.g .nn{overflow:hidden;text-overflow:ellipsis;padding-right:.2em}.ht .tc.g .nn .pyb{font-size:.74em;line-height:1.45em;min-width:2em;padding:0 .2em;margin-right:.3em;border-radius:.35em;vertical-align:.12em}.ht .tc.g .tps,.ht .tc.g .tpj{text-align:right;white-space:nowrap;font-size:1em}.ht .tc.g .tps{font-weight:700;color:var(--ink)}.ht .tc.g .tpj{color:#4B5563;font-weight:700}.ht .tc.g .pd{padding-left:.15em}.ht .tc.g .cdl{font-size:.7em;letter-spacing:-.04em;vertical-align:.1em}.ht.fo .tc.fav{background:none}.ht .tc.g .ip,.ht .tc.g .fp{font-style:normal;display:inline-block}.ht .tc.g .ip{width:1.3em;text-align:right}.ht .tc.g .fp{width:1.5em;text-align:left}.ht.det .dr:not(.hd){content-visibility:auto;contain-intrinsic-size:var(--dw) 1.66em}.ht .tc.g{content-visibility:auto;contain-intrinsic-size:13.4em 1.77em}.ht.cmp .tc.g{contain-intrinsic-size:17.9em 1.77em}.ht .tph{width:13.4em;height:calc(var(--n) * 1.77em)}.ht.cmp .tph{width:17.9em}.ht.det .tph{width:var(--dw);height:calc(var(--n) * 1.66em)}.ht .tc.g > span{height:1.45em;line-height:1.45em;overflow:hidden}
 .ht .tc .n{font-weight:700}.ht .tc .y{color:var(--faint);font-weight:600;font-size:.85em;margin-left:.25em}
 .ht .tc .p{color:var(--sub);font-size:.92em;margin-left:.45em}
 .ht .tc .p b{color:var(--ink);font-weight:600}
@@ -1230,8 +1230,8 @@ function send(id, p, before){
     });
   }));
 }
-function flash(id){ const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"], .tc[data-id="' + CSS.escape(String(id)) + '"]'); if (el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
-function scrollToCard(id){ const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"]'); const tc = !el && document.querySelector('.tc[data-id="' + CSS.escape(String(id)) + '"]'); if (tc){ tc.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); return; } if (el){ const r = el.getBoundingClientRect(); if (r.top < 200 || r.bottom > innerHeight * .45) window.scrollBy({ top: r.top - 230, behavior: 'smooth' }); } }
+function flash(id){ tbFillFor(id); const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"], .tc[data-id="' + CSS.escape(String(id)) + '"]'); if (el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
+function scrollToCard(id){ tbFillFor(id); const el = document.querySelector('.card[data-id="' + CSS.escape(String(id)) + '"]'); const tc = !el && document.querySelector('.tc[data-id="' + CSS.escape(String(id)) + '"]'); if (tc){ tc.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); return; } if (el){ const r = el.getBoundingClientRect(); if (r.top < 200 || r.bottom > innerHeight * .45) window.scrollBy({ top: r.top - 230, behavior: 'smooth' }); } }
 
 /* 네이버 부동산 새 사이트(fin.land) 주소: layer = 압축한 [{complex_detail}] — 평형은 단지마다 다른 '평형 번호'(articlePyeongTypeNumbers)
    평형 번호는 입력판 '네이버 평형'에서 네이버 주소를 붙여 넣으면 시트에 저장돼요 (D.pyn = {단지번호|평형: '5-6-7'}) */
@@ -1951,7 +1951,25 @@ function tbStepSheet(){
   $('#tbOne').onclick = () => set('1');
   $('#tbOk').onclick = () => { const E = tbEdges($('#tbIn').value.trim() + ','); if (!E || !E.length){ toast('금액을 쉼표로 적어 주세요 (예: 10,12,15)'); return; } set(E.join(',')); };
 }
+/* 표: 화면 근처 칸만 그림 — 먼저 칸 크기만 잡아 두고(높이 = 단지 수 × 한 줄), 보이기 직전에 채움 */
+let TBL = null;
+function tbLazyTd(k, ci, arr, build, cls){
+  if (!arr.length) return '<td' + cls + '></td>';
+  const key = k + '~' + ci; TBL.cells[key] = () => build(arr); arr.forEach(it => TBL.at[it.id] = key);
+  return '<td' + cls + '><div class="tph" data-l="' + esc(key) + '" style="--n:' + arr.length + '"></div></td>';
+}
+function tbFill(ph){ if (!ph || !ph.isConnected || !TBL) return; const f = TBL.cells[ph.dataset.l]; if (!f) return; if (TBL.io) TBL.io.unobserve(ph); const td = ph.parentNode; td.innerHTML = f(); }
+function tbFillFor(id){ if (!TBL) return; const key = TBL.at[id]; if (!key) return; const ph = document.querySelector('.tph[data-l="' + CSS.escape(key) + '"]'); if (ph) tbFill(ph); }
+function tbLazyBind(w){
+  if (TBL && TBL.io) TBL.io.disconnect();
+  if (!TBL || !w) return;
+  const phs = w.querySelectorAll('.tph'); if (!phs.length) return;
+  if (!('IntersectionObserver' in window)){ phs.forEach(tbFill); return; }
+  TBL.io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) tbFill(e.target); }), { root: w, rootMargin: '400px 600px' });
+  phs.forEach(ph => TBL.io.observe(ph));
+}
 function renderTable(){
+  TBL = { cells: {}, at: {}, io: null };
   $('#prev').style.visibility = 'hidden'; $('#next').style.visibility = 'hidden';
   const rs = tableScope();
   const list = D.items.filter(it => rs.some(R => R.name === it.r) && (!mixOn() || inMix(it)) && pass(it, true));
@@ -1975,10 +1993,10 @@ function renderTable(){
   keys.forEach(k => {
     const lab = k === 'x' ? (S.basis === 's' ? '매매 없음' : '전세 없음') : labs[k];
     h += '<tr' + (String(k) === String(tbHl) ? ' class="hl"' : '') + ' data-k="' + esc(k) + '"><th class="bd">' + esc(lab) + '</th>';
-    cols.forEach(c => {
+    cols.forEach((c, ci) => {
       const arr = g[k].filter(it => inCol(it, c)).sort(sorter);
-      h += '<td>' + arr.map(it => '<span class="tc g' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="nn">' + pyB(it) + '<span class="n">' + esc(it.n) + '</span></span>' +
-        '<span class="tps num">' + (it.s == null ? '–' : cnum(it, 's', dsp(eok(it.s)))) + '</span>' + (S.cmp ? '<span class="pd">' + cdl(it, 's', 1) + '</span>' : '') + '<span class="tpj num">' + (it.j == null ? '–' : cnum(it, 'j', dsp(eok(it.j)))) + '</span>' + (S.cmp ? '<span class="pd j">' + cdl(it, 'j', 1) + '</span>' : '') + '</span>').join('') + '</td>';   // 매매·증감·전세·증감 열 맞춤
+      h += tbLazyTd(k, ci, arr, a => a.map(it => '<span class="tc g' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="nn">' + pyB(it) + '<span class="n">' + esc(it.n) + '</span></span>' +
+        '<span class="tps num">' + (it.s == null ? '–' : cnum(it, 's', dsp(eok(it.s)))) + '</span>' + (S.cmp ? '<span class="pd">' + cdl(it, 's', 1) + '</span>' : '') + '<span class="tpj num">' + (it.j == null ? '–' : cnum(it, 'j', dsp(eok(it.j)))) + '</span>' + (S.cmp ? '<span class="pd j">' + cdl(it, 'j', 1) + '</span>' : '') + '</span>').join(''), '');
     });
     h += '</tr>';
   });
@@ -2016,9 +2034,9 @@ function tbDetail(cols, keys, g, labs, inCol){
   keys.forEach(k => {
     const lab = k === 'x' ? (S.basis === 's' ? '매매 없음' : '전세 없음') : labs[k];
     h += '<tr class="g"><td colspan="' + cols.length + '"><span>' + esc(lab) + '</span></td></tr><tr>';
-    cols.forEach(c => {
+    cols.forEach((c, ci) => {
       const a = g[k].filter(it => inCol(it, c)).sort(sorter);
-      h += '<td class="c0">' + a.map(it => '<div class="dr"><span class="tc nm" data-id="' + esc(it.id) + '">' + pyB(it) + (S.views && S.views.length > 1 ? '<i class="st' + (it.f ? '' : ' e') + '">★</i>' : (it.f ? '<i class="st">★</i>' : '')) + esc(it.n) + '</span>' + ks.map(f => '<span class="v">' + val(f[0], it) + '</span>').join('') + '</div>').join('') + '</td>';
+      h += tbLazyTd(k, ci, a, a => a.map(it => '<div class="dr"><span class="tc nm" data-id="' + esc(it.id) + '">' + pyB(it) + (S.views && S.views.length > 1 ? '<i class="st' + (it.f ? '' : ' e') + '">★</i>' : (it.f ? '<i class="st">★</i>' : '')) + esc(it.n) + '</span>' + ks.map(f => '<span class="v">' + val(f[0], it) + '</span>').join('') + '</div>').join(''), ' class="c0"');
     });
     h += '</tr>';
   });
@@ -2028,6 +2046,7 @@ function tbDetail(cols, keys, g, labs, inCol){
 function tbFit(){ const w = $('#tbw'); if (!w) return; const top = w.getBoundingClientRect().top + window.scrollY; w.style.height = Math.max(240, innerHeight - (top - window.scrollY) - 66 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0)) + 'px'; }
 function bindTable(){
   const w = $('#tbw'); if (!w) return;
+  tbLazyBind(w);
   window.scrollTo(0, 0); tbFit();
   const tp0 = LS.get(tbKey(), null);                       // 네이버 다녀와서 다시 그려도 보던 자리 그대로
   if (tp0){ w.scrollLeft = tp0.l || 0; w.scrollTop = tp0.t || 0; }
