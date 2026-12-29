@@ -1699,8 +1699,8 @@ function dmBar(){ return '<div class="dmbar"><span class="seg"><button data-dm="
 function loadTA(force){
   if (taBusy) return; if (!force && TA && TA.R && TA.rd && Date.now() - TA.at < (TA.L && TA.L.length ? 6 * 3600e3 : 5 * 60e3)) return;   // 빈 자료(받기 실패)는 5분만 붙잡고 다시 시도 (계속 재요청하지 않게)
   if (TA && !(TA.L && TA.L.length)) TA = null;   // 옛 형식(지역 목록 없음)이면 새로
-  taBusy = true; if (S.tab === 'deal' && S.dMode === 'all') render();
-  (force ? Promise.resolve(null) : sfGet('ta.json')).then(f => f && f.L && f.L.length && Date.now() - f.at < 30 * 3600e3 ? f : api('turnAll', force ? { force: 1 } : {})).then(d => { taBusy = false; TA = d; if (S.tab === 'deal' && S.dMode === 'all') render(); if (force) toast('전체 단지 거래를 새로 받았어요'); })
+  taBusy = true; TAST = { t0: Date.now(), st: '시작' }; if (S.tab === 'deal' && S.dMode === 'all') render();
+  (force ? Promise.resolve(null) : sfGet('ta.json')).then(f => { if (f && f.L && f.L.length && Date.now() - f.at < 30 * 3600e3) return f; TAST.st = f ? '파일이 오래됨(' + Math.round((Date.now() - f.at) / 3600e3) + '시간) → 서버에서 계산 중' : '파일 못 받음 → 서버에서 계산 중'; return api('turnAll', force ? { force: 1 } : {}); }).then(d => { taBusy = false; TA = d; if (S.tab === 'deal' && S.dMode === 'all') render(); if (force) toast('전체 단지 거래를 새로 받았어요'); })
     .catch(e => { taBusy = false; if (S.tab === 'deal' && S.dMode === 'all') render(); toast('전체 거래를 못 받았어요: ' + e.message, 3500); });
 }
 const TACL = ['59', '낀', '84', '대형'], TAV = { '전용59': '59', '낀평형': '낀', '전용84': '84' };
@@ -1785,7 +1785,8 @@ function renderAll(){
     '<button class="chip' + (cl ? ' on' : '') + '" data-tacond="1">조건' + (cl ? ' · ' + esc(cl) : '') + '</button><span class="sync"><button class="chip" data-tal="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
   const MT = S.taM || 't';
   h += '<div class="tamt">' + [['t', '회전율'], ['d', '거래 증감'], ['l', '매물 증감']].map(x => '<button data-tam="' + x[0] + '" class="' + (MT === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
-  if (!TA) return h + '<div class="empty">' + (taBusy ? '전체 단지 거래 불러오는 중… (처음엔 1분쯤 걸릴 수 있어요)' : '전체 거래를 못 불러왔어요. ↻를 눌러 주세요.') + '</div>';
+  if (!TA){ if (taBusy){ const tick = () => { const e = $('#tast'); if (e && taBusy){ e.textContent = TAST.st + ' · ' + Math.round((Date.now() - TAST.t0) / 1000) + '초 · ' + APPV; setTimeout(tick, 1000); } }; setTimeout(tick, 1000); }
+    return h + '<div class="empty">' + (taBusy ? '전체 단지 거래 불러오는 중…<br><span id="tast" style="font-size:12px;color:var(--faint)">' + esc(TAST.st) + ' · ' + APPV + '</span>' : '전체 거래를 못 불러왔어요. ↻를 눌러 주세요.<br><span style="font-size:12px;color:var(--faint)">' + esc(TAST.st) + ' · ' + APPV + '</span>') + '</div>'; }
   if (!(TA.L && TA.L.length)) return h + '<div class="empty">' + (taBusy ? '다시 받는 중…' : esc(TA.err || '거래 자료를 못 받았어요.') + '<br><span style="font-size:12px;color:var(--faint)">잠시 뒤 ↻를 눌러 주세요</span>') + '</div>';   // 받기 실패를 '조건에 맞는 단지가 없어요'로 보이지 않게
   if (TA.warn) h += '<div class="hint" style="margin:6px 0;font-size:12px;color:var(--sub)">' + esc(TA.warn) + '</div>';
   if (MT === 'l') return h + taListing(per);
@@ -2193,6 +2194,8 @@ function tgOpen(ids, v){
   tgDraw(); tgFetch();
 }
 /* 빠른 자료: 서버가 매일 GitHub(data 가지)에 올린 파일을 바로 읽음 — 없거나 모자라면 서버에 물음 */
+let TAST = { t0: 0, st: '' };   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
+const APPV = 'v153';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
@@ -2200,10 +2203,11 @@ function sfGet(p){
   // 받는 곳 두 군데: GitHub raw(가장 새것) → 안 되면 jsDelivr(같은 파일, 휴대폰 데이터에서 raw가 멈출 때)
   const get1 = (url, ms) => { const ac = window.AbortController ? new AbortController() : null, to = setTimeout(() => ac && ac.abort(), ms);
     return fetch(url, ac ? { signal: ac.signal } : {}).then(r => { clearTimeout(to); return r.ok ? r : null; }).catch(() => { clearTimeout(to); return null; }); };
-  const net = () => get1(u, 6000).then(r => r || get1(SFC + pe, 15000)).then(r => { if (!r) return null; if (p === 'ta.json' && window.caches) { const cp = r.clone(); caches.open('hp-sf').then(c => c.put(u, cp)).catch(() => {}); } return r.json().catch(() => null); })
+  const tas = x => { if (p === 'ta.json') TAST.st = x; };
+  const net = () => (tas('GitHub에서 받는 중'), get1(u, 6000)).then(r => r || (tas('GitHub 응답 없음 → jsDelivr에서 받는 중'), get1(SFC + pe, 15000))).then(r => { tas(r ? '받음 · 여는 중' : '두 곳 다 못 받음'); if (!r) return null; if (p === 'ta.json' && window.caches) { const cp = r.clone(); caches.open('hp-sf').then(c => c.put(u, cp)).catch(() => {}); } return r.json().catch(() => null); })
       .then(j => { if (!j) delete SF[p]; return j; });   // 실패는 기억하지 않음 → 다음에 다시 받음
   if (p === 'ta.json' && window.caches)      // 전체 실거래(1MB): 폰에 둔 것 먼저 바로 쓰고, 새 파일은 뒤에서 받아 다음에 씀
-    return SF[p] = caches.open('hp-sf').then(c => c.match(u)).then(r => r ? r.json().then(j => { if (Date.now() - (j.at || 0) > 3 * 3600e3) net(); return j; }) : net()).catch(net);
+    return SF[p] = (tas('폰에 둔 파일 찾는 중'), caches.open('hp-sf')).then(c => c.match(u)).then(r => r ? r.json().then(j => { if (Date.now() - (j.at || 0) > 3 * 3600e3) net(); return j; }) : net()).catch(net);
   return SF[p] = net();
 }
 const sfRg = id => { const it = byId[id] || tgIt(id); return it && it.r ? String(it.r).replace(/\s+/g, '_') : ''; };
