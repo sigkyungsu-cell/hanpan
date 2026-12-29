@@ -2195,7 +2195,7 @@ function tgOpen(ids, v){
 }
 /* 빠른 자료: 서버가 매일 GitHub(data 가지)에 올린 파일을 바로 읽음 — 없거나 모자라면 서버에 물음 */
 let TAST = { t0: 0, st: '' };   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v154';
+const APPV = 'v155';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
@@ -3126,10 +3126,11 @@ function showInstall(){
   window.addEventListener('hashchange', () => { if (/[#&]k=/.test(location.hash)) location.reload(); });
   if ('serviceWorker' in navigator){           // 화면은 기기 보관본으로 바로 열고, 새 버전을 받으면 다시 열기
     const t0 = Date.now(), had = !!navigator.serviceWorker.controller;
+    ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, () => { window.__touched = true; }, { once: true, capture: true }));
     navigator.serviceWorker.register('sw.js').then(reg => { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!had) return;                                                  // 처음 설치 때는 그대로
-      if (Date.now() - t0 < 8000 && !$('#sh').classList.contains('on') && !pending) location.reload();
+      if ((Date.now() - t0 < 8000 || !window.__touched) && !$('#sh').classList.contains('on') && !pending) location.reload();   // 열고 아직 아무것도 안 눌렀으면 바로 새 버전으로
       else { toast('새 버전을 받았어요 — 여기를 누르면 바뀌어요', 8000); const el = $('#toast'); el.style.pointerEvents = 'auto'; el.onclick = () => location.reload(); setTimeout(() => { el.style.pointerEvents = ''; el.onclick = null; }, 8000); }
     });
   }
