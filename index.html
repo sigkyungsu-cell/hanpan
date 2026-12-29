@@ -2722,13 +2722,15 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Enter') commit(!!$('#eNext'));
   else if (e.key === 'Escape') closeSheet();
 });
-let lp = null, lpFired = false, sx = 0, sy = 0;
+let lp = null, lpFired = false, sx = 0, sy = 0; const lpPtr = new Set();      // 손가락 둘 이상(확대·축소)이면 길게 누르기 안 함
 $('#main').addEventListener('pointerdown', e => {
+  clearTimeout(lp); lpPtr.add(e.pointerId); if (lpPtr.size > 1) return;
   const c = e.target.closest('.card, .tc'); lpFired = false; sx = e.clientX; sy = e.clientY;
   if (!c) return;
   lp = setTimeout(() => { lpFired = true; if (navigator.vibrate) navigator.vibrate(15); openEdit(c.dataset.id); }, 480);
 });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('#main').addEventListener(t, () => clearTimeout(lp)));
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('#main').addEventListener(t, e => { clearTimeout(lp); lpPtr.delete(e.pointerId); }));
+$('#main').addEventListener('touchstart', e => { if (e.touches.length > 1) clearTimeout(lp); }, { passive: true });
 $('#main').addEventListener('pointermove', e => { if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) clearTimeout(lp); });
 $('#main').addEventListener('contextmenu', e => { if (e.target.closest('.card, .tc')) e.preventDefault(); });
 $('#main').addEventListener('click', e => {
