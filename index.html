@@ -1439,6 +1439,7 @@ function turnRank(list){
 function dDay(c){ const d = new Date(c + 'T00:00:00+09:00'); return isNaN(d) ? c : (d.getMonth() + 1) + '/' + d.getDate() + ' (' + '일월화수목금토'[d.getDay()] + ')'; }
 function renderDeals(){
   loadDeals(false);
+  if (S.dMode === 'all' && ['3m', '6m', '12m'].indexOf(S.dPer) >= 0) return renderAll();   // 전체는 관심 실거래(시트) 자료를 기다리지 않음
   if (!DL) return '<div class="empty">' + (dlBusy ? '실거래 불러오는 중…' : '실거래 기록이 없어요.<br>시트 메뉴 한판 → 실거래 알림 켜기') + '</div>';
   if (['3m', '6m', '12m'].indexOf(S.dPer) < 0) S.dPer = '3m';                // 예전 1주·1달 설정이면 3개월로
   if (S.dMode === 'all') return renderAll();
@@ -2193,7 +2194,13 @@ function tgOpen(ids, v){
 }
 /* 빠른 자료: 서버가 매일 GitHub(data 가지)에 올린 파일을 바로 읽음 — 없거나 모자라면 서버에 물음 */
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SF = {};
-function sfGet(p){ if (!(p in SF)) SF[p] = fetch(SFD + p.split('/').map(encodeURIComponent).join('/')).then(r => r.ok ? r.json() : null).catch(() => null); return SF[p]; }
+function sfGet(p){
+  if (p in SF) return SF[p];
+  const u = SFD + p.split('/').map(encodeURIComponent).join('/'), net = () => fetch(u).then(r => { if (!r.ok) return null; if (p === 'ta.json' && window.caches) { const cp = r.clone(); caches.open('hp-sf').then(c => c.put(u, cp)).catch(() => {}); } return r.json(); }).catch(() => null);
+  if (p === 'ta.json' && window.caches)      // 전체 실거래(1MB): 폰에 둔 것 먼저 바로 쓰고, 새 파일은 뒤에서 받아 다음에 씀
+    return SF[p] = caches.open('hp-sf').then(c => c.match(u)).then(r => r ? r.json().then(j => { if (Date.now() - (j.at || 0) > 3 * 3600e3) net(); return j; }) : net()).catch(net);
+  return SF[p] = net();
+}
 const sfRg = id => { const it = byId[id] || tgIt(id); return it && it.r ? String(it.r).replace(/\s+/g, '_') : ''; };
 function sfFill(kind, ids, put){                                       // kind: 'tr' | 'loc' → 파일에서 찾은 id는 put(id, x), 못 찾은 id 목록을 돌려줌
   const rgs = [...new Set(ids.map(sfRg).filter(Boolean))];
