@@ -1331,11 +1331,12 @@ function pynSheet(id){
 
 /* ── 실거래: 시트 '실거래 알림'(관심 단지 실거래 기록) → 날짜 → 급지 → 생활권 → 단지, 단지를 누르면 3개월 흐름 ── */
 let DL = LS.get('hp_deals', null), dlBusy = false, dlOpen = {};
+let dlFailAt = 0;
 function loadDeals(force){
-  if (dlBusy) return; if (!force && DL && DL.turn && DL.hist && ('rd' in DL.hist) && ('ad' in DL.hist) && ('none' in DL.hist) && ('asil' in DL) && (!DL.asil || ('rg' in DL.asil && DL.asil.dt && DL.asil.dt.y)) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
+  if (dlBusy) return; if (!force && !DL && Date.now() - dlFailAt < 20000) return;   // 방금 실패했으면 20초 쉬고 다시 (실패 → 다시 그리기 → 또 요청 반복 막기) if (!force && DL && DL.turn && DL.hist && ('rd' in DL.hist) && ('ad' in DL.hist) && ('none' in DL.hist) && ('asil' in DL) && (!DL.asil || ('rg' in DL.asil && DL.asil.dt && DL.asil.dt.y)) && Date.now() - DL.at < 10 * 60e3) return;   // 회전율 없는 옛 캐시는 새로
   dlBusy = true; if (force) toast('실거래 불러오는 중…', 2000);
   api('deals').then(d => { dlBusy = false; DL = d; LS.set('hp_deals', d); if (S.tab === 'deal') render(); if (force) toast('최신 실거래로 바꿨어요'); })
-    .catch(e => { dlBusy = false; toast('실거래 불러오기 실패: ' + e.message, 4000); if (S.tab === 'deal' && !DL) render(); });
+    .catch(e => { dlBusy = false; dlFailAt = Date.now(); toast('실거래 불러오기 실패: ' + e.message, 4000); if (S.tab === 'deal' && !DL && S.dMode !== 'all') render(); });
 }
 /* 실거래 줄: 서버가 준 시세랩 12달 거래(hist)를 펼쳐 씀, 없으면 '실거래 알림' 탭 기록 */
 /* 실거래 급지·순서는 앱에서 다시 계산: 급지 = 앱 TIER, 순서 = 설정 탭 지역·생활권 순서 (서버 캐시가 옛 급지여도 바로 맞음) */
@@ -1786,7 +1787,7 @@ function renderAll(){
   const MT = S.taM || 't';
   h += '<div class="tamt">' + [['t', '회전율'], ['d', '거래 증감'], ['l', '매물 증감']].map(x => '<button data-tam="' + x[0] + '" class="' + (MT === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
   if (!TA){ if (taBusy){ const tick = () => { const e = $('#tast'); if (e && taBusy){ e.textContent = TAST.st + ' · ' + Math.round((Date.now() - TAST.t0) / 1000) + '초 · ' + APPV; setTimeout(tick, 1000); } }; setTimeout(tick, 1000); }
-    return h + '<div class="empty">' + (taBusy ? '전체 단지 거래 불러오는 중…<br><span id="tast" style="font-size:12px;color:var(--faint)">' + esc(TAST.st) + ' · ' + APPV + '</span>' : '전체 거래를 못 불러왔어요. ↻를 눌러 주세요.<br><span style="font-size:12px;color:var(--faint)">' + esc(TAST.st) + ' · ' + APPV + '</span>') + '</div>'; }
+    return h + '<div class="empty">' + (taBusy ? '전체 단지 거래 불러오는 중…<br><span id="tast" style="font-size:12px;color:var(--faint)">' + esc(TAST.st) + ' · ' + Math.round((Date.now() - TAST.t0) / 1000) + '초 · ' + APPV + '</span>' : '전체 거래를 못 불러왔어요. ↻를 눌러 주세요.<br><span style="font-size:12px;color:var(--faint)">' + esc(TAST.st) + ' · ' + APPV + '</span>') + '</div>'; }
   if (!(TA.L && TA.L.length)) return h + '<div class="empty">' + (taBusy ? '다시 받는 중…' : esc(TA.err || '거래 자료를 못 받았어요.') + '<br><span style="font-size:12px;color:var(--faint)">잠시 뒤 ↻를 눌러 주세요</span>') + '</div>';   // 받기 실패를 '조건에 맞는 단지가 없어요'로 보이지 않게
   if (TA.warn) h += '<div class="hint" style="margin:6px 0;font-size:12px;color:var(--sub)">' + esc(TA.warn) + '</div>';
   if (MT === 'l') return h + taListing(per);
@@ -2195,7 +2196,7 @@ function tgOpen(ids, v){
 }
 /* 빠른 자료: 서버가 매일 GitHub(data 가지)에 올린 파일을 바로 읽음 — 없거나 모자라면 서버에 물음 */
 let TAST = { t0: 0, st: '' };   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v155';
+const APPV = 'v156';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
@@ -2207,7 +2208,10 @@ function sfGet(p){
   const net = () => (tas('GitHub에서 받는 중'), get1(u, 6000)).then(r => r || (tas('GitHub 응답 없음 → jsDelivr에서 받는 중'), get1(SFC + pe, 15000))).then(r => { tas(r ? '받음 · 여는 중' : '두 곳 다 못 받음'); if (!r) return null; if (p === 'ta.json' && window.caches) { const cp = r.clone(); caches.open('hp-sf').then(c => c.put(u, cp)).catch(() => {}); } return r.json().catch(() => null); })
       .then(j => { if (!j) delete SF[p]; return j; });   // 실패는 기억하지 않음 → 다음에 다시 받음
   if (p === 'ta.json' && window.caches)      // 전체 실거래(1MB): 폰에 둔 것 먼저 바로 쓰고, 새 파일은 뒤에서 받아 다음에 씀
-    return SF[p] = (tas('폰에 둔 파일 찾는 중'), caches.open('hp-sf')).then(c => c.match(u)).then(r => r ? r.json().then(j => { if (Date.now() - (j.at || 0) > 3 * 3600e3) net(); return j; }) : net()).catch(net);
+    return SF[p] = Promise.race([                                          // 폰 보관본은 2초 안에 못 열면 건너뜀 (폰마다 보관함이 멈추는 경우)
+        (tas('폰에 둔 파일 찾는 중'), caches.open('hp-sf')).then(c => c.match(u)).then(r => r ? r.json() : null).catch(() => null),
+        new Promise(r => setTimeout(() => r('slow'), 2000))])
+      .then(j => { if (j === 'slow'){ tas('폰 보관함 응답 없음 → 바로 받기'); return net(); } if (!j || !j.L) return net(); if (Date.now() - (j.at || 0) > 3 * 3600e3) net(); return j; }).catch(net);
   return SF[p] = net();
 }
 const sfRg = id => { const it = byId[id] || tgIt(id); return it && it.r ? String(it.r).replace(/\s+/g, '_') : ''; };
