@@ -378,7 +378,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .zbar span{min-width:44px;text-align:center;font-size:12.5px;color:var(--sub)}
 /* 단지를 누르면 먼저 뜨는 링크 칩 (시트 한판처럼) */
 #lnk{position:fixed;z-index:55;display:none;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:0 6px 22px rgba(0,0,0,.16);max-width:calc(100vw - 16px)}
-#lnk.on{display:flex}
+#lnk.on{display:flex;flex-wrap:wrap}#lnk .lt{flex:1 0 100%;padding:4px 6px 6px;line-height:1.35}#lnk .lt b{display:block;font-size:16px;font-weight:800;color:var(--ink);word-break:keep-all}#lnk .lt span{display:block;font-size:12.5px;color:var(--sub);margin-top:1px}#lnk a{flex:1}
 #lnk a{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:9px;background:var(--acc-soft);color:var(--acc);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap;overflow:hidden;min-width:0}
 #lnk a span{overflow:hidden;text-overflow:ellipsis}
 #lnk .lg{flex:none;padding:0 10px;background:#F3F4F6;font-size:16px}
@@ -2137,7 +2137,9 @@ function linkOff(){ const L = $('#lnk'); if (L) L.classList.remove('on'); linkOf
 function linkPop(el, it){
   const L = $('#lnk');
   if (linkOff.id === it.id && L.classList.contains('on')){ linkOff(); return; }      // 같은 단지 다시 누르면 닫기
-  L.innerHTML = '<a href="' + esc(naverUrl(it)) + '" target="_blank" rel="noopener">🔗 <span>네이버 부동산 · ' + esc(it.n) + '</span> ↗</a><button class="lg" data-l="g" title="실거래 그래프" aria-label="실거래 그래프">📈</button><button data-l="e">✎ 입력</button><button data-l="x" aria-label="닫기">✕</button>';
+  const bl = (D.regions.find(R => R.name === it.r) || { blocks: [] }).blocks.find(B => B.b === it.b);     // 단지 전체 이름 + 평형·입주·세대수·지역·생활권
+  L.innerHTML = '<div class="lt"><b>' + esc(it.n) + '</b><span>' + [it.a ? it.a + '㎡' : '', it.y ? it.y + '년' : '', it.hh ? Number(it.hh).toLocaleString() + '세대' : '', String(it.r).replace(/^서울 /, ''), bl ? String(bl.label).replace(/\s+/g, ' ') : it.b].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
+    '<a href="' + esc(naverUrl(it)) + '" target="_blank" rel="noopener">🔗 <span>네이버 부동산</span> ↗</a><button class="lg" data-l="g" title="실거래 그래프" aria-label="실거래 그래프">📈</button><button data-l="e">✎ 입력</button><button data-l="x" aria-label="닫기">✕</button>';
   L.classList.add('on'); linkOff.id = it.id;
   const r = el.getBoundingClientRect(), w = L.offsetWidth, h = L.offsetHeight;
   let x = Math.min(Math.max(8, r.left), innerWidth - w - 8), y = r.bottom + 6;
