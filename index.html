@@ -2196,7 +2196,10 @@ function tgOpen(ids, v){
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
-  const u = SFD + p.split('/').map(encodeURIComponent).join('/'), net = () => fetch(u).then(r => { if (!r.ok) return null; if (p === 'ta.json' && window.caches) { const cp = r.clone(); caches.open('hp-sf').then(c => c.put(u, cp)).catch(() => {}); } return r.json(); }).catch(() => null);
+  const u = SFD + p.split('/').map(encodeURIComponent).join('/');
+  const net = () => { const ac = window.AbortController ? new AbortController() : null, to = setTimeout(() => ac && ac.abort(), 15000);   // 통신이 멈춰도 15초면 포기
+    return fetch(u, ac ? { signal: ac.signal } : {}).then(r => { clearTimeout(to); if (!r.ok) return null; if (p === 'ta.json' && window.caches) { const cp = r.clone(); caches.open('hp-sf').then(c => c.put(u, cp)).catch(() => {}); } return r.json(); })
+      .catch(() => { clearTimeout(to); return null; }).then(j => { if (!j) delete SF[p]; return j; }); };   // 실패는 기억하지 않음 → 다음에 다시 받음
   if (p === 'ta.json' && window.caches)      // 전체 실거래(1MB): 폰에 둔 것 먼저 바로 쓰고, 새 파일은 뒤에서 받아 다음에 씀
     return SF[p] = caches.open('hp-sf').then(c => c.match(u)).then(r => r ? r.json().then(j => { if (Date.now() - (j.at || 0) > 3 * 3600e3) net(); return j; }) : net()).catch(net);
   return SF[p] = net();
