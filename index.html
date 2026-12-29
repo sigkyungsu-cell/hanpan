@@ -1531,7 +1531,7 @@ function dealByCx(rows){
         const MON = DL.asil && DL.asil.mon, mm = MON && MON.m && MON.m[String(r0.k).split('|')[0]], lst = MS.map((m, i) => i === NM - 1 && lsNow != null ? lsNow : mm ? mm[m.replace('-', '') + '01'] : null);
         const lv = lst.filter(v => v != null), lmx = lv.length ? Math.max(...lv) : 1, lmn = lv.length ? Math.min(...lv) : 0;
         const pc = (a, b) => b ? Math.round((a - b) / b * 100) : 0;
-        let h2 = '<div class="mxp"><div class="tiles"><div class="tile"><div class="h">매물 · ' + (DL.asil && DL.asil.dt && DL.asil.dt[lsK()] ? DL.asil.dt[lsK()].slice(2, 4) + '.' + (DL.asil.dt[lsK()].slice(4, 6) * 1) + '.' + (DL.asil.dt[lsK()].slice(6) * 1) + ' 대비' : lsLab() + ' 전 대비') + '</div>' +
+        let h2 = '<div class="mxp"><div class="tiles"><div class="tile"><div class="h">단지 전체 매물 · ' + (DL.asil && DL.asil.dt && DL.asil.dt[lsK()] ? DL.asil.dt[lsK()].slice(2, 4) + '.' + (DL.asil.dt[lsK()].slice(4, 6) * 1) + '.' + (DL.asil.dt[lsK()].slice(6) * 1) + ' 대비' : lsLab() + ' 전 대비') + '</div>' +
           (lsNow != null ? '<div class="b">' + lsNow + '<small>개</small></div><div class="c ' + cc(lsNow - (lsOld || lsNow)) + '">' + (lsOld != null ? sgn(lsNow - lsOld) + ' · ' + sgn(pc(lsNow, lsOld)) + '%' : '비교 없음') + '</div>' : '<div class="c">아실에 없는 단지</div>') + '</div>' +
           '<div class="tile"><div class="h">거래 · ' + W.s1 + ' vs ' + W.s0 + '</div><div class="b">' + DC.a + '<small>건</small></div><div class="c ' + cc(DC.a - DC.b) + '">' + DC.b + '건 → ' + DC.a + '건' + (DC.b ? ' · ' + sgn(pc(DC.a, DC.b)) + '%' : '') + '</div></div></div>';
         const GW = 300, GH = 74, bw = GW / NM, ly = v => 13 + (lmx === lmn ? 0.5 : (lmx - v) / (lmx - lmn)) * 20;   // 위 13~33 = 매물 선, 아래 42~74 = 거래 막대 (안 겹치게)
@@ -2195,7 +2195,7 @@ function tgOpen(ids, v){
 }
 /* 빠른 자료: 서버가 매일 GitHub(data 가지)에 올린 파일을 바로 읽음 — 없거나 모자라면 서버에 물음 */
 let TAST = { t0: 0, st: '' };   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v153';
+const APPV = 'v154';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
