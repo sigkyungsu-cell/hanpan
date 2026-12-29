@@ -362,7 +362,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .ht .tc{display:block;padding:.12em .3em;border-radius:.3em;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ht .tc:active{background:#EEF1F5}
 .ht .tc.fav{background:#FFF2CC}
-.ht .tc.g{display:grid;grid-template-columns:6.6em 2.8em 3.4em;column-gap:0;align-items:center;line-height:1.45;padding:.16em .3em}.ht.cmp .tc.g{grid-template-columns:6.4em 2.8em 2.5em 2.8em 2.5em}.ht .tc.g .nn{overflow:hidden;text-overflow:ellipsis;padding-right:.2em}.ht .tc.g .nn .pyb{font-size:.74em;line-height:1.45em;min-width:2em;padding:0 .2em;margin-right:.3em;border-radius:.35em;vertical-align:.12em}.ht .tc.g .tps,.ht .tc.g .tpj{text-align:right;white-space:nowrap;font-size:1em}.ht .tc.g .tps{font-weight:700;color:var(--ink)}.ht .tc.g .tpj{color:#4B5563;font-weight:700}.ht .tc.g .pd{padding-left:.15em}.ht .tc.g .cdl{font-size:.7em;letter-spacing:-.04em;vertical-align:.1em}.ht.fo .tc.fav{background:none}.ht.det .dr:not(.hd){content-visibility:auto;contain-intrinsic-size:auto var(--dw) auto 1.66em}.ht .tc.g{content-visibility:auto;contain-intrinsic-size:auto 13.4em auto 1.77em}.ht.cmp .tc.g{contain-intrinsic-size:auto 17.6em auto 1.77em}.ht .tc.g > span{height:1.45em;line-height:1.45em;overflow:hidden}
+.ht .tc.g{display:grid;grid-template-columns:6.6em 2.8em 3.4em;column-gap:0;align-items:center;line-height:1.45;padding:.16em .3em}.ht.cmp .tc.g{grid-template-columns:6.4em 2.8em 2.5em 3.1em 2.5em}.ht .tc.g .nn{overflow:hidden;text-overflow:ellipsis;padding-right:.2em}.ht .tc.g .nn .pyb{font-size:.74em;line-height:1.45em;min-width:2em;padding:0 .2em;margin-right:.3em;border-radius:.35em;vertical-align:.12em}.ht .tc.g .tps,.ht .tc.g .tpj{text-align:right;white-space:nowrap;font-size:1em}.ht .tc.g .tps{font-weight:700;color:var(--ink)}.ht .tc.g .tpj{color:#4B5563;font-weight:700}.ht .tc.g .pd{padding-left:.15em}.ht .tc.g .cdl{font-size:.7em;letter-spacing:-.04em;vertical-align:.1em}.ht.fo .tc.fav{background:none}.ht .tc.g .ip,.ht .tc.g .fp{font-style:normal;display:inline-block}.ht .tc.g .ip{width:1.3em;text-align:right}.ht .tc.g .fp{width:1.5em;text-align:left}.ht.det .dr:not(.hd){content-visibility:auto;contain-intrinsic-size:auto var(--dw) auto 1.66em}.ht .tc.g{content-visibility:auto;contain-intrinsic-size:auto 13.4em auto 1.77em}.ht.cmp .tc.g{contain-intrinsic-size:auto 17.6em auto 1.77em}.ht .tc.g > span{height:1.45em;line-height:1.45em;overflow:hidden}
 .ht .tc .n{font-weight:700}.ht .tc .y{color:var(--faint);font-weight:600;font-size:.85em;margin-left:.25em}
 .ht .tc .p{color:var(--sub);font-size:.92em;margin-left:.45em}
 .ht .tc .p b{color:var(--ink);font-weight:600}
@@ -643,6 +643,7 @@ function cdd(it, k){
 }
 function cnum(it, k, txt){ const d = cdd(it, k); return d ? '<span class="cv ' + (d > 0 ? 'up' : 'down') + '">' + txt + '</span>' : txt; }   // 바뀐 값은 색만
 function cdl(it, k, amt){ const d = cdd(it, k); return d ? '<span class="cdl ' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲' : '▼') + (amt ? eok(Math.abs(d)) : '') + '</span>' : ''; }   // 증감 칸 (열 맞춤)
+function dsp(t){ const m = String(t).match(/^(-?\d+)(\.\d+)?$/); return m ? '<i class="ip">' + m[1] + '</i><i class="fp">' + (m[2] || '') + '</i>' : t; }   // 소수점 줄 맞춤
 function cmpMonth(){ return S.cmpM || (D && D.cmpAuto) || (D && D.months.length ? D.months[D.months.length - 1] : ''); }
 function valOf(it){ return S.basis === 's' ? it.s : (it.s == null || it.j == null) ? null : Math.max(0, it.s - it.j); }
 function bandOf(it){ const v = valOf(it); return v == null ? null : Math.floor(v + 1e-9); }        // 1억 단위 (필터 범위용, 한판과 같음)
@@ -1977,7 +1978,7 @@ function renderTable(){
     cols.forEach(c => {
       const arr = g[k].filter(it => inCol(it, c)).sort(sorter);
       h += '<td>' + arr.map(it => '<span class="tc g' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="nn">' + pyB(it) + '<span class="n">' + esc(it.n) + '</span></span>' +
-        '<span class="tps num">' + (it.s == null ? '–' : cnum(it, 's', eok(it.s))) + '</span>' + (S.cmp ? '<span class="pd">' + cdl(it, 's', 1) + '</span>' : '') + '<span class="tpj num">' + (it.j == null ? '–' : cnum(it, 'j', eok(it.j))) + '</span>' + (S.cmp ? '<span class="pd j">' + cdl(it, 'j', 1) + '</span>' : '') + '</span>').join('') + '</td>';   // 매매·증감·전세·증감 열 맞춤
+        '<span class="tps num">' + (it.s == null ? '–' : cnum(it, 's', dsp(eok(it.s)))) + '</span>' + (S.cmp ? '<span class="pd">' + cdl(it, 's', 1) + '</span>' : '') + '<span class="tpj num">' + (it.j == null ? '–' : cnum(it, 'j', dsp(eok(it.j)))) + '</span>' + (S.cmp ? '<span class="pd j">' + cdl(it, 'j', 1) + '</span>' : '') + '</span>').join('') + '</td>';   // 매매·증감·전세·증감 열 맞춤
     });
     h += '</tr>';
   });
