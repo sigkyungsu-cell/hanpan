@@ -362,7 +362,7 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .ht .tc{display:block;padding:.12em .3em;border-radius:.3em;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ht .tc:active{background:#EEF1F5}
 .ht .tc.fav{background:#FFF2CC}
-.ht .tc.g{display:grid;grid-template-columns:minmax(max-content,1fr) 3em 2.7em;}.ht.cmp .tc.g{grid-template-columns:minmax(max-content,1fr) 3em 2.3em 2.7em 2.1em;}.ht .tc.g{column-gap:.3em;align-items:baseline}.ht .tc.g .nn{overflow:hidden;text-overflow:ellipsis}.ht .tc.g .ps{text-align:right;white-space:nowrap;font-weight:700;color:var(--ink)}.ht .tc.g .pj{text-align:right;white-space:nowrap;color:var(--sub);font-size:.92em}
+.ht .tc.g{display:grid;grid-template-columns:6.6em 2.8em 3.4em;column-gap:0;align-items:center;line-height:1.45;padding:.16em .3em}.ht.cmp .tc.g{grid-template-columns:6.4em 2.8em 2.5em 2.8em 2.5em}.ht .tc.g .nn{overflow:hidden;text-overflow:ellipsis;padding-right:.2em}.ht .tc.g .nn .pyb{font-size:.74em;line-height:1.45em;min-width:2em;padding:0 .2em;margin-right:.3em;border-radius:.35em;vertical-align:.12em}.ht .tc.g .tps,.ht .tc.g .tpj{text-align:right;white-space:nowrap;font-size:1em}.ht .tc.g .tps{font-weight:700;color:var(--ink)}.ht .tc.g .tpj{color:#4B5563;font-weight:700}.ht .tc.g .pd{padding-left:.15em}.ht .tc.g .cdl{font-size:.7em;letter-spacing:-.04em;vertical-align:.1em}.ht.fo .tc.fav{background:none}.ht.det .dr:not(.hd){content-visibility:auto;contain-intrinsic-size:auto var(--dw) auto 1.66em}.ht .tc.g{content-visibility:auto;contain-intrinsic-size:auto 13.4em auto 1.77em}.ht.cmp .tc.g{contain-intrinsic-size:auto 17.6em auto 1.77em}.ht .tc.g > span{height:1.45em;line-height:1.45em;overflow:hidden}
 .ht .tc .n{font-weight:700}.ht .tc .y{color:var(--faint);font-weight:600;font-size:.85em;margin-left:.25em}
 .ht .tc .p{color:var(--sub);font-size:.92em;margin-left:.45em}
 .ht .tc .p b{color:var(--ink);font-weight:600}
@@ -1967,7 +1967,7 @@ function renderTable(){
   list.forEach(it => { const v = valOf(it), t = v == null ? null : tbBand(v), k = t ? t.k : 'x'; if (t) labs[k] = t.lab; if (!g[k]){ g[k] = []; keys.push(k); } g[k].push(it); });
   keys.sort((a, b) => a === 'x' ? 1 : b === 'x' ? -1 : S.sort === 'desc' ? b - a : a - b);
   if (S.tbDet) return tbDetail(cols, keys, g, labs, inCol);
-  let h = tbBar() + '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht' + (S.cmp ? ' cmp' : '') + '"><thead><tr class="r"><th class="bd" rowspan="2">' + (S.basis === 'i' ? '투자금' : '매매가') + '</th>';
+  let h = tbBar() + '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht' + (S.cmp ? ' cmp' : '') + (S.fav ? ' fo' : '') + '"><thead><tr class="r"><th class="bd" rowspan="2">' + (S.basis === 'i' ? '투자금' : '매매가') + '</th>';
   const spans = []; cols.forEach(c => { const l = spans[spans.length - 1]; if (l && l.r === c.r) l.n++; else spans.push({ r: c.r, n: 1 }); });
   spans.forEach(sp => h += '<th colspan="' + sp.n + '"><span>' + esc(sp.r) + '</span></th>');
   h += '</tr><tr class="b">' + cols.map(c => '<th>' + esc(c.label) + '</th>').join('') + '</tr></thead><tbody>';
@@ -1976,8 +1976,8 @@ function renderTable(){
     h += '<tr' + (String(k) === String(tbHl) ? ' class="hl"' : '') + ' data-k="' + esc(k) + '"><th class="bd">' + esc(lab) + '</th>';
     cols.forEach(c => {
       const arr = g[k].filter(it => inCol(it, c)).sort(sorter);
-      h += '<td>' + arr.map(it => '<span class="tc g' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="nn">' + pyB(it) + '<span class="n">' + esc(it.n) + '</span>' + (it.y ? '<span class="y">\'' + String(it.y).slice(-2) + '</span>' : '') + '</span>' +
-        '<span class="ps num">' + (it.s == null ? '–' : cnum(it, 's', eok(it.s))) + '</span>' + (S.cmp ? '<span class="pd">' + cdl(it, 's', 1) + '</span>' : '') + '<span class="pj num">' + (it.j == null ? '–' : cnum(it, 'j', eok(it.j))) + '</span>' + (S.cmp ? '<span class="pd j">' + cdl(it, 'j', 1) + '</span>' : '') + '</span>').join('') + '</td>';   // 매매·증감·전세·증감 열 맞춤
+      h += '<td>' + arr.map(it => '<span class="tc g' + (it.f ? ' fav' : '') + '" data-id="' + esc(it.id) + '"><span class="nn">' + pyB(it) + '<span class="n">' + esc(it.n) + '</span></span>' +
+        '<span class="tps num">' + (it.s == null ? '–' : cnum(it, 's', eok(it.s))) + '</span>' + (S.cmp ? '<span class="pd">' + cdl(it, 's', 1) + '</span>' : '') + '<span class="tpj num">' + (it.j == null ? '–' : cnum(it, 'j', eok(it.j))) + '</span>' + (S.cmp ? '<span class="pd j">' + cdl(it, 'j', 1) + '</span>' : '') + '</span>').join('') + '</td>';   // 매매·증감·전세·증감 열 맞춤
     });
     h += '</tr>';
   });
@@ -2005,8 +2005,8 @@ function tbDetail(cols, keys, g, labs, inCol){
     if (!it.pk || it.s == null) return '';
     const d = Math.round((it.s - it.pk) / it.pk * 100); return '<span class="' + (d < 0 ? 'dn' : 'u') + '">' + (d > 0 ? '+' : '') + d + '%</span>';
   };
-  const gtc = '8.5em' + ks.map(f => /d$/.test(f[0]) ? ' 2.5em' : ' 3.3em').join('');
-  let h = tbBar() + tbPick() + '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht det" style="--gtc:' + gtc + '"><thead><tr class="r">';
+  const gtc = '7.2em' + ks.map(f => /d$/.test(f[0]) ? ' 2.5em' : ' 3em').join(''), dw = 7.2 + ks.reduce((a, f) => a + (/d$/.test(f[0]) ? 2.5 : 3) + .2, 0);
+  let h = tbBar() + tbPick() + '<div class="tbwrap" id="tbw" style="--z:' + S.tz + '"><table class="ht det" style="--gtc:' + gtc + ';--dw:' + dw.toFixed(2) + 'em"><thead><tr class="r">';
   const spans = []; cols.forEach(c => { const l = spans[spans.length - 1]; if (l && l.r === c.r) l.n++; else spans.push({ r: c.r, n: 1 }); });
   spans.forEach(sp => h += '<th colspan="' + sp.n + '" class="c0"><span>' + esc(sp.r) + '</span></th>');
   h += '</tr><tr class="b">' + cols.map(c => '<th class="c0"><span>' + esc(c.label) + '</span></th>').join('') + '</tr>';
@@ -2051,7 +2051,7 @@ function bindTable(){
   document.body.appendChild(bar);
   const show = () => { $('#zv').textContent = Math.round(S.tz * 100) + '%'; };
   const setZ = (z, cx, cy) => {               // cx, cy = 표 안에서 기준점(화면 좌표 → 표 안 위치 유지)
-    z = Math.min(1.8, Math.max(0.6, Math.round(z * 100) / 100)); if (z === S.tz) return;
+    z = Math.min(1.8, Math.max(0.4, Math.round(z * 100) / 100)); if (z === S.tz) return;
     const r = w.getBoundingClientRect(); if (cx == null){ cx = r.width / 2; cy = r.height / 2; }
     const k = z / S.tz, ax = w.scrollLeft + cx, ay = w.scrollTop + cy;
     S.tz = z; w.style.setProperty('--z', z); bdw();
@@ -2063,13 +2063,19 @@ function bindTable(){
   show();
   let p0 = null;
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  w.addEventListener('touchstart', e => { if (e.touches.length === 2){ p0 = { d: dist(e.touches), z: S.tz }; clearTimeout(lp); } }, { passive: true });
+  // 두 손가락 확대·축소: 움직이는 동안은 그림만 키우고(가벼움), 손을 떼면 글씨·칸 크기를 한 번에 바꿈
+  const tb = w.querySelector('table');
+  w.addEventListener('touchstart', e => { if (e.touches.length !== 2 || !tb) return; clearTimeout(lp);
+    const r = w.getBoundingClientRect(), cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+    p0 = { d: dist(e.touches), z: S.tz, zz: S.tz, cx, cy }; tb.style.transformOrigin = (w.scrollLeft + cx) + 'px ' + (w.scrollTop + cy) + 'px'; }, { passive: true });
   w.addEventListener('touchmove', e => {
     if (e.touches.length !== 2 || !p0) return; e.preventDefault();
-    const r = w.getBoundingClientRect(), mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
-    setZ(p0.z * dist(e.touches) / p0.d, mx, my);
+    p0.zz = Math.min(1.8, Math.max(0.4, Math.round(p0.z * dist(e.touches) / p0.d * 100) / 100));
+    tb.style.transform = 'scale(' + (p0.zz / p0.z) + ')'; $('#zv').textContent = Math.round(p0.zz * 100) + '%';
   }, { passive: false });
-  w.addEventListener('touchend', e => { if (e.touches.length < 2) p0 = null; }, { passive: true });
+  const pinchEnd = () => { if (!p0) return; const q = p0; p0 = null; tb.style.transform = ''; tb.style.transformOrigin = ''; tb.style.willChange = ''; if (q.zz !== q.z) setZ(q.zz, q.cx, q.cy); else show(); };
+  w.addEventListener('touchend', e => { if (e.touches.length < 2) pinchEnd(); }, { passive: true });
+  w.addEventListener('touchcancel', pinchEnd, { passive: true });
   w.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = w.getBoundingClientRect(); setZ(S.tz * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 }
 window.addEventListener('resize', () => { if ((S.tab === 'hanpan' && tableOn()) || (S.tab === 'deal' && S.dView === 'table')) tbFit(); });
@@ -3077,7 +3083,15 @@ function showInstall(){
   const m = location.hash.match(/[#&]k=([^&]+)/);              // 처음 여는 링크(#k=열쇠) → 기기에 저장하고 주소에서 지움
   if (m){ LS.set('hp_key', decodeURIComponent(m[1])); history.replaceState({ lv: 0 }, '', location.pathname); }
   window.addEventListener('hashchange', () => { if (/[#&]k=/.test(location.hash)) location.reload(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator){           // 화면은 기기 보관본으로 바로 열고, 새 버전을 받으면 다시 열기
+    const t0 = Date.now(), had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(reg => { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!had) return;                                                  // 처음 설치 때는 그대로
+      if (Date.now() - t0 < 8000 && !$('#sh').classList.contains('on') && !pending) location.reload();
+      else { toast('새 버전을 받았어요 — 여기를 누르면 바뀌어요', 8000); const el = $('#toast'); el.style.pointerEvents = 'auto'; el.onclick = () => location.reload(); setTimeout(() => { el.style.pointerEvents = ''; el.onclick = null; }, 8000); }
+    });
+  }
   if (!key0()){ keyScreen(''); return; }
   const c = LS.get('hp_cache', null);
   if (c && c.items) setData(c, true);
