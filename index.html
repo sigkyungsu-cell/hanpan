@@ -1743,10 +1743,10 @@ function cxDetail(x, per, ni){
 function cxStar(x){ return '<button class="cxs' + (x.f ? ' on' : '') + '" data-taf="' + esc(x.k) + '">' + (x.f ? '★ 관심 단지 (누르면 빼기)' : '☆ 관심 단지로 추가') + '</button>'; }
 /* 거래 증감 비교 달: 3개월 = 직전 3달 vs 그 전 3달, 6·12개월 = 직전 5달 vs 그 전 5달 (시세랩 자료가 이번 달 포함 12달뿐) */
 function taWin(per){
-  const Y = (TA && TA.yms) || [], n = Y.length, k = per === 3 ? 3 : 5, cur = [], prev = [];
+  const Y = (TA && TA.yms) || [], n = Y.length, k = per === 3 ? 3 : Math.min(6, Math.floor((n - 1) / 2)), cur = [], prev = [];   // 이번 달 빼고 직전 k달 vs 그 전 k달 (6·12개월 = 6 vs 6, 자료가 13달이라 12 vs 12는 못 함)
   for (let i = 1; i <= k; i++){ cur.push(n - 1 - i); prev.push(n - 1 - k - i); }
   const lb = a => { const f = Y[a[a.length - 1]] || '', t = Y[a[0]] || ''; return f ? f + '~' + (f.slice(0, 2) === t.slice(0, 2) ? Number(t.slice(3)) : t) + '월' : ''; };
-  return { cur, prev, lab: lb(cur) + ' vs ' + lb(prev) };
+  return { cur, prev, lab: lb(cur) + ' vs ' + lb(prev) + (per === 12 ? ' (12개월도 6달씩 — 자료가 13달)' : '') };
 }
 /* 거래 증감 (지역별만): 시세랩 시군구 전체 단지 월별 매매 건수(모든 평형) — 직전 기간 vs 그 전 기간 */
 function taDealRegion(per){
@@ -1757,7 +1757,7 @@ function taDealRegion(per){
   const L = (TA.R || []).filter(r => RD[r] && (!T.length || T.indexOf(tierOf(r) || 0) >= 0) && taRegOk(r) && (!dq || dqHit(r)))
     .map(r => { const o = RD[r], a = sum(o, W.cur), b = sum(o, W.prev); return { r, o, a, b, y: b ? (a - b) / b * 100 : 0 }; }).filter(x => x.a + x.b > 0).sort((x, z) => z.y - x.y);
   const rows = L.map((x, i) => '<div class="tar"><span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + esc(sr(x.r)) + '</b><span>' + (tierOf(x.r) ? tierOf(x.r) + '급지 · ' : '') + x.o.n.toLocaleString() + '단지 · ' + hh(x.o.h) + '</span></span><span class="tv ' + (x.y > 0 ? 'up' : x.y < 0 ? 'down' : '') + '">' + (x.y > 0 ? '+' : '') + Math.round(x.y) + '%<small>' + x.b.toLocaleString() + '→' + x.a.toLocaleString() + '건</small></span></div>').join('');
-  return '<div class="tal"><div class="tacap">' + W.lab + ' · 시군구 전체 단지 · 모든 평형 · 시세랩</div>' + (rows || '<div class="empty" style="padding:18px 0">거래 자료가 없어요. ↻를 눌러 주세요.</div>') + '</div>';
+  return '<div class="tal"><div class="tacap">' + W.lab + ' · 시군구 전체 단지 · 모든 평형 · 국토부</div>' + (rows || '<div class="empty" style="padding:18px 0">거래 자료가 없어요. ↻를 눌러 주세요.</div>') + '</div>';
 }
 /* 매물 증감 (지역별만): 아실 시군구 전체 매매 매물, 지금 vs 3·6·12달 전 */
 function taListing(per){
@@ -2198,7 +2198,7 @@ function tgOpen(ids, v){
 let TAST = { t0: 0, st: '', log: [] };
 function tastTxt(){ const sec = Math.round((Date.now() - TAST.t0) / 1000); return (TAST.log.length ? TAST.log.slice(-5).map(x => x[0] + '초 ' + x[1]).join(' → ') : TAST.st) + ' · 지금 ' + sec + '초 · ' + APPV; }
 setInterval(() => { const L = document.querySelectorAll('.tast'); if (L.length) L.forEach(e => e.textContent = tastTxt()); }, 500);   // 받는 단계 표시 (화면이 안 바뀌어도 계속)   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v158';
+const APPV = 'v159';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
