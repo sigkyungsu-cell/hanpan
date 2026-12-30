@@ -1,6 +1,6 @@
 /* 한판 — 화면 파일만 기기에 보관 (시세 데이터는 시트에서, 화면 안 localStorage에 따로 캐시)
    열 때는 기기에 보관한 화면을 바로 보여 주고(빠름), 새 버전은 이 파일 이름(C)이 바뀌면 뒤에서 받아 둠 → 화면이 알아서 다시 열림 */
-const C = 'hanpan-v159';
+const C = 'hanpan-v160';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
