@@ -1900,7 +1900,7 @@ function taFlow(per){
     (cut ? '<div class="tamore" style="cursor:default">1,000세대 미만 ' + cut + '곳은 뺌 (조건에서 바꿀 수 있어요)</div>' : '') +
     '<div class="ffoot">거래는 대형(전용 90㎡ 이상) 빼고 셈' + (TA.L.length && TA.L[0].length < 10 ? ' (서버가 다음에 자료를 만들 때부터)' : '') + ' · 매물은 아실 단지 전체(평형 구분 없음)<br>매물 소진 기간 = 매물 ÷ 직전 3달 월평균 거래(대형 빼고, 이번 달 빼고) · 매물 자료 있는 단지만 셈<br>대장 = 1,000세대 이상 · 84 12달 5건 이상 · 1997년 이전 단지 빼고 84 실거래가 가장 높은 곳<br>2년 신고가 = 앱에 있는 최근 2년(25달) 거래 중 최고가 이상 · 그 전 고점은 모름<br>호가·전세 = 시트 값(45일 넘으면 흐리게) · 단지는 매물 10개·거래 4건 이상만 · 세대수·연식은 조건에서</div>';
 }
-function taYN(){ return S.taYN != null ? S.taYN : (S.taY90 === false ? 0 : 1990); }   // 최소 입주 연도 (12/31 사용자: 전체·1990·2000·2010·2016)
+function taYN(){ return S.taYN != null ? S.taYN : 0; }   // 기본 = 전체 (12/31 사용자)   // 최소 입주 연도 (12/31 사용자: 전체·1990·2000·2010·2016)
 function taHN(){ return S.taHN != null ? S.taHN : (S.taH === false ? 0 : 200); }   // 최소 세대수 (12/31 사용자: 200 기본 · 500 · 1000)
 function taRegOk(r){ const R = S.taR || []; return !R.length || R.indexOf(r) >= 0; }   // 조건 창에서 고른 지역 (없으면 전체)
 function taCondLab(){
@@ -1909,7 +1909,7 @@ function taCondLab(){
   if (RR.length) p.push(RR.length === 1 ? (/^서울 /.test(RR[0]) ? shortR(RR[0]) : RR[0]) : RR.length + '곳');
   else if (T.length) p.push(T.map(t => t || '미정').join('·') + (T.every(t => t) ? '급지' : ''));
   if (S.taM === 'f'){ } else if (S.taM === 'l'){ if ((S.taLU || 'cx') === 'rg') p.push('지역별'); } else if (S.taU === 'bl') p.push('생활권별'); else if (S.taU === 'rg') p.push('지역별');
-  if (taYN() !== 1990) p.push(taYN() ? String(taYN()).slice(2) + '년식↑' : '연식 전체');
+  if (taYN()) p.push(String(taYN()).slice(2) + '년식↑');
   if (taHN() !== 200) p.push(taHN() ? taHN().toLocaleString() + '세대↑' : '세대 전체');
   return p.join(' · ');
 }
@@ -2348,7 +2348,7 @@ function tgOpen(ids, v){
 let TAST = { t0: 0, st: '', log: [] };
 function tastTxt(){ const sec = Math.round((Date.now() - TAST.t0) / 1000); return (TAST.log.length ? TAST.log.slice(-5).map(x => x[0] + '초 ' + x[1]).join(' → ') : TAST.st) + ' · 지금 ' + sec + '초 · ' + APPV; }
 setInterval(() => { const L = document.querySelectorAll('.tast'); if (L.length) L.forEach(e => e.textContent = tastTxt()); }, 500);   // 받는 단계 표시 (화면이 안 바뀌어도 계속)   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v167';
+const APPV = 'v168';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
