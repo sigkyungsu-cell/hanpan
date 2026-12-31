@@ -425,6 +425,16 @@ table.ht{border-collapse:separate;border-spacing:0;font-size:calc(13px * var(--z
 .tamt{display:flex;margin:6px 12px 0;border-bottom:1px solid #E3E6EB}.tamt button{flex:1;border:0;background:transparent;padding:8px 0;font-size:13.5px;color:var(--sub);font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-1px}.tamt button.on{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
 .tar .nm .tdl{display:block;font-size:11.5px;color:var(--faint,#9AA0A8);margin-top:1px}.tar .nm .tdl.hot{color:#B45309}
 .lsbar{display:flex;justify-content:space-between;align-items:center;margin:8px 12px 0;gap:8px}.lsbar .lsu{margin:0}.lsu{display:inline-flex;margin:8px 12px 0;background:#ECEEF2;border-radius:9px;padding:2px}.lsu button{border:0;background:transparent;padding:5px 14px;font-size:12.5px;border-radius:7px;color:var(--sub);font-family:inherit}.lsu button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.fcap{font-size:11.5px;color:var(--faint,#9AA0A8);margin:8px 14px 2px;line-height:1.5}
+.fqg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 12px 0}.fq{border:0;border-radius:10px;padding:8px 10px;text-align:left;font-family:inherit;display:flex;flex-direction:column;gap:1px;min-height:64px}.fq b{font-size:13.5px}.fq i{font-style:normal;font-size:10.5px;color:#6B7280}.fq span{font-size:11.5px;color:#374151;margin-top:2px;line-height:1.35}.fq.on{box-shadow:0 0 0 2px #191F28 inset}.fq.dim{opacity:.45}
+.fqe{border:0;background:transparent;font-family:inherit;font-size:11.5px;color:var(--sub);margin:6px 0 0 14px;padding:2px 0;text-align:left}.fqe.on{color:#92400E;font-weight:700}
+.fcard{background:#fff;border:1px solid var(--line,#E3E6EB);border-radius:12px;margin:8px 12px;padding:10px 12px;cursor:pointer}.fcard.op{border-color:#B8BEC7}
+.fh{display:flex;align-items:center;gap:6px;min-width:0}.fh b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.fh b em,.fmr b em{font-style:normal;color:#E0A100;font-size:12px}.fbd{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap;flex:none}.fbd.sm{font-size:10.5px;padding:0 5px}.fsub{margin-left:auto;font-size:11.5px;color:var(--faint,#9AA0A8);white-space:nowrap;flex:none;padding-left:4px}
+.frow{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 6px;align-items:baseline;margin-top:6px;font-size:13px;font-weight:600}.frow i{font-style:normal;font-size:11.5px;color:var(--faint,#9AA0A8);font-weight:400}.frow small{display:block;font-size:10.5px;color:var(--faint,#9AA0A8);font-weight:400}.frow .up,.fpx .up{color:var(--up,#D92D20)}.frow .down,.fpx .down{color:var(--down,#1D4ED8)}
+.fso{display:flex;justify-content:space-between;align-items:center;background:#F7F8FA;border-radius:8px;padding:6px 8px;margin-top:7px;font-size:13px}.fso i{font-style:normal;font-size:11px;color:var(--faint,#9AA0A8);display:block}.fso small{font-size:10.5px;color:var(--faint,#9AA0A8)}.fso em{font-style:normal;font-size:12px;font-weight:700}.fso .bad{color:#B42318}.fso .good{color:#0F7B3F}.fsp{flex:none}
+.ftop{margin-top:7px;font-size:12px;color:#374151;line-height:1.55}.ftl{font-size:10.5px;background:#191F28;color:#fff;border-radius:4px;padding:0 4px;margin-right:4px}.fpx{font-size:12px;color:#374151;margin-top:5px;line-height:1.5}.ftop .fpx{margin-top:1px}.fho{font-size:11.5px;color:#4B5563}.fho i{font-style:normal;color:var(--faint,#9AA0A8)}.fho.old{opacity:.55}
+.fmem{margin-top:8px;border-top:1px solid #EEF0F3;padding-top:4px}.fmr{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #F2F3F5;font-size:12.5px}.fmr b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.fmr small{font-size:11px;color:var(--sub);white-space:nowrap;flex:none}.fmh{font-size:11px;color:var(--faint,#9AA0A8);padding:6px 0 0}
+.ffoot{font-size:11px;color:var(--sub);margin:4px 14px 16px;line-height:1.6}
 .tacap{font-size:11.5px;color:var(--faint,#9AA0A8);padding:8px 0 2px}.tar .tv small{display:block;font-size:11px;font-weight:500;color:var(--sub);text-align:right}.tar .tv.up{color:var(--up)}.tar .tv.down{color:var(--down)}
 /* 실거래 그래프 */
 .trch{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
@@ -581,7 +591,7 @@ const YC = y => y >= 2016 ? '#E5484D' : y >= 2010 ? '#3B6FD8' : y >= 2003 ? '#2E
 const isPhone = Math.min(screen.width, screen.height) < 600;
 const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
              set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
-const UI0 = { taLU:'cx', taLS:'up', taDS:'up', ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagPk:false, tbDet:false, tbCols:['s','j','i','dr'], tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
+const UI0 = { taLU:'cx', taLS:'up', taDS:'up', taFU:'bl', taFS:'up', taFQ:'', ri:0, tab:'hanpan', views:['전용84'], fav:false, cmp:true, basis:'s', sort:'desc', cmpM:'', minB:null, maxB:null, off:{}, tagDrop:true, tagPk:false, tbDet:false, tbCols:['s','j','i','dr'], tagBlock:true, pkBid:'', pkKind:'매매', pkView:'전용84', pkOnly:false,
   bandMode:'auto', navWith:true, hideR:[], mix:[], mixOn:false, hpView:'card', tz:1, tbStep:{ s:'1', i:'1' }, tbMerge:false, dPer:'3m', trMode:'cx', trMet:'t', lsPer:'p', dSel:[], fSel:[], dView:'list', dStep:'auto', dGrp:'auto' };
 const S = Object.assign({}, UI0, LS.get('hp_ui', {}), { input:false, q:'', pkQ:'', pkS:false });
 let D = null, byId = {}, order = [], pending = 0, saveQ = Promise.resolve();
@@ -1800,13 +1810,95 @@ function taListRegion(per){
   const rows = L.map((x, i) => '<div class="tar"><span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + esc(sr(x.r)) + '</b><span>' + (tierOf(x.r) ? tierOf(x.r) + '급지 · ' : '') + '시군구 전체 매매 매물</span></span><span class="tv ' + (x.y > 0 ? 'up' : x.y < 0 ? 'down' : '') + '">' + (x.y > 0 ? '+' : '') + Math.round(x.y) + '%<small>' + x.o.toLocaleString() + '→' + x.n.toLocaleString() + '</small></span></div>').join('');
   return '<div class="tal"><div class="tacap">지금 vs ' + PLAB[S.dPer] + ' 전' + (d ? ' (' + d + ')' : '') + ' · 아실 · 시군구 전체 매매 매물</div>' + (rows || '<div class="empty" style="padding:18px 0">매물 자료가 없어요. ↻를 눌러 주세요.</div>') + '</div>';
 }
+/* 흐름 (12/31): 거래↑↓ × 매물↑↓ 상태 · 매물 소진 기간 · 대장 가격 · 작년 같은 때 — 단지 → 생활권 → 지역 흐름 보기 */
+const FQ = { a: ['소화 중', '거래↑ 매물↓ · 가장 강함', '#0F7B3F', '#E3F4EA'], b: ['손바뀜', '거래↑ 매물↑', '#1D4ED8', '#E6EEFC'], c: ['관망', '거래↓ 매물↓ · 버티기', '#6B7280', '#EEF0F3'], d: ['매물 쌓임', '거래↓ 매물↑ · 가장 약함', '#B42318', '#FDECEA'], e: ['보합', '거래·매물 큰 변화 없음', '#92400E', '#FEF3C7'] };
+const FQO = { a: 0, b: 1, e: 2, c: 3, d: 4 };
+function fqOf(dch, lch){ const dU = dch >= 10, dD = dch <= -10, lU = lch >= 5, lD = lch <= -5; return dU && lD ? 'a' : dU && lU ? 'b' : dD && lD ? 'c' : dD && lU ? 'd' : 'e'; }
+function fSpark(so){
+  const v = so.map(x => x == null ? null : x), ok = v.filter(x => x != null); if (ok.length < 2) return '';
+  const W = 96, H = 30, mx = Math.max(...ok) || 1, xs = i => 6 + i * (W - 12) / 3, ys = x => H - 5 - x / mx * (H - 10);
+  let p = '', d = ''; v.forEach((x, i) => { if (x == null) return; p += (p ? 'L' : 'M') + xs(i).toFixed(1) + ' ' + ys(x).toFixed(1); d += '<circle cx="' + xs(i).toFixed(1) + '" cy="' + ys(x).toFixed(1) + '" r="' + (i === 3 ? 3 : 2) + '" fill="' + (i === 3 ? '#B42318' : '#9AA0A8') + '"/>'; });
+  return '<svg class="fsp" width="' + W + '" height="' + H + '"><path d="' + p + '" fill="none" stroke="#C9CDD3" stroke-width="1.5"/>' + d + '</svg>';
+}
+function fMo(x){ return x == null ? '–' : x >= 100 ? '99+' : (Math.round(x * 10) / 10).toFixed(1); }
+function taFlow(per){
+  const U = dq ? 'cx' : (S.taFU || 'bl'), FS = S.taFS || 'up', T = S.taT || [], yr = new Date().getFullYear(), sr = r => /^서울 /.test(r) ? shortR(r) : r;
+  const k = per === 3 ? 1 : per === 6 ? 2 : 3, Y = TA.yms || [], n = Y.length, W = taWin(per), LC = TA.lc || {};
+  const favK = {}, itK = {}; D && D.items.forEach(it => { if (it.k){ if (it.f) favK[it.k] = 1; if (it.v === '전용84' || !itK[it.k]) itK[it.k] = it; } });
+  const ly = per < 12 && W.cur.every(i => i - 12 >= 0);   // 12개월은 '그 전 12달'이 곧 작년이라 뺌                                   // 작년 같은 달 자료가 있으면
+  const d3 = (mt, end) => end >= 3 ? (mt[end - 1] || 0) + (mt[end - 2] || 0) + (mt[end - 3] || 0) : null;   // end 직전 3달 거래
+  const ends = [n - 13, n - 7, n - 4, n - 1];                                  // 1년 전 · 6달 전 · 3달 전 · 지금 (이번 달은 빼고 직전 3달)
+  const C = [];
+  TA.L.forEach(e => {
+    const r = TA.R[e[2]], t = tierOf(r), key = r + '|' + e[0], hh = e[5] || 0, f = favK[key] ? 1 : (itK[key] ? 0 : e[6]);
+    if (dq){ if (!dqHit(e[1])) return; }
+    else {
+      if (T.length && T.indexOf(t || 0) < 0) return;
+      if (!taRegOk(r)) return;
+      if (S.taH !== false && hh && hh < 300) return;
+      if (S.taY !== false && e[4] && e[4] > yr - 2) return;
+      if (S.taNF && f) return;
+    }
+    const mt = e[8] || [], v = LC[e[0]] || null;
+    const dc = W.cur.reduce((a, i) => a + (mt[i] || 0), 0), dp = W.prev.reduce((a, i) => a + (mt[i] || 0), 0), dy = ly ? W.cur.reduce((a, i) => a + (mt[i - 12] || 0), 0) : null;
+    const full = v && v[0] != null && v[1] && v[2] && v[3];
+    C.push({ k: key, s: e[0], n: e[1], r, b: TA.B[e[3]], h: hh, f, yr: e[4], cls: e[7] || {}, mt, v, full, dc, dp, dy, ln: v && v[k] ? v[0] : null, lo: v && v[k] ? v[k] : null });
+  });
+  const soOf = M => ends.map((end, i) => { let l = 0, d = 0; M.forEach(x => { if (!x.full) return; l += x.v[[3, 2, 1, 0][i]]; d += d3(x.mt, end) || 0; }); return d ? l / (d / 3) : null; });
+  const pxOf = (x, c) => { const a = x.cls[c]; return a && a[9] ? { c, last: a[9], dt: a[10], lo: a[3], hi3: a[4], hi: a[8], n12: a[2] } : null; };
+  const mainPx = x => { if (x.cls['84']) return pxOf(x, '84'); let b = null; Object.keys(x.cls).forEach(c => { if (!b || x.cls[c][2] > x.cls[b][2]) b = c; }); return b ? pxOf(x, b) : null; };
+  let L;
+  if (U === 'cx') L = C.filter(x => x.lo != null && x.lo >= 10 && x.dc + x.dp >= 4).map(x => Object.assign({}, x, { g: 0, sub: sr(x.r) + (x.h ? ' · ' + x.h.toLocaleString() + '세대' : ''), dch: x.dp ? (x.dc - x.dp) / x.dp * 100 : 100, lch: (x.ln - x.lo) / x.lo * 100, so: soOf([x]), px: mainPx(x), top: null }));
+  else {
+    const g = {}; C.forEach(x => { const gk = U === 'bl' ? x.r + '|' + x.b : x.r, o = g[gk] = g[gk] || { k: gk, n: U === 'bl' ? x.b : sr(x.r), r: x.r, g: 1, h: 0, c: 0, dc: 0, dp: 0, dy: 0, ln: 0, lo: 0, cl: 0, m: [] };
+      o.h += x.h; o.c++; o.dc += x.dc; o.dp += x.dp; if (x.dy != null) o.dy += x.dy; if (x.lo != null){ o.ln += x.ln; o.lo += x.lo; o.cl++; } o.m.push(x); });
+    let cut = 0;
+    L = Object.values(g).filter(o => { if (S.taG !== false && o.h < 1000){ cut++; return false; } return o.lo >= 10 && o.dc + o.dp >= 4; }).map(o => {
+      let top = null; o.m.forEach(x => { const a = x.cls['84']; if (!a || x.h < 1000 || a[2] < 5 || (x.yr && x.yr < 1997)) return; if (!top || a[9] > top.px.last) top = { x, px: pxOf(x, '84') }; });   // 대장 = 1,000세대↑ · 84 12달 5건↑ · 1997년 이전(재건축) 빼고 84 실거래가 가장 높은 곳
+      return Object.assign(o, { sub: (U === 'bl' ? sr(o.r) + ' · ' : (tierOf(o.r) ? tierOf(o.r) + '급지 · ' : '')) + o.c + '단지 · ' + (o.h >= 10000 ? (Math.round(o.h / 1000) / 10) + '만세대' : o.h.toLocaleString() + '세대'), dch: o.dp ? (o.dc - o.dp) / o.dp * 100 : 100, lch: (o.ln - o.lo) / o.lo * 100, so: soOf(o.m), top, px: null });
+    });
+    L.cut = cut;
+  }
+  const cut = L.cut || 0;
+  L.forEach(x => { x.q = fqOf(x.dch, x.lch); });
+  const cnt = { a: [], b: [], c: [], d: [], e: [] }; L.forEach(x => cnt[x.q].push(x.n));
+  const FQS = S.taFQ || '';
+  let V = FQS ? L.filter(x => x.q === FQS) : L.slice();
+  V.sort((a, b) => FS === 'dn' ? (FQO[b.q] - FQO[a.q] || a.dch - b.dch) : (FQO[a.q] - FQO[b.q] || b.dch - a.dch));
+  const pc = (v, s) => '<span class="' + (v > 0 ? 'up' : v < 0 ? 'down' : '') + '">' + (v > 0 ? '+' : '') + Math.round(v) + '%</span>';
+  const md = s => s ? Number(s.slice(2, 4)) + '/' + Number(s.slice(4, 6)) : '';
+  const hoga = x => { const it = itK[x.k]; if (!it || it.s == null) return ''; const old = it.chk && (Date.now() - new Date(it.chk).getTime()) > 45 * 864e5;
+    return '<div class="fho' + (old ? ' old' : '') + '">호가 ' + eok(it.s) + '억' + (it.j != null ? ' · 전세 ' + eok(it.j) + '억' : '') + ' <i>' + (it.chk ? '확인 ' + Number(it.chk.slice(5, 7)) + '/' + Number(it.chk.slice(8, 10)) + (old ? ' · 오래됨' : '') : '확인일 없음') + '</i></div>'; };
+  const pxLine = p => !p ? '' : '<div class="fpx">' + p.c + ' 최근 <b>' + eok(p.last / 100) + '억</b> (' + md(p.dt) + ')' + (p.lo ? ' · 3달 ' + eok(p.lo / 100) + '~' + eok(p.hi3 / 100) : '') + ' · ' + (p.last >= p.hi ? '<b class="up">🔺 2년 신고가</b>' : '2년 최고 ' + eok(p.hi / 100) + ' 대비 <span class="down">' + Math.round((p.last - p.hi) / p.hi * 100) + '%</span>') + '</div>';
+  const grid = '<div class="fqg">' + ['a', 'b', 'c', 'd'].map(q => '<button class="fq' + (FQS === q ? ' on' : FQS ? ' dim' : '') + '" data-fq="' + q + '" style="background:' + FQ[q][3] + '"><b style="color:' + FQ[q][2] + '">' + FQ[q][0] + ' ' + cnt[q].length + '</b><i>' + FQ[q][1] + '</i><span>' + esc(cnt[q].slice(0, 6).join(' · ') + (cnt[q].length > 6 ? ' 외 ' + (cnt[q].length - 6) : '')) + '</span></button>').join('') + '</div>' +
+    '<button class="fqe' + (FQS === 'e' ? ' on' : '') + '" data-fq="e">보합 ' + cnt.e.length + (cnt.e.length ? ' · ' + esc(cnt.e.slice(0, 5).join(' · ') + (cnt.e.length > 5 ? ' 외' : '')) : '') + '</button>' + (FQS ? '<button class="fqe" data-fq="">✕ 전체 보기</button>' : '');
+  const seg = '<div class="lsbar"><div class="lsu">' + [['cx', '단지'], ['bl', '생활권'], ['rg', '지역']].map(x => '<button data-fu="' + x[0] + '" class="' + (U === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div><div class="lsu">' + [['up', '강한 순'], ['dn', '약한 순']].map(x => '<button data-fs="' + x[0] + '" class="' + (FS === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div>';
+  const dd = TA.dt && TA.dt[['', 'q', 'h', 'y'][k]] ? Number(TA.dt[['', 'q', 'h', 'y'][k]].slice(4, 6)) + '/' + Number(TA.dt[['', 'q', 'h', 'y'][k]].slice(6)) : '';
+  const card = x => {
+    const fq = FQ[x.q], so = x.so, op = taOpen['f|' + x.k] || (!x.g && taOpen[x.k]);
+    const soTxt = so[3] != null ? '<div class="fso"><div><i>매물 소진 기간</i><div>' + (so[2] != null ? fMo(so[2]) + ' → ' : '') + '<b>' + fMo(so[3]) + '개월</b>' + (so[2] != null ? (so[3] > so[2] ? ' <em class="bad">길어짐 ▲</em>' : so[3] < so[2] ? ' <em class="good">짧아짐 ▼</em>' : '') : '') + '</div><small>1년 전 ' + fMo(so[0]) + ' · 6달 전 ' + fMo(so[1]) + ' · 3달 전 ' + fMo(so[2]) + '</small></div>' + fSpark(so) + '</div>' : '';
+    const top = x.g ? (x.top ? '<div class="ftop"><span class="ftl">대장</span><b>' + esc(x.top.x.n) + '</b>' + (x.top.x.lo != null ? ' <span class="fbd sm" style="color:' + FQ[fqOf(x.top.x.dp ? (x.top.x.dc - x.top.x.dp) / x.top.x.dp * 100 : 0, (x.top.x.ln - x.top.x.lo) / x.top.x.lo * 100)][2] + '">' + FQ[fqOf(x.top.x.dp ? (x.top.x.dc - x.top.x.dp) / x.top.x.dp * 100 : 0, (x.top.x.ln - x.top.x.lo) / x.top.x.lo * 100)][0] + '</span>' : '') + pxLine(x.top.px) + hoga(x.top.x) + '</div>' : '') : (x.px ? pxLine(x.px) + hoga(x) : '');
+    let mem = '';
+    if (x.g && op){ const M = x.m.filter(m => m.lo != null && m.lo >= 5).map(m => Object.assign({}, m, { q: fqOf(m.dp ? (m.dc - m.dp) / m.dp * 100 : (m.dc ? 100 : 0), (m.ln - m.lo) / m.lo * 100) })).sort((a, b) => FQO[a.q] - FQO[b.q] || b.h - a.h);
+      mem = '<div class="fmem">' + (M.length ? M.map(m => '<div class="fmr" data-gm="' + esc(m.k) + '" data-n="' + esc(m.n) + '" data-r="' + esc(m.r) + '" data-s="' + esc(m.s) + '"><span class="fbd sm" style="color:' + FQ[m.q][2] + ';background:' + FQ[m.q][3] + '">' + FQ[m.q][0] + '</span><b>' + esc(m.n) + (m.f ? ' <em>★</em>' : '') + '</b><small>거래 ' + m.dp + '→' + m.dc + ' · 매물 ' + m.lo + '→' + m.ln + '</small></div>').join('') : '<div class="fmr"><small>매물 자료 있는 단지가 없어요</small></div>') + '<div class="fmh">단지를 누르면 그 단지로 · 매물 5개 미만 단지는 뺌</div></div>'; }
+    return '<div class="fcard' + (op ? ' op' : '') + '" data-fc="' + esc(x.k) + '"' + (x.g ? '' : ' data-r="' + esc(x.r) + '" data-s="' + esc(x.s) + '"') + '><div class="fh"><b>' + esc(x.n) + (x.f ? ' <em>★</em>' : '') + '</b><span class="fbd" style="color:' + fq[2] + ';background:' + fq[3] + '">' + fq[0] + '</span><span class="fsub">' + esc(x.sub) + '</span></div>' +
+      '<div class="frow"><i>거래</i><span>' + x.dp + '→' + x.dc + '건 ' + pc(x.dch) + (x.dy != null && ly ? '<small> 작년 같은 때 ' + x.dy + '</small>' : '') + '</span><i>매물</i><span>' + x.lo.toLocaleString() + '→' + x.ln.toLocaleString() + ' ' + pc(x.lch) + '</span></div>' + soTxt + top + mem +
+      (!x.g && op ? cxDetail(x, per, per === 3 ? 0 : per === 6 ? 1 : 2) : '') + '</div>';
+  };
+  const rows = V.slice(0, taShow).map(card).join('');
+  const more = V.length > taShow ? '<div class="tamore" data-tamore="1">더 보기 · ' + V.length.toLocaleString() + (U === 'cx' ? '단지' : '곳') + '</div>' : '';
+  return seg + '<div class="fcap">거래 = ' + W.lab + ' · 국토부 · 매물 = 지금 vs ' + PLAB[S.dPer] + ' 전' + (dd ? '(' + dd + ')' : '') + ' · 아실 · 상태는 거래 ±10%, 매물 ±5%</div>' + grid +
+    (rows || '<div class="tal"><div class="empty" style="padding:18px 0">' + (dq ? '"' + esc(dq) + '" 단지의 매물·거래 자료가 없어요.' : '조건에 맞는 곳이 없어요.') + '</div></div>') + more +
+    (cut ? '<div class="tamore" style="cursor:default">1,000세대 미만 ' + cut + '곳은 뺌 (조건에서 바꿀 수 있어요)</div>' : '') +
+    '<div class="ffoot">매물 소진 기간 = 매물 ÷ 직전 3달 월평균 거래(모든 평형, 이번 달 빼고) · 매물 자료 있는 단지만 셈<br>대장 = 1,000세대 이상 · 84 12달 5건 이상 · 1997년 이전 단지 빼고 84 실거래가 가장 높은 곳<br>2년 신고가 = 앱에 있는 최근 2년(25달) 거래 중 최고가 이상 · 그 전 고점은 모름<br>호가·전세 = 시트 값(45일 넘으면 흐리게) · 단지는 매물 10개·거래 4건 이상만</div>';
+}
 function taRegOk(r){ const R = S.taR || []; return !R.length || R.indexOf(r) >= 0; }   // 조건 창에서 고른 지역 (없으면 전체)
 function taCondLab(){
   const T = (S.taT || []).slice().sort(), p = [];
   const RR = S.taR || [];
   if (RR.length) p.push(RR.length === 1 ? (/^서울 /.test(RR[0]) ? shortR(RR[0]) : RR[0]) : RR.length + '곳');
   else if (T.length) p.push(T.map(t => t || '미정').join('·') + (T.every(t => t) ? '급지' : ''));
-  if (S.taM === 'l'){ if ((S.taLU || 'cx') === 'rg') p.push('지역별'); } else if (S.taU === 'bl') p.push('생활권별'); else if (S.taU === 'rg') p.push('지역별');
+  if (S.taM === 'f'){ } else if (S.taM === 'l'){ if ((S.taLU || 'cx') === 'rg') p.push('지역별'); } else if (S.taU === 'bl') p.push('생활권별'); else if (S.taU === 'rg') p.push('지역별');
   if (S.taNF) p.push('★ 빼고');
   return p.join(' · ');
 }
@@ -1817,12 +1909,13 @@ function renderAll(){
   let h = dmBar() + '<div class="dbar dstk"><span class="seg">' + [['3m', '3개월'], ['6m', '6개월'], ['12m', '12개월']].map(x => '<button data-per="' + x[0] + '" class="' + (S.dPer === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</span>' +
     '<button class="chip' + (cl ? ' on' : '') + '" data-tacond="1">조건' + (cl ? ' · ' + esc(cl) : '') + '</button><span class="sync"><button class="chip" data-tal="1" style="height:28px;padding:0 9px;font-size:12px">↻</button></span></div>';
   const MT = S.taM || 't';
-  h += '<div class="tamt">' + [['t', '회전율'], ['d', '거래 증감'], ['l', '매물 증감']].map(x => '<button data-tam="' + x[0] + '" class="' + (MT === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
+  h += '<div class="tamt">' + [['t', '회전율'], ['d', '거래 증감'], ['l', '매물 증감'], ['f', '흐름']].map(x => '<button data-tam="' + x[0] + '" class="' + (MT === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
   if (!TA){ 
     return h + '<div class="empty">' + (taBusy ? '전체 단지 거래 불러오는 중…<br><span class="tast" style="font-size:12px;color:var(--faint);display:block;margin-top:4px;line-height:1.5">' + esc(tastTxt()) + '</span>' : '전체 거래를 못 불러왔어요. ↻를 눌러 주세요.<br><span class="tast" style="font-size:12px;color:var(--faint);display:block;margin-top:4px;line-height:1.5">' + esc(tastTxt()) + '</span>') + '</div>'; }
   if (!(TA.L && TA.L.length)) return h + '<div class="empty">' + (taBusy ? '다시 받는 중…' : esc(TA.err || '거래 자료를 못 받았어요.') + '<br><span style="font-size:12px;color:var(--faint)">잠시 뒤 ↻를 눌러 주세요</span>') + '</div>';   // 받기 실패를 '조건에 맞는 단지가 없어요'로 보이지 않게
   if (TA.warn) h += '<div class="hint" style="margin:6px 0;font-size:12px;color:var(--sub)">' + esc(TA.warn) + '</div>';
   if (MT === 'l') return h + taListing(per);
+  if (MT === 'f') return h + taFlow(per);
   if (MT === 'd') h += '<div class="lsbar" style="justify-content:flex-end"><div class="lsu">' + [['up', '▲ 늘어난 순'], ['dn', '▼ 줄어든 순']].map(x => '<button data-lds="' + x[0] + '" class="' + ((S.taDS || 'up') === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div>';   // 거래 증감 정렬 (줄어든 곳 = 분위기 식은 곳)
   if (MT === 'd' && (S.taU === 'rg') && !dq) return h + taDealRegion(per);      // 지역 = 시군구 전체 단지
   const U = MT === 'l' ? 'rg' : (S.taU || 'cx'), T = S.taT || [], yr = new Date().getFullYear(), sv = S.views.map(v => TAV[v]).filter(Boolean), vl = sv.length === 1 ? sv[0] + ' ' : '';
@@ -1901,6 +1994,14 @@ function bindAll(M){
   M.querySelectorAll('[data-lsu]').forEach(b => b.onclick = () => { S.taLU = b.dataset.lsu; taShow = 20; saveUI(); render(); });
   M.querySelectorAll('[data-lss]').forEach(b => b.onclick = () => { S.taLS = b.dataset.lss; taShow = 20; saveUI(); render(); });
   M.querySelectorAll('[data-lds]').forEach(b => b.onclick = () => { S.taDS = b.dataset.lds; taShow = 20; saveUI(); render(); });
+  M.querySelectorAll('[data-fu]').forEach(b => b.onclick = () => { S.taFU = b.dataset.fu; S.taFQ = ''; taShow = 20; saveUI(); render(); });
+  M.querySelectorAll('[data-fs]').forEach(b => b.onclick = () => { S.taFS = b.dataset.fs; taShow = 20; saveUI(); render(); });
+  M.querySelectorAll('[data-fq]').forEach(b => b.onclick = () => { const q = b.dataset.fq; S.taFQ = q && S.taFQ === q ? '' : q; taShow = 20; saveUI(); keepView(render); });
+  M.querySelectorAll('[data-fc]').forEach(el => el.onclick = e => {
+    if (e.target.closest('.cxd') || e.target.closest('[data-gm]')) return;
+    const k = el.dataset.fc, op = !(taOpen['f|' + k] || (el.dataset.s && taOpen[k])); taOpen['f|' + k] = op; if (!op) delete taOpen[k];
+    if (op && el.dataset.s) loadCX(k, el.dataset.r, el.dataset.s); keepView(render, el);
+  });
   const mo = M.querySelector('[data-tamore]'); if (mo) mo.onclick = () => { taShow += 30; keepView(render); };
   const rl = M.querySelector('[data-tal]'); if (rl) rl.onclick = () => { CX = {}; loadTA(true); };
   M.querySelectorAll('[data-cxc]').forEach(b => b.onclick = e => { e.stopPropagation(); const p = b.dataset.cxc.split('|'), c = p.pop(); cxCls[p.join('|')] = c; keepView(render); });
@@ -2234,7 +2335,7 @@ function tgOpen(ids, v){
 let TAST = { t0: 0, st: '', log: [] };
 function tastTxt(){ const sec = Math.round((Date.now() - TAST.t0) / 1000); return (TAST.log.length ? TAST.log.slice(-5).map(x => x[0] + '초 ' + x[1]).join(' → ') : TAST.st) + ' · 지금 ' + sec + '초 · ' + APPV; }
 setInterval(() => { const L = document.querySelectorAll('.tast'); if (L.length) L.forEach(e => e.textContent = tastTxt()); }, 500);   // 받는 단계 표시 (화면이 안 바뀌어도 계속)   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v162';
+const APPV = 'v163';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
