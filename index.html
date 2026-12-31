@@ -1839,10 +1839,11 @@ function taFlow(per){
       if (S.taY !== false && e[4] && e[4] > yr - 2) return;
       if (S.taNF && f) return;
     }
-    const mt = e[8] || [], v = LC[e[0]] || null;
+    const mb = e[9] || null, mt = mb ? (e[8] || []).map((c, i) => c - (mb[i] || 0)) : (e[8] || []), v = LC[e[0]] || null;   // 흐름은 대형(90㎡↑) 거래 빼고 (12/31 사용자)
     const dc = W.cur.reduce((a, i) => a + (mt[i] || 0), 0), dp = W.prev.reduce((a, i) => a + (mt[i] || 0), 0), dy = ly ? W.cur.reduce((a, i) => a + (mt[i - 12] || 0), 0) : null;
     const full = v && v[0] != null && v[1] && v[2] && v[3];
-    C.push({ k: key, s: e[0], n: e[1], r, b: TA.B[e[3]], h: hh, f, yr: e[4], cls: e[7] || {}, mt, v, full, dc, dp, dy, ln: v && v[k] ? v[0] : null, lo: v && v[k] ? v[k] : null });
+    const cl0 = Object.assign({}, e[7] || {}); delete cl0['대형'];
+    C.push({ k: key, s: e[0], n: e[1], r, b: TA.B[e[3]], h: hh, f, yr: e[4], cls: cl0, mt, v, full, dc, dp, dy, ln: v && v[k] ? v[0] : null, lo: v && v[k] ? v[k] : null });
   });
   const soOf = M => ends.map((end, i) => { let l = 0, d = 0; M.forEach(x => { if (!x.full) return; l += x.v[[3, 2, 1, 0][i]]; d += d3(x.mt, end) || 0; }); return d ? l / (d / 3) : null; });
   const pxOf = (x, c) => { const a = x.cls[c]; return a && a[9] ? { c, last: a[9], dt: a[10], lo: a[3], hi3: a[4], hi: a[8], n12: a[2] } : null; };
@@ -1877,7 +1878,7 @@ function taFlow(per){
   const card = x => {
     const fq = FQ[x.q], so = x.so, op = taOpen['f|' + x.k] || (!x.g && taOpen[x.k]);
     const soTxt = so[3] != null ? '<div class="fso"><div><i>매물 소진 기간</i><div>' + (so[2] != null ? fMo(so[2]) + ' → ' : '') + '<b>' + fMo(so[3]) + '개월</b>' + (so[2] != null ? (so[3] > so[2] ? ' <em class="bad">길어짐 ▲</em>' : so[3] < so[2] ? ' <em class="good">짧아짐 ▼</em>' : '') : '') + '</div><small>1년 전 ' + fMo(so[0]) + ' · 6달 전 ' + fMo(so[1]) + ' · 3달 전 ' + fMo(so[2]) + '</small></div>' + fSpark(so) + '</div>' : '';
-    const top = x.g ? (x.top ? '<div class="ftop"><span class="ftl">대장</span><b>' + esc(x.top.x.n) + '</b>' + (x.top.x.lo != null ? ' <span class="fbd sm" style="color:' + FQ[fqOf(x.top.x.dp ? (x.top.x.dc - x.top.x.dp) / x.top.x.dp * 100 : 0, (x.top.x.ln - x.top.x.lo) / x.top.x.lo * 100)][2] + '">' + FQ[fqOf(x.top.x.dp ? (x.top.x.dc - x.top.x.dp) / x.top.x.dp * 100 : 0, (x.top.x.ln - x.top.x.lo) / x.top.x.lo * 100)][0] + '</span>' : '') + pxLine(x.top.px) + hoga(x.top.x) + '</div>' : '') : (x.px ? pxLine(x.px) + hoga(x) : '');
+    const top = x.g ? (x.top ? '<div class="ftop"><span class="ftl">대장</span><b>' + esc(x.top.x.n) + '</b>' + (x.top.x.lo != null ? ' <span class="fbd sm" style="color:' + FQ[fqOf(x.top.x.dp ? (x.top.x.dc - x.top.x.dp) / x.top.x.dp * 100 : 0, (x.top.x.ln - x.top.x.lo) / x.top.x.lo * 100)][2] + '">' + FQ[fqOf(x.top.x.dp ? (x.top.x.dc - x.top.x.dp) / x.top.x.dp * 100 : 0, (x.top.x.ln - x.top.x.lo) / x.top.x.lo * 100)][0] + '</span>' : '') + (x.top.x.lo != null ? '<div class="fpx">매물 ' + x.top.x.lo + '→' + x.top.x.ln + ' ' + pc((x.top.x.ln - x.top.x.lo) / x.top.x.lo * 100) + ' · 거래 ' + x.top.x.dp + '→' + x.top.x.dc + '건' + (x.top.x.dp ? ' ' + pc((x.top.x.dc - x.top.x.dp) / x.top.x.dp * 100) : '') + '</div>' : '<div class="fpx" style="color:var(--faint,#9AA0A8)">대장 매물 자료 없음 · 거래 ' + x.top.x.dp + '→' + x.top.x.dc + '건</div>') + pxLine(x.top.px) + hoga(x.top.x) + '</div>' : '') : (x.px ? pxLine(x.px) + hoga(x) : '');
     let mem = '';
     if (x.g && op){ const M = x.m.filter(m => m.lo != null && m.lo >= 5).map(m => Object.assign({}, m, { q: fqOf(m.dp ? (m.dc - m.dp) / m.dp * 100 : (m.dc ? 100 : 0), (m.ln - m.lo) / m.lo * 100) })).sort((a, b) => FQO[a.q] - FQO[b.q] || b.h - a.h);
       mem = '<div class="fmem">' + (M.length ? M.map(m => '<div class="fmr" data-gm="' + esc(m.k) + '" data-n="' + esc(m.n) + '" data-r="' + esc(m.r) + '" data-s="' + esc(m.s) + '"><span class="fbd sm" style="color:' + FQ[m.q][2] + ';background:' + FQ[m.q][3] + '">' + FQ[m.q][0] + '</span><b>' + esc(m.n) + (m.f ? ' <em>★</em>' : '') + '</b><small>거래 ' + m.dp + '→' + m.dc + ' · 매물 ' + m.lo + '→' + m.ln + '</small></div>').join('') : '<div class="fmr"><small>매물 자료 있는 단지가 없어요</small></div>') + '<div class="fmh">단지를 누르면 그 단지로 · 매물 5개 미만 단지는 뺌</div></div>'; }
@@ -1890,7 +1891,7 @@ function taFlow(per){
   return seg + '<div class="fcap">거래 = ' + W.lab + ' · 국토부 · 매물 = 지금 vs ' + PLAB[S.dPer] + ' 전' + (dd ? '(' + dd + ')' : '') + ' · 아실 · 상태는 거래 ±10%, 매물 ±5%</div>' + grid +
     (rows || '<div class="tal"><div class="empty" style="padding:18px 0">' + (dq ? '"' + esc(dq) + '" 단지의 매물·거래 자료가 없어요.' : '조건에 맞는 곳이 없어요.') + '</div></div>') + more +
     (cut ? '<div class="tamore" style="cursor:default">1,000세대 미만 ' + cut + '곳은 뺌 (조건에서 바꿀 수 있어요)</div>' : '') +
-    '<div class="ffoot">매물 소진 기간 = 매물 ÷ 직전 3달 월평균 거래(모든 평형, 이번 달 빼고) · 매물 자료 있는 단지만 셈<br>대장 = 1,000세대 이상 · 84 12달 5건 이상 · 1997년 이전 단지 빼고 84 실거래가 가장 높은 곳<br>2년 신고가 = 앱에 있는 최근 2년(25달) 거래 중 최고가 이상 · 그 전 고점은 모름<br>호가·전세 = 시트 값(45일 넘으면 흐리게) · 단지는 매물 10개·거래 4건 이상만</div>';
+    '<div class="ffoot">거래는 대형(전용 90㎡ 이상) 빼고 셈' + (TA.L.length && TA.L[0].length < 10 ? ' (서버가 다음에 자료를 만들 때부터)' : '') + ' · 매물은 아실 단지 전체(평형 구분 없음)<br>매물 소진 기간 = 매물 ÷ 직전 3달 월평균 거래(대형 빼고, 이번 달 빼고) · 매물 자료 있는 단지만 셈<br>대장 = 1,000세대 이상 · 84 12달 5건 이상 · 1997년 이전 단지 빼고 84 실거래가 가장 높은 곳<br>2년 신고가 = 앱에 있는 최근 2년(25달) 거래 중 최고가 이상 · 그 전 고점은 모름<br>호가·전세 = 시트 값(45일 넘으면 흐리게) · 단지는 매물 10개·거래 4건 이상만</div>';
 }
 function taRegOk(r){ const R = S.taR || []; return !R.length || R.indexOf(r) >= 0; }   // 조건 창에서 고른 지역 (없으면 전체)
 function taCondLab(){
@@ -2335,7 +2336,7 @@ function tgOpen(ids, v){
 let TAST = { t0: 0, st: '', log: [] };
 function tastTxt(){ const sec = Math.round((Date.now() - TAST.t0) / 1000); return (TAST.log.length ? TAST.log.slice(-5).map(x => x[0] + '초 ' + x[1]).join(' → ') : TAST.st) + ' · 지금 ' + sec + '초 · ' + APPV; }
 setInterval(() => { const L = document.querySelectorAll('.tast'); if (L.length) L.forEach(e => e.textContent = tastTxt()); }, 500);   // 받는 단계 표시 (화면이 안 바뀌어도 계속)   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v163';
+const APPV = 'v164';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
