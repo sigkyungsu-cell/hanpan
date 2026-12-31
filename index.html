@@ -1855,9 +1855,17 @@ function taFlow(per){
     const g = {}; C.forEach(x => { const gk = U === 'bl' ? x.r + '|' + x.b : x.r, o = g[gk] = g[gk] || { k: gk, n: U === 'bl' ? x.b : sr(x.r), r: x.r, g: 1, h: 0, c: 0, dc: 0, dp: 0, dy: 0, ln: 0, lo: 0, cl: 0, m: [] };
       o.h += x.h; o.c++; o.dc += x.dc; o.dp += x.dp; if (x.dy != null) o.dy += x.dy; if (x.lo != null){ o.ln += x.ln; o.lo += x.lo; o.cl++; } o.m.push(x); });
     let cut = 0;
+    if (U === 'rg'){                                                          // 지역 = 시군구 전체 단지 (국토부 거래 rd · 아실 매물 rg) — 시트에 연결 안 된 단지까지 (12/31)
+      const RD = TA.rd || {}, RGm = TA.rg || {}, kk = ['', 'q', 'h', 'y'][k], mk = i => Y[i] ? '20' + Y[i].slice(0, 2) + '-' + Y[i].slice(3, 5) : '';
+      Object.values(g).forEach(o => { const rd = RD[o.r], rg = RGm[o.r]; if (!rd || !rd.c || !rg || rg.n == null || !rg[kk]) return;
+        const mm = i => Object.keys(rd.c).reduce((a, c) => a + ((rd.c[c] || {})[mk(i)] || 0), 0), sm = idx => idx.reduce((a, i) => a + mm(i), 0);
+        o.dc = sm(W.cur); o.dp = sm(W.prev); o.dy = ly ? sm(W.cur.map(i => i - 12)) : 0; o.ln = rg.n; o.lo = rg[kk]; o.all = 1;
+        const lst = [rg.y, rg.h, rg.q, rg.n]; o.soA = ends.map((end, i) => { const d = end >= 3 ? mm(end - 1) + mm(end - 2) + mm(end - 3) : 0; return d && lst[i] ? lst[i] / (d / 3) : null; });
+        if (rd.h) o.h = rd.h; o.nAll = rd.n; });
+    }
     L = Object.values(g).filter(o => { if (S.taG !== false && o.h < 1000){ cut++; return false; } return o.lo >= 10 && o.dc + o.dp >= 4; }).map(o => {
       let top = null; o.m.forEach(x => { const a = x.cls['84']; if (!a || x.h < 1000 || a[2] < 5 || (x.yr && x.yr < 1997)) return; if (!top || a[9] > top.px.last) top = { x, px: pxOf(x, '84') }; });   // 대장 = 1,000세대↑ · 84 12달 5건↑ · 1997년 이전(재건축) 빼고 84 실거래가 가장 높은 곳
-      return Object.assign(o, { sub: (U === 'bl' ? sr(o.r) + ' · ' : (tierOf(o.r) ? tierOf(o.r) + '급지 · ' : '')) + o.c + '단지 · ' + (o.h >= 10000 ? (Math.round(o.h / 1000) / 10) + '만세대' : o.h.toLocaleString() + '세대'), dch: o.dp ? (o.dc - o.dp) / o.dp * 100 : 100, lch: (o.ln - o.lo) / o.lo * 100, so: soOf(o.m), top, px: null });
+      return Object.assign(o, { sub: (U === 'bl' ? sr(o.r) + ' · ' : (tierOf(o.r) ? tierOf(o.r) + '급지 · ' : '')) + (o.all ? '전체 ' + (o.nAll || o.c).toLocaleString() : o.c) + '단지 · ' + (o.h >= 10000 ? (Math.round(o.h / 1000) / 10) + '만세대' : o.h.toLocaleString() + '세대'), dch: o.dp ? (o.dc - o.dp) / o.dp * 100 : 100, lch: (o.ln - o.lo) / o.lo * 100, so: o.soA || soOf(o.m), top, px: null });
     });
     L.cut = cut;
   }
@@ -1889,7 +1897,7 @@ function taFlow(per){
   };
   const rows = V.slice(0, taShow).map(card).join('');
   const more = V.length > taShow ? '<div class="tamore" data-tamore="1">더 보기 · ' + V.length.toLocaleString() + (U === 'cx' ? '단지' : '곳') + '</div>' : '';
-  return seg + '<div class="fcap">거래 = ' + W.lab + ' · 국토부 · 매물 = 지금 vs ' + PLAB[S.dPer] + ' 전' + (dd ? '(' + dd + ')' : '') + ' · 아실 · 상태는 거래 ±10%, 매물 ±5%</div>' + grid +
+  return seg + '<div class="fcap">' + (U === 'rg' ? '<b>지역 = 시군구 전체 단지</b>(시트에 없는 단지 포함, 대형 포함) · ' : '') + '거래 = ' + W.lab + ' · 국토부 · 매물 = 지금 vs ' + PLAB[S.dPer] + ' 전' + (dd ? '(' + dd + ')' : '') + ' · 아실 · 상태는 거래 ±10%, 매물 ±5%</div>' + grid +
     (rows || '<div class="tal"><div class="empty" style="padding:18px 0">' + (dq ? '"' + esc(dq) + '" 단지의 매물·거래 자료가 없어요.' : '조건에 맞는 곳이 없어요.') + '</div></div>') + more +
     (cut ? '<div class="tamore" style="cursor:default">1,000세대 미만 ' + cut + '곳은 뺌 (조건에서 바꿀 수 있어요)</div>' : '') +
     '<div class="ffoot">거래는 대형(전용 90㎡ 이상) 빼고 셈' + (TA.L.length && TA.L[0].length < 10 ? ' (서버가 다음에 자료를 만들 때부터)' : '') + ' · 매물은 아실 단지 전체(평형 구분 없음)<br>매물 소진 기간 = 매물 ÷ 직전 3달 월평균 거래(대형 빼고, 이번 달 빼고) · 매물 자료 있는 단지만 셈<br>대장 = 1,000세대 이상 · 84 12달 5건 이상 · 1997년 이전 단지 빼고 84 실거래가 가장 높은 곳<br>2년 신고가 = 앱에 있는 최근 2년(25달) 거래 중 최고가 이상 · 그 전 고점은 모름<br>호가·전세 = 시트 값(45일 넘으면 흐리게) · 단지는 매물 10개·거래 4건 이상만</div>';
@@ -2337,7 +2345,7 @@ function tgOpen(ids, v){
 let TAST = { t0: 0, st: '', log: [] };
 function tastTxt(){ const sec = Math.round((Date.now() - TAST.t0) / 1000); return (TAST.log.length ? TAST.log.slice(-5).map(x => x[0] + '초 ' + x[1]).join(' → ') : TAST.st) + ' · 지금 ' + sec + '초 · ' + APPV; }
 setInterval(() => { const L = document.querySelectorAll('.tast'); if (L.length) L.forEach(e => e.textContent = tastTxt()); }, 500);   // 받는 단계 표시 (화면이 안 바뀌어도 계속)   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v165';
+const APPV = 'v166';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
