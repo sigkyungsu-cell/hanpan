@@ -1843,6 +1843,7 @@ function taFlow(per){
     const dc = W.cur.reduce((a, i) => a + (mt[i] || 0), 0), dp = W.prev.reduce((a, i) => a + (mt[i] || 0), 0), dy = ly ? W.cur.reduce((a, i) => a + (mt[i - 12] || 0), 0) : null;
     const full = v && v[0] != null && v[1] && v[2] && v[3];
     const cl0 = Object.assign({}, e[7] || {}); delete cl0['대형'];
+    if ((e[7] || {})['대형'] && !Object.keys(cl0).length) return;   // 대형만 있는 단지(다정한쌍용 101 등)는 매물도 대형뿐이라 뺌
     C.push({ k: key, s: e[0], n: e[1], r, b: TA.B[e[3]], h: hh, f, yr: e[4], cls: cl0, mt, v, full, dc, dp, dy, ln: v && v[k] ? v[0] : null, lo: v && v[k] ? v[k] : null });
   });
   const soOf = M => ends.map((end, i) => { let l = 0, d = 0; M.forEach(x => { if (!x.full) return; l += x.v[[3, 2, 1, 0][i]]; d += d3(x.mt, end) || 0; }); return d ? l / (d / 3) : null; });
@@ -2336,7 +2337,7 @@ function tgOpen(ids, v){
 let TAST = { t0: 0, st: '', log: [] };
 function tastTxt(){ const sec = Math.round((Date.now() - TAST.t0) / 1000); return (TAST.log.length ? TAST.log.slice(-5).map(x => x[0] + '초 ' + x[1]).join(' → ') : TAST.st) + ' · 지금 ' + sec + '초 · ' + APPV; }
 setInterval(() => { const L = document.querySelectorAll('.tast'); if (L.length) L.forEach(e => e.textContent = tastTxt()); }, 500);   // 받는 단계 표시 (화면이 안 바뀌어도 계속)   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v164';
+const APPV = 'v165';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
