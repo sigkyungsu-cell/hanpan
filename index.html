@@ -1745,10 +1745,10 @@ function cxDetail(x, per, ni){
 function cxStar(x){ return '<button class="cxs' + (x.f ? ' on' : '') + '" data-taf="' + esc(x.k) + '">' + (x.f ? '★ 관심 단지 (누르면 빼기)' : '☆ 관심 단지로 추가') + '</button>'; }
 /* 거래 증감 비교 달: 3개월 = 직전 3달 vs 그 전 3달, 6·12개월 = 직전 5달 vs 그 전 5달 (시세랩 자료가 이번 달 포함 12달뿐) */
 function taWin(per){
-  const Y = (TA && TA.yms) || [], n = Y.length, k = per === 3 ? 3 : Math.min(6, Math.floor((n - 1) / 2)), cur = [], prev = [];   // 이번 달 빼고 직전 k달 vs 그 전 k달 (6·12개월 = 6 vs 6, 자료가 13달이라 12 vs 12는 못 함)
+  const Y = (TA && TA.yms) || [], n = Y.length, k = Math.min(per, Math.floor((n - 1) / 2)), cur = [], prev = [];   // 이번 달 빼고 직전 k달 vs 그 전 k달 (6·12개월 = 6 vs 6, 자료가 13달이라 12 vs 12는 못 함)
   for (let i = 1; i <= k; i++){ cur.push(n - 1 - i); prev.push(n - 1 - k - i); }
   const lb = a => { const f = Y[a[a.length - 1]] || '', t = Y[a[0]] || ''; return f ? f + '~' + (f.slice(0, 2) === t.slice(0, 2) ? Number(t.slice(3)) : t) + '월' : ''; };
-  return { cur, prev, lab: lb(cur) + ' vs ' + lb(prev) + (per === 12 ? ' (12개월도 6달씩 — 자료가 13달)' : '') };
+  return { cur, prev, lab: lb(cur) + ' vs ' + lb(prev) + (k < per ? ' (자료가 짧아 ' + k + '달씩)' : '') };
 }
 /* 거래 증감 (지역별만): 시세랩 시군구 전체 단지 월별 매매 건수(모든 평형) — 직전 기간 vs 그 전 기간 */
 function taDealRegion(per){
@@ -1781,7 +1781,7 @@ function taListing(per){                                                   // �
       if (S.taNF && f) return;
     }
     const mt = e[8] || [], nm = mt.length, w = Math.min(per, nm), dl = mt.slice(nm - w).reduce((a, b) => a + (b || 0), 0);   // 같은 기간 매매 거래(이번 달 포함 — 매물 비교 날짜부터 지금까지)
-    const rest = mt.slice(0, nm - w), base = rest.length ? rest.reduce((a, b) => a + (b || 0), 0) / rest.length * w : 0;  // 평소 = 그 전 달들 평균 × 같은 달 수
+    const rest = mt.slice(Math.max(0, nm - w - 12), nm - w), base = rest.length ? rest.reduce((a, b) => a + (b || 0), 0) / rest.length * w : 0;  // 평소 = 그 전 달들 평균 × 같은 달 수
     L.push({ k: key, s: e[0], n: e[1], r, h: hh, f, now: v[0], o: v[k], y: (v[0] - v[k]) / v[k] * 100, mt, dl, base });
   });
   L.sort((a, b) => (S.taLS === 'dn' ? a.y - b.y : b.y - a.y));
@@ -1791,7 +1791,7 @@ function taListing(per){                                                   // �
   return seg + '<div class="tal"><div class="tacap">지금 vs ' + PLAB[S.dPer] + ' 전' + (d ? ' (' + d + ')' : '') + ' · 아실 · 단지 전체 매매 매물(평형 구분 없음) · 거래 = 같은 기간 매매(모든 평형, 이번 달은 신고 덜 됨)</div>' +
     (rows || '<div class="empty" style="padding:18px 0">' + (dq ? '"' + esc(dq) + '" 단지의 매물 자료가 없어요.' : '조건에 맞는 단지가 없어요.') + '</div>') + more + '</div>';
 }
-function rest_ok(per){ return per < 12; }   // 12개월은 비교할 '그 전' 자료가 1달뿐이라 평소를 안 보여 줌
+function rest_ok(per){ return TA && TA.yms && TA.yms.length >= per + 13; }   // 12개월은 비교할 '그 전' 자료가 1달뿐이라 평소를 안 보여 줌
 function taListRegion(per){
   const RG = (TA && TA.rg) || {}, k = per === 3 ? 'q' : per === 6 ? 'h' : 'y', T = S.taT || [], sr = r => /^서울 /.test(r) ? shortR(r) : r;
   const L = (TA.R || []).filter(r => RG[r] && RG[r].n != null && RG[r][k] && (!T.length || T.indexOf(tierOf(r) || 0) >= 0) && taRegOk(r) && (!dq || dqHit(r)))
@@ -2234,7 +2234,7 @@ function tgOpen(ids, v){
 let TAST = { t0: 0, st: '', log: [] };
 function tastTxt(){ const sec = Math.round((Date.now() - TAST.t0) / 1000); return (TAST.log.length ? TAST.log.slice(-5).map(x => x[0] + '초 ' + x[1]).join(' → ') : TAST.st) + ' · 지금 ' + sec + '초 · ' + APPV; }
 setInterval(() => { const L = document.querySelectorAll('.tast'); if (L.length) L.forEach(e => e.textContent = tastTxt()); }, 500);   // 받는 단계 표시 (화면이 안 바뀌어도 계속)   // 전체 실거래 받는 단계 (화면에 보여 줌 — 어디서 멈추는지)
-const APPV = 'v161';
+const APPV = 'v162';
 const SFD = 'https://raw.githubusercontent.com/sigkyungsu-cell/hanpan/data/', SFC = 'https://cdn.jsdelivr.net/gh/sigkyungsu-cell/hanpan@data/', SF = {};
 function sfGet(p){
   if (p in SF) return SF[p];
